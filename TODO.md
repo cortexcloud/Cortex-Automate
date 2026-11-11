@@ -1805,6 +1805,7 @@ session เดิมจบเพราะ Playwright MCP ค้าง (error "No
 - [x] P1 ล้างของในสำเนา: path Windows ของเพื่อนร่วมทีม 3 จุดใน `skills/cortex-automate/SKILL.md` · `/Users/neranchara/` 3 จุดใน TODO.md และ test-case COR-1724 → `~/` · README เพิ่มหัวตาม template (ผู้ดูแล, ไฟล์ที่ไม่ได้เอาเข้า) และแก้หัวข้อ skill ให้ชี้ไป `skills/` · `automate/.gitignore` เพิ่มไฟล์รายชื่อผู้ป่วย · ตรวจ: grep ไม่เหลือ path ส่วนตัว / token `eyJ…` · ไม่มีไฟล์เกิน 5 MB · ไม่มี `.env` / `.auth` ใน commit · เครื่องนี้ไม่มี gitleaks จึงยังไม่ได้สแกนเต็ม (CI ของ repo จะสแกนให้)
 - [x] P1 ตรวจแบบเดียวกับ CI: `npm ci` · `tsc --noEmit` ผ่าน · `playwright test --list` ได้ 20 เทส ใน 12 ไฟล์
 - [x] P1 commit 2 ตัว (`5d02c82` feat(automate) · `1ec8a81` feat(skills)) แล้ว push branch `feat/automate/import-cortex-automate`
-- [ ] P1 ผู้ใช้เปิด PR บน GitHub (เครื่องนี้ไม่มี gh CLI): https://github.com/cortexcloud/qa-workspace/pull/new/feat/automate/import-cortex-automate
+- [x] P1 ผู้ใช้เปิด PR #4 และ merge แล้ว (11 พ.ย.) · ชื่อ PR แรกไม่ผ่าน pattern `type(area): …` ผู้ใช้แก้เป็น `feat(automate): import cortex-automate project` · merge แบบ merge commit ไม่ใช่ squash ทำให้ commit `9bb7476` บน `main` ชื่อ `Feat/automate/import cortex automate` (ไม่แก้ย้อนหลังตามกฎ repo)
+- [x] P1 tag (11 พ.ย. · ผู้ใช้เลือก v1.0.0): push `automate-v1.0.0` และ `skills-v1.0.0` ที่ `9bb7476` · ตรวจ: `git ls-remote --tags origin` เห็นทั้ง 2 tag
 - [ ] P2 เติมลิงก์ Google Drive ของ `TMH_Regression_v2.9.0_Final.xlsx` · เลขการ์ด Linear · ต้องต่อ VPN ไหม ใน `automate/README.md` (ตอนนี้เป็น `[ยังไม่ทราบ]`)
 - [ ] P3 หลัง merge: ใส่ CODEOWNERS · บอกทีมรัน `./scripts/install-skills.sh` · archive repo Cortex-Automate เดิม (ตาม docs/add-project.md ข้อ 5)
