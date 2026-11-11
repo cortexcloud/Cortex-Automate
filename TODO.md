@@ -1795,3 +1795,16 @@ session เดิมจบเพราะ Playwright MCP ค้าง (error "No
 - [x] P3 Linear การ์ดที่ปิดแล้ว: 5109 High → Urgent (response แรกตอบค่าเก่า อ่านกลับแล้วเป็น Urgent) · 5125 / 5127 Urgent → High · 5110 ตั้ง Urgent แต่ตอนส่งเป็น Urgent อยู่แล้ว (มีคนเปลี่ยนเมื่อ 09:52:15) · 5107 / 5108 / 5115 / 5124 / 5126 ไม่เปลี่ยน · **5111 ผมไม่ได้แตะ แต่เปลี่ยน No priority → Urgent เมื่อ 09:52:18 ไม่ทราบว่าใครเปลี่ยน** — แจ้งผู้ใช้แล้ว ไม่แก้กลับเอง
 - [x] P3 commit: `fd07fc1` (skill) · `457dc68` (ไฟล์ Regression) · TODO.md commit แยก · ยังไม่ push
 - [x] P2 ไฟล์ Regression README B16 (10 พ.ย. · ผู้ใช้สั่ง "แก้"): เปลี่ยน "Priority ของ Bug ใน Linear ให้ PO เป็นผู้พิจารณา" เป็น "QA ตั้ง Priority ของ Bug ใน Linear ตอน Log Bug และ PO / PM ยืนยันตอน Triage" ให้ตรงกับ `qa-bug-writer` · คงท่อนกฎ TOR และไม่แตะสูตร · สำรองที่ scratchpad `TMH_Regression_v2.9.0_Final.backup9.xlsx` · สคริปต์ `b16_text.py` (ใช้ `patch()` จาก `approval_text.py`) · ตรวจ: testzip ผ่าน · part ที่เปลี่ยน = sheet1 อย่างเดียว · จำนวนสูตร 6420 / CF 74 / DV 23 / protection 3 / named range 141 เท่าเดิม · เปิดใน Excel จริงไม่มีหน้าต่างซ่อม อ่าน B16 ได้ข้อความใหม่ · Z52 = Blocking / R56 = Medium เหมือนเดิม · ปิดแบบไม่บันทึก → `84be633` · ยังไม่ push
+
+## ย้ายโปรเจกต์เข้า repo `cortexcloud/qa-workspace` — 11 พ.ย. 2569
+
+ผู้ใช้ตกลง: เอาทุกไฟล์ที่ git track เข้า repo ใหม่ · ไม่เอาไฟล์รายชื่อผู้ป่วย (`test-data/patients.json`, `mock-data/created-patients.md`, `mock-data/closed-visits.md`) · ไม่เอา `docs/TMH_Regression_v2.9.0_Final.xlsx` (5.6 MB เกินเกณฑ์ 5 MB) ใส่ลิงก์แทน · copy ไฟล์ ไม่เอาประวัติ commit เดิม · ไม่ต้อง review ก่อน push · push ขึ้น branch เพราะ README ของ repo ห้าม push เข้า `main` ตรง
+
+- [x] P1 อ่าน README / CONTRIBUTING / docs/add-project.md ของ qa-workspace แล้ววางผัง: โปรเจกต์ → `automate/` · `.claude/skills/` → `skills/`
+- [x] P1 copy 151 ไฟล์เข้า `automate/` + skill 10 ตัวเข้า `skills/` (ทำใน clone ที่ scratchpad · ไฟล์ในเครื่องนี้ไม่ได้แก้)
+- [x] P1 ล้างของในสำเนา: path Windows ของเพื่อนร่วมทีม 3 จุดใน `skills/cortex-automate/SKILL.md` · `/Users/neranchara/` 3 จุดใน TODO.md และ test-case COR-1724 → `~/` · README เพิ่มหัวตาม template (ผู้ดูแล, ไฟล์ที่ไม่ได้เอาเข้า) และแก้หัวข้อ skill ให้ชี้ไป `skills/` · `automate/.gitignore` เพิ่มไฟล์รายชื่อผู้ป่วย · ตรวจ: grep ไม่เหลือ path ส่วนตัว / token `eyJ…` · ไม่มีไฟล์เกิน 5 MB · ไม่มี `.env` / `.auth` ใน commit · เครื่องนี้ไม่มี gitleaks จึงยังไม่ได้สแกนเต็ม (CI ของ repo จะสแกนให้)
+- [x] P1 ตรวจแบบเดียวกับ CI: `npm ci` · `tsc --noEmit` ผ่าน · `playwright test --list` ได้ 20 เทส ใน 12 ไฟล์
+- [x] P1 commit 2 ตัว (`5d02c82` feat(automate) · `1ec8a81` feat(skills)) แล้ว push branch `feat/automate/import-cortex-automate`
+- [ ] P1 ผู้ใช้เปิด PR บน GitHub (เครื่องนี้ไม่มี gh CLI): https://github.com/cortexcloud/qa-workspace/pull/new/feat/automate/import-cortex-automate
+- [ ] P2 เติมลิงก์ Google Drive ของ `TMH_Regression_v2.9.0_Final.xlsx` · เลขการ์ด Linear · ต้องต่อ VPN ไหม ใน `automate/README.md` (ตอนนี้เป็น `[ยังไม่ทราบ]`)
+- [ ] P3 หลัง merge: ใส่ CODEOWNERS · บอกทีมรัน `./scripts/install-skills.sh` · archive repo Cortex-Automate เดิม (ตาม docs/add-project.md ข้อ 5)
