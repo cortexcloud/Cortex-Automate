@@ -1,4 +1,4 @@
-# CTXN-12441 — TC เพิ่มจากการอ่านโค้ด PR ของ COR-2190 (ร่าง · ยังไม่สร้างใน Linear) — 13/11/2569
+# CTXN-12441 — TC เพิ่มจากการอ่านโค้ด PR ของ COR-2190 (สร้างใน Linear แล้ว 13/11/2569: CTXN-12796–12805 ตามลำดับ TC-011–020) — 13/11/2569
 
 ที่มา: อ่าน commit ของ COR-2207–2212 ใน cortex-x #8768 · cortex-api #2689 · cortex-ui #2312 · cortex-testing #1410 · nuh-assets #306
 วางใต้ EXE เดิม `EXE - CT - V2.9.0` (CTXN-12780) · เลข TC ต่อจากเดิม 011–020 · flow-style · DEV-X · CT
