@@ -1879,3 +1879,16 @@ session เดิมจบเพราะ Playwright MCP ค้าง (error "No
 - [ ] P3 ถามผู้ใช้เรื่องปิด Visit / จำหน่าย AN ผู้ป่วย mock ที่ยังเปิด (6932993–6932996 · AN 6903059) และลบ `temp_scripts/ctxn12441/`
 - [x] P2 ลงผลใน Linear (ผู้ใช้ตอบ 13/11: TC-012 Failed + ร่าง bug · TC-013 Passed + ข้อสังเกตขั้น 3 · TC-020 Passed + ข้อสังเกต 500 · ลงผลส่วนที่เสร็จก่อน แล้วทำ 017–019) — เสร็จแล้ว: TC-001 / 003 / 004 (เติมรอบ 2 คง Failed) · TC-011 Passed · TC-012 Failed (+ ไฟล์ response) · TC-013 Passed · TC-014 Passed · TC-015 / 016 / 020 Passed (ลงครบ 13/11 ~11:21 · ตรวจ: อ่านผลที่ save คืนมา สถานะ + ภาพ + คลิปครบ) · ไฟล์อัปโหลดอยู่ที่ `clips/CTXN-12441 dev-x 2026-11-13/up/`
 - [ ] P3 รายงานผลหมวด N1–N4 แล้วถามก่อนเพิ่ม
+
+## Retest claim COR-4797 / 4798 / 4799 / 4810 บน stg tmh — 16 พ.ย. 2569
+
+ผู้ใช้สั่ง: dev แจ้งว่าแก้แล้ว · retest ใหม่ทั้งหมดบน stg tmh · วางแผนก่อน เทสทีหลัง · แผนที่ `docs/explore/COR-4797-4810-retest-plan.md`
+
+- [x] P1 อ่านการ์ด 4 ใบ + comment บน Linear: ทั้ง 4 ใบ Ready for test · มี PR แนบแค่ COR-4799 (cortex-ui#2833) · อีก 3 ใบเป็น Master Data มีแค่ comment ประเมินของ Nattapay ไม่มีของแก้แนบ · เช็คสถานะ PR ไม่ได้ (GitHub MCP ต่อไม่ติด · ไม่มี `gh`)
+- [x] P1 เขียนแผน retest ทีละใบ (ขั้นตอน · Expected · เกณฑ์ Pass / Failed · ส่วนที่ต้องเขียนข้อมูล)
+- [ ] P1 ผู้ใช้ตอบเรื่องที่ต้องตัดสินใจท้ายแผน (credential stg · สร้างข้อมูลได้ไหม · เกณฑ์ข้อบัตรทอง · สถานะ PR)
+- [ ] P1 retest COR-4799 (อ่านอย่างเดียว)
+- [ ] P1 retest COR-4798
+- [ ] P2 retest COR-4797 (Re-EClaim)
+- [ ] P2 retest COR-4810 (Visit ใหม่ + การเงิน)
+- [ ] P2 ร่างผลทั้ง 4 ใบ ให้ผู้ใช้ review ก่อนลง Linear
