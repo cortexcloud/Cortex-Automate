@@ -87,7 +87,7 @@ async function admitDisposition(page: Page, visit: ErVisit) {
 /** Admit Request → ศูนย์จัดการเตียง "สร้าง AN" (เลือกเตียงตัวแรก — เหมือน SBH-2593 admitWithBed) — ยังไม่ลงเตียงที่หอ = Order Summary ยังแสดง "รอเตียง" */
 async function admitWithBed(page: Page, visit: ErVisit, auth: () => string): Promise<string> {
   const main = page.getByRole('main');
-  const req = await createAdmitRequest(page, 'ทดสอบ Retest SBH-3884');
+  const req = await createAdmitRequest(page, 'ทดสอบ Retest SBH-3884', { visit, auth });
   await page.goto('/cortex/admission-center/admission-management?tab=admit-request-list');
   const row = main.getByRole('row').filter({ hasText: visit.hn }).first();
   await row.waitFor({ timeout: 90_000 });

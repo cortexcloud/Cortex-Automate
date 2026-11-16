@@ -130,11 +130,20 @@ export function erTriageLevel(page: Page, level: number): Locator {
  */
 export async function fillErTriageForm(page: Page, input: { level: 1 | 2 | 3 | 4 | 5; vitals: VitalSigns; chiefComplaint?: boolean }) {
   const panel = erTriagePanel(page);
-  await expect(panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องโหลดเสร็จ').toBeVisible({ timeout: 90_000 });
   const v = input.vitals;
-  const fields: [string, string][] = [['Systolic', v.systolic], ['Diastolic', v.diastolic], ['PR', v.pr], ['RR', v.rr], ['Temp', v.temp], ['SpO2', v.spo2]];
-  for (const [name, value] of fields) await panel.getByRole('spinbutton', { name }).first().fill(value);
-  await panel.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'Pain score' }) }).first().selectOption(v.painScore);
+  // dev-x 12 พ.ย. 2026 (index-CjGp3MZk.js · SBH-3966): Vital signs เป็น web component รุ่นใหม่ — ช่องตัวเลขไม่มีชื่อ (spinbutton เปล่า) ·
+  // ผูกด้วย path ของ mb-quantity / mb-percent · ไม่มีช่อง Pain score แล้ว → รองรับทั้งรุ่นเดิม (spinbutton ชื่อ Systolic) และรุ่นใหม่
+  const byName = panel.getByRole('spinbutton', { name: 'Systolic' }).first();
+  const byPath = (p: string) => panel.locator(`[path$="${p}"] input`).first();
+  await expect(byName.or(byPath('/blood_pressure/systolic')), 'ฟอร์มคัดกรองต้องโหลดเสร็จ').toBeVisible({ timeout: 90_000 });
+  const fields: [string, string, string][] = [
+    ['Systolic', '/blood_pressure/systolic', v.systolic], ['Diastolic', '/blood_pressure/diastolic', v.diastolic], ['PR', '/pulse_heart_beat/rate', v.pr],
+    ['RR', '/respiration/rate', v.rr], ['Temp', '/body_temperature/temperature', v.temp], ['SpO2', '/pulse_oximetry/spo', v.spo2],
+  ];
+  const named = (await byName.count()) > 0;
+  for (const [name, p, value] of fields) await (named ? panel.getByRole('spinbutton', { name }).first() : byPath(p)).fill(value);
+  const pain = panel.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'Pain score' }) }).first();
+  if (await pain.count()) await pain.selectOption(v.painScore);
   if (input.chiefComplaint !== false) await panel.getByRole('group', { name: 'Common chief complaints' }).getByRole('button').first().click();
   for (const [name, score] of [['Eye Opening (E)', '4'], ['Verbal Response (V)', '5'], ['Motor Response (M)', '6']]) {
     const select = panel.getByRole('combobox', { name }).first();

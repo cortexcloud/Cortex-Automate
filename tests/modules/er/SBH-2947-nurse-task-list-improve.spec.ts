@@ -531,7 +531,7 @@ async function admitWithBed(page: Page, visit: ErVisit, auth: () => string, note
   let req = requested;
   if (!req) {
     await gotoVisit(page, visit);
-    req = await createAdmitRequest(page, 'ทดสอบ SBH-2947');
+    req = await createAdmitRequest(page, 'ทดสอบ SBH-2947', { visit, auth });
   }
   await page.goto('/cortex/admission-center/admission-management?tab=admit-request-list');
   const row = main.getByRole('row').filter({ hasText: visit.hn }).first();
@@ -1622,7 +1622,7 @@ test.describe('SBH-2947 ER รายการงานพยาบาล Improve
     await soft('ขั้น 2 แพทย์ Disposition เลือก รับไว้รักษาต่อIPD > Save → ส่ง Admit Order', async () => {
       await saveAdmitDisposition(page, v);
       await gotoVisit(page, v);
-      req = await createAdmitRequest(page, 'ทดสอบ SBH-2947 รอเตียง');
+      req = await createAdmitRequest(page, 'ทดสอบ SBH-2947 รอเตียง', { visit: v, auth: authorization });
       await expect.poll(boardOf, { timeout: 60_000, intervals: [3_000], message: 'ส่ง Admit Order แล้วต้องเป็น bed_waiting' }).toMatch(/^bed_waiting/);
       note('ขั้น 2', `Admit Order (${req.ward}) · บอร์ด: ${await boardOf()}`);
     });

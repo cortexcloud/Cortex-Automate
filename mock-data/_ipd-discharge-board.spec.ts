@@ -16,9 +16,14 @@ type Row = { en: string; hn: string; vn: string; patientStatus: string; latestSt
 
 // 10 รายที่ผู้ใช้สั่ง Discharge (8 พ.ย. 2026) — รอบ 1–2 Discharge แล้ว 4 ราย (6904648 · 6904647 · 6904645 · 6904644)
 // ที่เหลือ: ลงเตียง SBHAUTO แล้ว (หลุดจาก ER Board) → Discharge อย่างเดียว · ยังรอเตียงบน Board → ลงเตียงก่อน
+// dev-x 13 พ.ย. 2026: 5 รายรอเตียงที่ลงเตียง SBHAUTO-03…07 แล้ว (หลุดจาก ER Board) → Discharge คืนเตียง (รายการ Prod 8 พ.ย. เดิม: HN 6904656 AN 6900057)
 const IN_BED: Row[] = [
-  { hn: '6904656', an: '6900057', vn: 'V6911064773', en: 'E6911065359', patientStatus: 'admitted', latestStatusCode: 'completed', patient: { firstName: 'AUTO', familyName: 'Cont38841106104835' } },
-];
+  ['6932817', '6903053', 'V69110628513', 'E69110633588', 'X3182L1106193730'],
+  ['6932814', '6903052', 'V69110628510', 'E69110633582', 'X3182A1106192338'],
+  ['6932771', '6903049', 'V69110428441', 'E69110433467', 'ContOrd1104115249'],
+  ['6932747', '6903047', 'V69110428415', 'E69110433431', 'Bed29471104100705'],
+  ['6932599', '6903046', 'V69110328265', 'E69110333266', 'X3182K1103183658'],
+].map(([hn, an, vn, en, familyName]) => ({ hn, an, vn, en, patientStatus: 'admitted', latestStatusCode: 'completed', patient: { firstName: 'AUTO', familyName } }));
 const WAITING: string[] = []; // รอบ 3: รายที่เหลือลงเตียง SBHAUTO-03 แล้ว
 test.use({ actionTimeout: 60_000 });
 
@@ -37,7 +42,10 @@ test('Discharge ผู้ป่วยที่มี AN ค้างคอลั
     return ((await res.json()) as Row[]).filter((e) => !['cancelled', 'entered-in-error'].includes(e.latestStatusCode));
   };
 
-  const rows = [...(await readBoard()).filter((e) => WAITING.includes(e.hn) && e.an), ...IN_BED];
+  // IPD_DISCHARGE_ALL=1 = ทุกรายรอเตียงที่มี AN บนบอร์ดตอนนี้ (dev-x 13 พ.ย. 2026 ผู้ใช้สั่งเคลียร์ Board ER ทั้งหมด) แทนรายชื่อด้านบน
+  const rows = process.env.IPD_DISCHARGE_ALL === '1'
+    ? (await readBoard()).filter((e) => e.patientStatus === 'bed_waiting' && e.an)
+    : [...(await readBoard()).filter((e) => WAITING.includes(e.hn) && e.an), ...IN_BED];
   console.log(`[${SYSTEM}] ผู้ป่วยรอเตียงที่มี AN บนบอร์ด ${rows.length} ราย · ${CONFIRM ? 'ทำจริง' : 'อ่านอย่างเดียว'}`);
   for (const [i, e] of rows.entries()) {
     const name = [e.patient?.firstName, e.patient?.familyName].filter(Boolean).join(' ');

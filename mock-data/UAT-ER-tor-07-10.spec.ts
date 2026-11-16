@@ -727,7 +727,9 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
     const play = new TorPlay(page, 'UAT-ER-09');
     const authorization = trackAuthorization(page);
     const main = page.getByRole('main');
-    console.log(`▶ UAT-ER-09 งานพยาบาล (${SYSTEM}) — ผู้ป่วยใหม่ + คัดกรอง + Physician Note + Order ${TOR_ORDER_CODES.img.join(' / ')} → รายการงานพยาบาล`);
+    // TOR09_CODES=<รหัส,รหัส> = รหัส Order ที่ใช้ให้เกิดงานพยาบาล (ผู้ใช้สั่ง 14 พ.ย. 2026 หลัง IMG0000420 เพิ่มลงตะกร้าไม่ได้บน Prod → ใช้ IMG0000194,LAB0000001)
+    const codes09 = process.env.TOR09_CODES?.split(',').map((s) => s.trim()).filter(Boolean) ?? TOR_ORDER_CODES.img;
+    console.log(`▶ UAT-ER-09 งานพยาบาล (${SYSTEM}) — ผู้ป่วยใหม่ + คัดกรอง + Physician Note + Order ${codes09.join(' / ')} → รายการงานพยาบาล`);
     try {
       await gotoErDashboard(page);
       // TOR09_RESUME=<HN>,<VN>,<EN> = เล่นต่อกับผู้ป่วยเดิมที่คัดกรองไม่สำเร็จ (ผู้ใช้สั่ง 8 พ.ย. 2026 หลังฟอร์มล็อก "ร่างถูกแก้ไขจากที่อื่น" ครั้งที่ 4)
@@ -749,7 +751,7 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
         visit = reg?.visit;
         if (!visit) throw new Error(`UAT-ER-09: เปิด Visit ER ไม่สำเร็จ (${fullName(fresh)}) — หยุด`);
         play.patient('เปิดใหม่', played(fresh, visit));
-        recordMockPatient('เล่น 09', fresh, visit, `UAT-ER-09 งานพยาบาล (Order ${TOR_ORDER_CODES.img.join(' + ')})`);
+        recordMockPatient('เล่น 09', fresh, visit, `UAT-ER-09 งานพยาบาล (Order ${codes09.join(' + ')})`);
       }
 
       // TOR09_FROM=assign (คู่กับ TOR09_RESUME) = ข้ามขั้นเตรียม (คัดกรอง · Physician Note · Order ทำแล้ว) → เริ่มที่ Assign พยาบาล
@@ -788,8 +790,8 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
         const n = await savePhysicianNoteFull(page);
         noteFilled(play, `Physician Note (${n.dx})`, n.filled, n.skipped);
       });
-      await play.step(`[เตรียม] สั่ง Order Imaging ${TOR_ORDER_CODES.img.join(' + ')} → ส่งคำสั่ง — เกิดงานพยาบาล ≥ 2 งาน "รอรับงาน"`, async () => {
-        await submitOrders(page, TOR_ORDER_CODES.img).catch(async (error: Error) => {
+      await play.step(`[เตรียม] สั่ง Order ${codes09.join(' + ')} → ส่งคำสั่ง — เกิดงานพยาบาล ≥ 2 งาน "รอรับงาน"`, async () => {
+        await submitOrders(page, codes09).catch(async (error: Error) => {
           // Prod: ส่งคำสั่งหมุนนานแต่สำเร็จทีหลังได้ → ดูงานพยาบาลก่อนสรุป
           play.note(`ส่งคำสั่งไม่จบในเวลา: ${error.message.split('\n')[0].slice(0, 200)} — ตรวจงานพยาบาลต่อ`);
         });

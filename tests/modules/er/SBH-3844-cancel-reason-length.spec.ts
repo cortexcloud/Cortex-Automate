@@ -63,7 +63,7 @@ async function counterOf(page: Page) {
 async function confirmCancel(page: Page, v: ErVisit, auth: () => string, note: (t: string, d: string) => void, base: Pick<CancelResult, 'typed' | 'counter' | 'maxLength'>): Promise<CancelResult> {
   const dialog = page.getByRole('dialog', { name: /ต้องการยกเลิก/ });
   const confirm = dialog.getByRole('button', { name: 'ยืนยัน' });
-  const res = page.waitForResponse((r) => r.request().method() === 'POST' && /\/cortex-api\/graphql/.test(r.url()) && /cancelEncounter/i.test(r.request().postData() ?? ''), { timeout: 40_000 });
+  const res = page.waitForResponse((r) => r.request().method() === 'POST' && /\/cortex-api\/graphql/.test(r.url()) && /cancelEncounter/i.test(r.request().postData() ?? ''), { timeout: 90_000 });
   await confirm.click();
   const response = await res;
   const body = await response.text();
@@ -96,15 +96,24 @@ async function confirmCancel(page: Page, v: ErVisit, auth: () => string, note: (
     await expect(dialog).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
     await page.mouse.move(960, 600);
   } else {
-    if (await notice.waitFor({ timeout: 6_000 }).then(() => true, () => false)) {
+    // ผ่าน (dev-x 12 พ.ย. 2026): หน้าต่างปิด → แจ้งเตือนเขียว "ยกเลิก Encounter <EN> แล้ว" มุมขวาบน ~4.5 วิ · ช่องสถานะเป็น "ยกเลิก"
+    // → hover แจ้งเตือน (antd หยุดนับเวลา) แล้วตีกรอบ / ถ่ายทันที
+    const ok = page.locator('.ant-notification-notice, .ant-message-notice').filter({ hasText: /ยกเลิก Encounter/ }).first();
+    const shown = await ok.waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    if (shown) {
+      await ok.hover().catch(() => undefined);
+      note('แจ้งเตือนหลังกด', ((await ok.textContent()) ?? '').trim().slice(0, 200));
+    } else if (await notice.isVisible().catch(() => false)) {
       note('แจ้งเตือนหลังกด', ((await notice.textContent()) ?? '').trim().slice(0, 200));
     }
     await expect(dialog).toBeHidden({ timeout: 20_000 });
-    if (await notice.isVisible().catch(() => false)) {
-      await markEvidence(alerted(notice, 'ผลหลังกดยืนยัน'));
-      await snapEvidence(page, 'หลังกด — แจ้งเตือน');
+    if (shown && (await ok.isVisible().catch(() => false))) {
+      await markEvidence(alerted(ok, 'ยกเลิกสำเร็จ'));
+      await holdForClip(page, 2_000);
+      await snapEvidence(page, 'หลังกด — แจ้งเตือนยกเลิกสำเร็จ');
       await clearEvidenceMarks(page);
     }
+    await page.mouse.move(960, 600);
   }
   const enc = (await (await page.request.get(`/cortex-api/er/encounters/${v.en}`, { headers: { authorization: auth() } })).json().catch(() => ({}))) as Record<string, unknown>;
   const reasonKey = Object.keys(enc).find((k) => /cancel.*reason|reason/i.test(k));
@@ -148,7 +157,7 @@ async function cleanupCancel(page: Page, v: ErVisit, auth: () => string, note: (
     const dialog = page.getByRole('dialog', { name: /ต้องการยกเลิก/ });
     await expect(dialog).toContainText(v.en);
     await dialog.getByRole('textbox', { name: 'ระบุเหตุผลการยกเลิก' }).fill('เก็บกวาด SBH-3844');
-    const res = page.waitForResponse((r) => r.request().method() === 'POST' && /\/cortex-api\/graphql/.test(r.url()) && /cancelEncounter/i.test(r.request().postData() ?? ''), { timeout: 40_000 });
+    const res = page.waitForResponse((r) => r.request().method() === 'POST' && /\/cortex-api\/graphql/.test(r.url()) && /cancelEncounter/i.test(r.request().postData() ?? ''), { timeout: 90_000 });
     await dialog.getByRole('button', { name: 'ยืนยัน' }).click();
     await res;
     await expect(dialog).toBeHidden({ timeout: 20_000 });

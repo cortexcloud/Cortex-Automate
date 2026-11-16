@@ -7,7 +7,7 @@ import { physicianNoteDiagnosis, physicianNoteIllness, physicianNotePanel, physi
 import { erTriageLevel, erTriagePanel, saveErTriageForm, type VitalSigns } from '../helpers/functions/er-triage';
 import type { NewPatient } from '../helpers/functions/test-data';
 import { COVERAGE_UC, SETTINGS, SYSTEM, registerMockPatient } from './uat-er';
-import { Play, careMenu, guard, nextMutation, options, pick } from './uat-play';
+import { Play, careMenu, gotoVisit, guard, nextMutation, options, pick } from './uat-play';
 
 // ส่วนใช้ร่วมของสเปกเล่น Scenario UAT ER "ชีตส่งมอบ" (SharePoint "New file Test case OPD #2.xlsx" ชีต Scenario- ER ส่งมอบ — สกิล cortex-er-tor-uat)
 // ผู้ใช้สั่ง 8 พ.ย. 2026: รันบน SBH Prod · "กรอกข้อมูลของคนไข้ทั้งหมดเท่าที่จะเป็นไปได้ เพื่อตรวจสอบ"
@@ -190,7 +190,11 @@ export async function uploadPatientPhoto(page: Page): Promise<string | false> {
 // ---------- ลงทะเบียน ----------
 
 /** กรอกช่องไม่บังคับของฟอร์มลงทะเบียน (หน้าคัดกรอง ER) ให้ครบที่สุด — เรียกก่อนกด "ลงทะเบียนผู้ป่วย" */
-export async function fillRegistrationExtras(page: Page, opts: { photo?: boolean; mobile?: boolean; address?: boolean } = {}): Promise<{ filled: string[]; skipped: string[] }> {
+export async function fillRegistrationExtras(
+  page: Page,
+  opts: { photo?: boolean; mobile?: boolean; address?: boolean; /** ที่อยู่อื่นแทน TOR_CONTACT (เช่น คนไข้ชื่อเหมือนจริง ไม่มีคำว่า UAT) */ contact?: typeof TOR_CONTACT } = {},
+): Promise<{ filled: string[]; skipped: string[] }> {
+  const TOR_CONTACT_ = opts.contact ?? TOR_CONTACT;
   const filled: string[] = [];
   const skipped: string[] = [];
   const main = page.getByRole('main');
@@ -208,17 +212,17 @@ export async function fillRegistrationExtras(page: Page, opts: { photo?: boolean
     await attempt(filled, skipped, 'บ้านเลขที่ (ทะเบียนบ้าน)', async () => {
       const house = page.locator('#officialAddress_houseNo');
       if (!(await house.isVisible().catch(() => false))) return false;
-      await house.fill(TOR_CONTACT.houseNo);
-      return TOR_CONTACT.houseNo;
+      await house.fill(TOR_CONTACT_.houseNo);
+      return TOR_CONTACT_.houseNo;
     });
     await attempt(filled, skipped, 'ตำบล / อำเภอ / จังหวัด (ทะเบียนบ้าน)', async () => {
       const location = page.locator('#officialAddress_locationLabel');
       if (!(await location.isVisible().catch(() => false))) return false;
       await location.click();
-      await location.pressSequentially(TOR_CONTACT.subDistrict, { delay: 60 });
-      const option = page.locator(`.ant-select-item-option[title^="${TOR_CONTACT.subDistrict}"]`).filter({ visible: true }).first();
+      await location.pressSequentially(TOR_CONTACT_.subDistrict, { delay: 60 });
+      const option = page.locator(`.ant-select-item-option[title^="${TOR_CONTACT_.subDistrict}"]`).filter({ visible: true }).first();
       await option.waitFor({ state: 'visible', timeout: 20_000 });
-      const title = (await option.getAttribute('title')) ?? TOR_CONTACT.subDistrict;
+      const title = (await option.getAttribute('title')) ?? TOR_CONTACT_.subDistrict;
       await option.click();
       return title;
     });
@@ -229,7 +233,7 @@ export async function fillRegistrationExtras(page: Page, opts: { photo?: boolean
         const input = inputs.nth(i);
         const id = (await input.getAttribute('id')) ?? '';
         if (/houseNo|location|postal|zip/i.test(id) || (await input.inputValue()) || !(await input.isEditable())) continue;
-        const value = TOR_CONTACT.extra.find(([key]) => key.test(id))?.[1];
+        const value = TOR_CONTACT_.extra.find(([key]) => key.test(id))?.[1];
         if (!value) continue;
         await input.fill(value);
         done.push(`${id.replace('officialAddress_', '')}=${value}`);
@@ -324,13 +328,15 @@ export interface TriageFull {
   /** ชื่อ Fast Track (เช่น /Sepsis/) — ไม่ใส่ = Not Suspect */
   fastTrack?: RegExp;
   trauma?: boolean;
+  /** ข้อความช่องรายละเอียด EMS (arrival EMS) — ไม่ใส่ = ข้อความทดสอบเดิม */
+  preHospital?: string;
   /** Chief Complaint: true (ตั้งต้น) = กดปุ่มแรกที่ยังไม่ถูกเลือก · ชื่อ = กดปุ่มชื่อนั้น · false = ไม่กด (คัดกรองซ้ำ / เหตุการณ์หมู่) */
   chiefComplaint?: boolean | string;
   illness?: string;
   weight?: string;
   height?: string;
-  /** ค้นโรคประจำตัวในส่วน Underlying Disease (Issue #4 — Prod บันทึกไม่ได้: จดผล) · '' = ไม่กรอก */
-  underlying?: string;
+  /** ค้นโรคประจำตัวในส่วน Underlying Disease (Issue #4 — Prod บันทึกไม่ได้: จดผล) · '' = ไม่กรอก · array = หลายโรค บันทึกทีละโรค (9 พ.ย. 2026) */
+  underlying?: string | string[];
   /** โซน: 'suggested' (ตั้งต้น) = โซนที่มีป้าย แนะนำ · RegExp = เลือกโซนชื่อนั้น */
   zone?: 'suggested' | RegExp;
 }
@@ -421,7 +427,7 @@ export async function fillTriageFull(page: Page, input: TriageFull): Promise<{ f
   if (input.arrival === 'EMS') {
     await attempt(filled, skipped, 'ข้อมูลก่อนถึงโรงพยาบาล', async () => {
       if (!(await f.preHospital.isVisible().catch(() => false))) return false;
-      await f.preHospital.fill('EMS รับจากบ้าน BP 130/80 PR 90 ระหว่างนำส่งอาการคงที่ (UAT)');
+      await f.preHospital.fill(input.preHospital ?? 'EMS รับจากบ้าน BP 130/80 PR 90 ระหว่างนำส่งอาการคงที่ (UAT)');
       await f.preHospital.press('Tab');
       return true;
     });
@@ -448,7 +454,9 @@ export async function fillTriageFull(page: Page, input: TriageFull): Promise<{ f
         chiefComplaint = ((await chosen.first().innerText()) ?? '').trim();
         return `${chiefComplaint} (เลือกไว้แล้ว)`;
       }
-      const button = typeof input.chiefComplaint === 'string' ? group.getByRole('button', { name: input.chiefComplaint, exact: true }) : group.getByRole('button').first();
+      // ชื่อที่ระบุไม่มีในกลุ่ม → ใช้ปุ่มแรกเหมือนค่าตั้งต้น (9 พ.ย. 2026)
+      const named = typeof input.chiefComplaint === 'string' ? group.getByRole('button', { name: input.chiefComplaint, exact: true }) : undefined;
+      const button = named && (await named.count()) ? named.first() : group.getByRole('button').first();
       chiefComplaint = ((await button.innerText()) ?? '').trim();
       if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
       return chiefComplaint;
@@ -491,15 +499,17 @@ export async function fillTriageFull(page: Page, input: TriageFull): Promise<{ f
   await expect(erTriageLevel(page, input.level), `ระดับความเร่งด่วนต้องเป็น ${input.level}`).toBeChecked();
   filled.push(`ระดับความเร่งด่วน ${input.level}`);
   const zone = await selectTriageZone(page, input.zone ?? 'suggested');
+  lastTriagePick = { level: input.level, zone: input.zone ?? 'suggested' };
   filled.push(`โซน ${zone}`);
 
-  if (input.underlying !== '') {
+  const diseases = input.underlying === '' ? [] : Array.isArray(input.underlying) ? input.underlying : [input.underlying ?? 'Hypertension'];
+  for (const disease of diseases) {
     await attempt(filled, skipped, 'Underlying Disease (Issue #4)', async () => {
       const section = page.getByRole('main').getByRole('heading', { name: /Underlying Disease/ }).first().locator('xpath=ancestor::div[.//table][1]');
       if (!(await section.isVisible().catch(() => false))) return false;
       const search = section.getByRole('combobox').first();
       await search.click();
-      await search.fill(input.underlying ?? 'Hypertension');
+      await search.fill(disease);
       await pick(options(page).first());
       // Issue #4: error มาจาก graphql (/cortex-api/graphql · clinicallyRecognisedAt) → จับทั้ง URL และ body ของคำสั่ง
       const saved = guard(
@@ -511,7 +521,7 @@ export async function fillTriageFull(page: Page, input: TriageFull): Promise<{ f
       await section.getByRole('button', { name: /บันทึก/ }).first().click();
       const res = await saved;
       if (!res.ok()) throw new Error(`บันทึกโรคประจำตัวได้ ${res.status()} (ตรง Issue #4)`);
-      return input.underlying ?? 'Hypertension';
+      return disease;
     });
   }
   return { filled, skipped, zone, chiefComplaint };
@@ -529,8 +539,28 @@ export async function unlockDraft(page: Page) {
 }
 
 /** บันทึกฟอร์มคัดกรองรุ่นใหม่ (ปลดล็อกร่าง → POST …/saves) แล้วรอหน้า Overview */
+/** ระดับ + โซนที่ fillTriageFull เลือกล่าสุด — ใช้เลือกใหม่เมื่อเปิดหน้าใหม่หลังฟอร์มล็อก */
+let lastTriagePick: { level: TriageFull['level']; zone: 'suggested' | RegExp } | undefined;
+
 export async function saveTriageFull(page: Page, visit: ErVisit, what = 'บันทึกคัดกรอง') {
-  await unlockDraft(page);
+  try {
+    await unlockDraft(page);
+  } catch (e) {
+    if (!lastTriagePick) throw e;
+    // SBH Prod 14 พ.ย. 2026: ล็อกติดกัน 3 ราย (01-2 · 03 · 04) — เปิดหน้าผู้ป่วยใหม่แล้วแถบหาย ร่างเก็บ V/S แต่ระดับ + โซนหาย
+    // → เลือกใหม่แล้วบันทึก (แบบเดียวกับ TOR03_RESUME ที่ผู้ใช้อนุมัติ 8 พ.ย. · ผู้ใช้อนุมัติแก้อัตโนมัติ 14 พ.ย. 2026)
+    console.log(`    ⚠ ${what}: ฟอร์มล็อก "ร่างถูกแก้ไขจากที่อื่น" → เปิดหน้าผู้ป่วยใหม่ เลือก ESI ${lastTriagePick.level} + โซนใหม่ แล้วบันทึก`);
+    await gotoVisit(page, visit);
+    const panel = erTriagePanel(page);
+    await expect(panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องเปิดอยู่ (ยังไม่ได้บันทึก)').toBeVisible({ timeout: 120_000 });
+    await unlockDraft(page);
+    const levels = panel.getByRole('radiogroup', { name: 'ระดับความเร่งด่วน' });
+    await levels.scrollIntoViewIfNeeded();
+    await levels.getByText(String(lastTriagePick.level), { exact: true }).click();
+    await expect(erTriageLevel(page, lastTriagePick.level), `ระดับความเร่งด่วนต้องเป็น ${lastTriagePick.level}`).toBeChecked();
+    const zone = await selectTriageZone(page, lastTriagePick.zone);
+    console.log(`    ⚠ ${what}: เปิดใหม่แล้ว เลือก ESI ${lastTriagePick.level} · โซน ${zone}`);
+  }
   await saveErTriageForm(page, `${what} ${visit.en}`);
   await expect(page.getByText(/กรอกข้อมูล คัดกรอง ER สำเร็จ|บันทึก.*สำเร็จ/).first(), 'ต้องขึ้นแจ้งเตือนบันทึกคัดกรองสำเร็จ').toBeVisible({ timeout: 30_000 }).catch(() => undefined);
 }
@@ -641,11 +671,22 @@ export async function savePhysicianNoteFull(
 export async function saveProgressNoteFull(page: Page, round: number, performAt?: Date): Promise<{ performTime: string | false; text: string }> {
   const main = page.getByRole('main');
   const heading = main.getByRole('heading', { name: 'Doctor Progress Note' });
+  if (round > 1) {
+    // SBH Prod 14 พ.ย. 2026: หลังบันทึกฉบับแรก เลือก Doctor Progress Note ซ้ำในแท็บ "สร้างฟอร์ม" เดิม → ฟอร์มไม่ขึ้น ช่องเลือกเด้งกลับ
+    // (8 พ.ย. ทำต่อในแท็บเดิมได้) → เปิดหน้าใหม่ก่อนสร้างฉบับถัดไป
+    console.log(`    Progress Note รอบที่ ${round}: เปิดหน้าผู้ป่วยใหม่ก่อน (แท็บเดิมสร้างฉบับที่ 2 ไม่ได้)`);
+    await page.reload();
+    await expect(main.getByText(/^HN \d+$/).first()).toBeVisible({ timeout: 90_000 });
+  }
   await careMenu(page, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
-  await pick(main.locator('.ant-select').filter({ hasText: /^(เลือก|Doctor Progress Note)$/ }).last());
+  // SBH Prod 14 พ.ย. 2026: รอบที่ 2 ขึ้นไป แท็บ "สร้างฟอร์ม" เดิมยังซ่อนอยู่ → .last() ได้ช่องที่มองไม่เห็น คลิกไม่ได้ (ผู้ใช้อนุมัติแก้)
+  await pick(main.locator('.ant-select').filter({ hasText: /^(เลือก|Doctor Progress Note)$/ }).filter({ visible: true }).last());
   await page.keyboard.type('Doctor Progress');
   await pick(options(page).filter({ hasText: /^Doctor Progress Note$/ }).first());
   await expect(heading).toBeVisible();
+  // SBH Prod 14 พ.ย. 2026: หัวฟอร์มขึ้นก่อน แล้วฟอร์มวาดใหม่อีกรอบ (โหลดร่าง) → กรอกทันทีแล้ว fill หมดเวลา · รอให้นิ่งก่อน
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+  await page.waitForTimeout(5_000);
 
   let performTime: string | false = false;
   const at = performAt ?? new Date();

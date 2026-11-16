@@ -168,17 +168,40 @@ function cprKit(page: Page, soft: (title: string, body: () => Promise<void>) => 
   /** ผู้ป่วยใหม่ → Visit ER → คัดกรอง ESI 2 → เปิดเมนู CPR Progression */
   const newPatient = async (label: string, note: (type: string, description: string) => void): Promise<ErVisit> => {
     let visit!: ErVisit;
+    // SBH2530_<label>_VISIT="<HN>:<VN>:<EN>" = ทำต่อกับผู้ป่วยเดิม (ไม่ลงทะเบียนใหม่) — ใช้เมื่อรอบก่อนล้มที่ขั้นคัดกรอง
+    // (SBH Prod 9 พ.ย. 2026: เก็บร่างคัดกรองได้ 503 หลายครั้ง ฟอร์มค้าง "ร่างถูกแก้ไขจากที่อื่น" ไม่ส่งคำสั่งบันทึก) · คัดกรองแล้ว = ข้ามไปเปิด CPR
+    const resume = process.env[`SBH2530_${label}_VISIT`]?.split(':');
     await checkStep(page, `เตรียมผู้ป่วย ${label}: ลงทะเบียน AUTO + เปิด Visit ER + คัดกรอง ESI 2`, async () => {
-      await gotoErDashboard(page);
-      await startClip(page, `setup-${label}`);
-      const patient = newTestPatient(`Cpr2530${label}`);
-      visit = await registerAndOpenErVisit(page, patient);
-      note(`ผู้ป่วย ${label}`, `${patient.firstName} ${patient.familyName} · HN ${visit.hn} · VN ${visit.vn} · EN ${visit.en}`);
-      await expect(main.getByRole('heading', { name: 'คัดกรอง ER', exact: true })).toBeVisible({ timeout: 60_000 });
-      await fillErTriageForm(page, { level: 2, vitals: VITALS_HIGH_MEWS });
-      await saveErTriageForm(page, `บันทึกคัดกรองของ ${visit.en}`);
+      const triageHeading = main.getByRole('heading', { name: 'คัดกรอง ER', exact: true });
+      if (resume) {
+        visit = { hn: resume[0], vn: resume[1], en: resume[2] } as ErVisit;
+        await gotoVisit(page, visit);
+        await startClip(page, `setup-${label}`);
+        note(`ผู้ป่วย ${label}`, `ทำต่อผู้ป่วยเดิม HN ${visit.hn} · VN ${visit.vn} · EN ${visit.en}`);
+        await expect(triageHeading.or(main.getByText('Clinical Summary', { exact: true })).first()).toBeVisible({ timeout: 90_000 });
+        // ฟอร์มย่อย (GCS / MEWS / ระดับความเร่งด่วน) อาจขึ้น "ไม่สามารถแสดงฟอร์มได้" ชั่วคราว (Prod 9 พ.ย. 15:17) → กด ดาวน์โหลดอีกครั้ง แล้วรอจนครบ
+        await page.waitForTimeout(10_000);
+        const broken = main.getByText('ไม่สามารถแสดงฟอร์มได้');
+        await expect(async () => {
+          const retry = main.getByRole('button', { name: /ดาวน์โหลดอีกครั้ง/ });
+          for (let i = await retry.count(); i > 0; i--) await retry.first().click({ timeout: 3_000 }).catch(() => undefined);
+          await expect(broken).toHaveCount(0, { timeout: 10_000 });
+          await expect(main.getByText(/กำลังรอการเชื่อมต่อตัวกรอกข้อมูล/)).toHaveCount(0, { timeout: 5_000 });
+        }, 'ฟอร์มคัดกรองต้องโหลดฟอร์มย่อยครบ').toPass({ timeout: 120_000 });
+      } else {
+        await gotoErDashboard(page);
+        await startClip(page, `setup-${label}`);
+        const patient = newTestPatient(`Cpr2530${label}`);
+        visit = await registerAndOpenErVisit(page, patient);
+        note(`ผู้ป่วย ${label}`, `${patient.firstName} ${patient.familyName} · HN ${visit.hn} · VN ${visit.vn} · EN ${visit.en}`);
+        await expect(triageHeading).toBeVisible({ timeout: 60_000 });
+      }
+      if (!resume || (await triageHeading.isVisible())) {
+        await fillErTriageForm(page, { level: 2, vitals: VITALS_HIGH_MEWS });
+        await saveErTriageForm(page, `บันทึกคัดกรองของ ${visit.en}`);
+      }
       await expect(main.getByText('Clinical Summary', { exact: true })).toBeVisible({ timeout: 60_000 });
-      await dismissToast(page, 'กรอกข้อมูล คัดกรอง ER สำเร็จ');
+      await dismissToast(page, 'กรอกข้อมูล คัดกรอง ER สำเร็จ').catch(() => undefined);
       await markEvidence(...[`HN ${visit.hn}`, visit.en].map((text) => expected(main.getByText(text, { exact: true }).filter({ visible: true }).first())));
     });
     await checkStep(page, `ผู้ป่วย ${label}: เปิดเมนูขวา CPR Progression`, async () => {

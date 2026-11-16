@@ -243,7 +243,8 @@ export async function savePhysicianNote(page: Page, dx = 'K30', options: { panel
   const main = options.panel ?? page.getByRole('main');
   const illness = main.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]');
   if (!options.panel) await openCareMenu(page, 'ER Physician Note', main.getByRole('heading', { name: 'ER Physician Note' }));
-  await expect(illness).toBeVisible();
+  // SBH Prod 14 พ.ย. 2026: ส่วนประกอบฟอร์มขึ้น "Loading Present illness general..." เกิน 20 วิ
+  await expect(illness).toBeVisible({ timeout: 90_000 });
 
   for (const [name, value] of Object.entries(VITALS)) await main.getByRole('spinbutton', { name }).last().fill(value);
   // SBH Prod (v2.8.1): ฟอร์มมีหัวข้อ Pain Score — เว้นว่างแล้ว API ตอบ 400 "pain_scale … Observation contains no results"
@@ -255,6 +256,18 @@ export async function savePhysicianNote(page: Page, dx = 'K30', options: { panel
     else await pain.locator(`label:has(input[type="radio"][value="${PAIN_SCORE}"])`).click();
   }
   await illness.fill('ปวดท้องใต้ลิ้นปี่ 1 วัน ไม่มีไข้ (Mock Data UAT)');
+  // SBH Prod 14 พ.ย. 2026: ส่วน Diagnosis general มีช่อง "Doctor diagnosis note" บังคับ (ไม่กรอก → "Doctor diagnosis note is required" บันทึกไม่ได้)
+  // ช่องไม่มีชื่อ และจับด้วย locator ชั้นแม่ไม่ได้ → คลิกกล่องข้อความที่อยู่ใต้ป้าย (~40px) แล้วพิมพ์
+  const dxNoteLabel = main.getByText('Doctor diagnosis note', { exact: true }).first();
+  if (await dxNoteLabel.count()) {
+    await dxNoteLabel.scrollIntoViewIfNeeded();
+    const box = await dxNoteLabel.boundingBox();
+    if (box) {
+      await page.mouse.click(box.x + 60, box.y + box.height + 30);
+      await page.keyboard.press('Control+A');
+      await page.keyboard.type('Functional dyspepsia (Mock Data UAT)');
+    }
+  }
   // ลองรหัสที่ขอก่อน ค้นไม่เจอ (ระบบนั้นไม่มีรหัสนี้) ค่อยไล่ตัวถัดไปใน DX_CODES
   const candidates = [dx, ...DX_CODES.filter((code) => code !== dx)];
   let chosen = '';
@@ -277,17 +290,23 @@ export async function savePhysicianNote(page: Page, dx = 'K30', options: { panel
   expect(chosen, `ต้องเลือก Diagnosis ได้ (ลองรหัส ${candidates.join(', ')})`).not.toBe('');
 
   // กดบันทึกเร็วไปหลังเลือก Dx ฟอร์มจะยังไม่ส่ง (เงียบ ไม่มีข้อความ) → กดซ้ำจนเห็น API บันทึกของฟอร์มนี้
-  const save = main.getByRole('button', { name: 'save บันทึก' }).filter({ visible: true }).last();
+  // SBH Prod 14 พ.ย. 2026: ท้ายฟอร์มมีส่วน "Verified Underlying Disease" ที่มีปุ่ม "save บันทึก" ของตัวเอง (disabled จนเลือกโรค) → เลือกเฉพาะปุ่มที่กดได้
+  const save = main.getByRole('button', { name: 'save บันทึก', disabled: false }).filter({ visible: true }).last();
+  // SBH Prod 14 พ.ย. 2026: ฟอร์มบันทึกผ่าน clinical-form-groups (ไม่ใช่ contribution) → ถือว่าสำเร็จเมื่อหัวฟอร์มขึ้น "บันทึกจากแบบฟอร์มนี้: <เวลา> โดย <ผู้ใช้>"
+  const savedLine = main.getByText(/บันทึกจากแบบฟอร์มนี้/).first();
+  const before = (await savedLine.textContent({ timeout: 1_000 }).catch(() => null)) ?? '';
   let saved: Response | undefined;
   await expect(async () => {
     const contribution = page.waitForResponse(
       (res) => res.request().method() === 'POST' && /\/contribution$/.test(new URL(res.url()).pathname) && (res.request().postData() ?? '').includes('sbh_er_physician_note'),
       { timeout: 8_000 },
     );
-    await save.click();
-    saved = await contribution;
+    contribution.catch(() => undefined);
+    await save.click({ timeout: 5_000 });
+    const changed = expect.poll(async () => (await savedLine.textContent({ timeout: 1_000 }).catch(() => null)) ?? '', { timeout: 8_000 }).not.toBe(before).then(() => undefined);
+    saved = await Promise.race([contribution, changed]);
   }, 'กดบันทึกแล้วฟอร์มต้องส่งข้อมูล (ถ้าไม่ส่ง ดูข้อความ "กรุณากรอกข้อมูล" ในฟอร์ม)').toPass({ timeout: 40_000 });
-  await expectOk(saved!, 'บันทึก ER Physician Note');
+  if (saved) await expectOk(saved, 'บันทึก ER Physician Note');
   return chosen;
 }
 

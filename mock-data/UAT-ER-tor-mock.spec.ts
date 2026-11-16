@@ -1,17 +1,20 @@
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { closeVisitAtCashier, gotoCashierAccount, payAllInCash } from '../helpers/functions/cashier';
-import { dismissToast, expectVisitHeader, gotoErDashboard, type ErVisit } from '../helpers/functions/er';
+import { confirmOpenErVisit, dismissToast, expectVisitHeader, gotoErDashboard, openVisitDialog, type ErVisit } from '../helpers/functions/er';
+import { esiButton, fetchIncident, fillMemberTriage, mciUrl, memberRow, openCreateIncident, pressReady, readyButton, selectMember, submitAllButton, submitCreateIncident } from '../helpers/functions/er-mass-casualty';
 import { cprButton, openCprForm, saveCprEvent } from '../helpers/functions/er-cpr';
 import { chooseDispositionDiagnosis, signDisposition } from '../helpers/functions/er-disposition';
 import { trackAuthorization } from '../helpers/functions/er-report';
 import { fetchTreatmentTimeline } from '../helpers/functions/er-timeline';
 import { admitCreateAn, ipdDischarge, putToBed } from '../helpers/functions/ipd-admit';
 import { erTriagePanel } from '../helpers/functions/er-triage';
-import type { NewPatient } from '../helpers/functions/test-data';
+import { randomThaiId, type NewPatient } from '../helpers/functions/test-data';
+import { authFile } from '../utils/env';
 import { expect, test } from './fixtures';
 import {
+  COVERAGE_UC,
   SYSTEM,
   checkInOpdVisit,
   fetchNurseTasks,
@@ -26,16 +29,20 @@ import {
   submitOrders,
   type NurseTask,
 } from './uat-er';
-import { careMenu, draftDischarge, gotoVisit, openPatientAs, requestConsult } from './uat-play';
+import { addMedicineToCart, careMenu, draftDischarge, gotoVisit, openPatientAs, requestConsult } from './uat-play';
 import {
+  GCS_COMA,
   GCS_FULL,
+  TOR_CONTACT,
   TOR_ORDER_CODES,
+  TOR_VITALS_CRITICAL,
   TOR_VITALS_HIGH_MEWS,
   TOR_VITALS_NORMAL,
   TorPlay,
   fillTriageFull,
   noteFilled,
   registerFull,
+  saveProgressNoteFull,
   saveTriageFull,
   savePhysicianNoteFull,
   type TriageFull,
@@ -92,6 +99,28 @@ async function acceptOneNurseTask(page: Page, visit: ErVisit) {
   await accept.click();
   const res = await accepted;
   expect(res.ok(), `รับงานพยาบาลได้ ${res.status()}`).toBe(true);
+}
+
+/**
+ * เปิดแผง Order (หัว "Order") ก่อน submitOrders — ถ้าแถบแท็บด้านบนมี "One Day Order" อยู่แล้ว ให้กดแท็บ ไม่กดเมนูขวา
+ * SBH Prod 9 พ.ย. 2026 01:25 (TORM-04): มีแท็บ One Day Order แล้วกดเมนูขวาซ้ำ → แถบเมนูกางค้าง จอยังเป็น Overview (แบบ showDisposition ของ UAT-ER-tor-01-02)
+ * แผงเปิดแล้ว submitOrders กดเมนูซ้ำก็ไม่เปลี่ยนจอ → หัว Order ยังอยู่ ผ่านต่อได้ (ผู้ใช้อนุมัติ 9 พ.ย.)
+ */
+async function showOneDayOrder(page: Page) {
+  const heading = page.getByRole('main').getByRole('heading', { name: 'Order', exact: true });
+  const tab = page
+    .getByRole('tab', { name: /^One Day Order/ })
+    .or(page.getByText('One Day Order', { exact: true }).and(page.locator(':not(nav *):not([role="navigation"] *)')))
+    .filter({ visible: true })
+    .first();
+  const menu = page.getByRole('navigation', { name: 'การดำเนินการดูแลผู้ป่วย' }).getByRole('menuitem', { name: 'One Day Order' });
+  await expect(async () => {
+    await page.mouse.move(600, 600);
+    if (await tab.isVisible().catch(() => false)) await tab.click();
+    else await menu.click({ force: true });
+    await expect(heading).toBeVisible({ timeout: 8_000 });
+  }, 'ต้องเห็นแผง Order (One Day Order)').toPass({ timeout: 90_000 });
+  await page.mouse.move(600, 600);
 }
 
 function lastRecorded(label: string): { patient: NewPatient; visit: ErVisit } {
@@ -209,6 +238,9 @@ async function prepare(page: Page, plan: Plan) {
         return { zone: r.zone, ud };
       });
       if (zone) done.push(`คัดกรอง ESI ${plan.triage.level} โซน ${zone.zone}${zone.ud ? ` · ${zone.ud}` : ''}${plan.triage.fastTrack ? ` · Fast Track ${plan.triage.fastTrack.source}` : ''}`);
+      // SBH Prod 9 พ.ย. 2026 01:17 (TORM-01-1): คัดกรองพังแล้วขั้นแพ้ยา + ปิด Visit ยังทำต่อ → Visit ปิดทั้งที่ไม่มีผลคัดกรอง / U/D ทำต่อไม่ได้
+      // → หยุดตรงนี้ ให้ Visit ยังเปิดอยู่ แล้วทำต่อด้วย TORM_RESUME=1 (ผู้ใช้อนุมัติ 9 พ.ย.)
+      else throw new Error(`${plan.key}: คัดกรองไม่สำเร็จ — หยุด (Visit ${visit.en} ยังเปิดอยู่) · ทำต่อด้วย TORM_RESUME=1`);
     }
 
     if (plan.physicianNote && visit && SKIP_NOTE) done.push('ER Physician Note ไว้แล้ว (รอบก่อน)');
@@ -226,9 +258,7 @@ async function prepare(page: Page, plan: Plan) {
     if (plan.orders?.length && visit && !SKIP_ORDER) {
       const ok = await play.step(`สั่ง Order ${plan.orders.join(' + ')} แล้วส่งคำสั่ง (ผลยังไม่ออก)`, async () => {
         await gotoVisit(page, visit!);
-        // SBH Prod 8 พ.ย. 2026 23:00: กดเมนู One Day Order แล้วแท็บเปิดที่แถบบนแต่จอยังอยู่ Overview → เปิดแท็บก่อน แล้วค่อยให้ submitOrders กดเมนู
-        const orderTab = page.getByRole('main').getByText('One Day Order', { exact: true }).first();
-        if (await orderTab.isVisible({ timeout: 15_000 }).catch(() => false)) await orderTab.click();
+        await showOneDayOrder(page);
         await submitOrders(page, plan.orders!);
         return true;
       });
@@ -393,15 +423,14 @@ async function draftDisposition(page: Page, visit: ErVisit, method: string): Pro
 /** เปิดแท็บ One Day Order แล้วส่งคำสั่ง (แบบ prepare) */
 async function sendOrders(page: Page, visit: ErVisit, codes: string[]) {
   await gotoVisit(page, visit);
-  const orderTab = page.getByRole('main').getByText('One Day Order', { exact: true }).first();
-  if (await orderTab.isVisible({ timeout: 15_000 }).catch(() => false)) await orderTab.click();
+  await showOneDayOrder(page);
   await submitOrders(page, codes);
 }
 
-/** CPR Progression: กด Start CPR (Rhythm VF) หรือ Stop CPR (Asystole) → คืนเวลาที่บันทึก */
-async function cprEvent(page: Page, button: 'Start CPR' | 'Stop CPR'): Promise<string> {
+/** CPR Progression: กด Start CPR (Rhythm VF) · Save CPR Progress (PEA) · Stop CPR (Asystole) → คืนเวลาที่บันทึก */
+async function cprEvent(page: Page, button: 'Start CPR' | 'Save CPR Progress' | 'Stop CPR'): Promise<string> {
   const form = await openCprForm(page);
-  const rhythm = form.getByRole('button', { name: button === 'Start CPR' ? 'VF' : 'Asystole', exact: true });
+  const rhythm = form.getByRole('button', { name: { 'Start CPR': 'VF', 'Save CPR Progress': 'PEA', 'Stop CPR': 'Asystole' }[button], exact: true });
   if (await rhythm.isVisible().catch(() => false)) await rhythm.click();
   const comment = form.getByRole('textbox', { name: /Add CPR comment/ });
   if (await comment.isVisible().catch(() => false)) await comment.fill(`${button} (Mock TOR ประวัติครบ)`);
@@ -614,9 +643,1074 @@ async function prepareHistory(page: Page, browser: Browser) {
   expect(failed.map((f) => `${f.title} — ${f.detail ?? ''}`), `${key}: ขั้นที่เตรียมไม่สำเร็จ`).toEqual([]);
 }
 
+// ---------- TORM-HX-ER3 Visit ER ใหม่ของคนไข้ HX ตาม Timeline ที่ผู้ใช้กำหนด (9 พ.ย. 2026) ----------
+// ผู้ใช้สั่ง: "6904931 เปิด Visit ER โดยจะ Mock Data Time line ดังนี้ Triage --> เริ่มรักษา --> Retriage --> ทำ CPR --> บันทึก CPR --> หยุด CPR --> สั่ง Order --> Disposition"
+// เปิด Visit → คัดกรอง ESI 3 → ER Physician Note (เริ่มรักษา · มี Dx R21) → คัดกรองซ้ำ ESI 2 → Start CPR → Save CPR Progress → Stop CPR → Order LAB → Disposition With Approval ร่าง + ลงนาม
+// ไม่ปิด Visit ที่การเงิน (ผู้ใช้ไม่ได้สั่ง) · เว้น ~1 นาทีระหว่างขั้น ให้แต่ละ event บน Timeline คนละนาที เรียงตามลำดับชัด (HXT_GAP_SEC)
+// HN = TORM_HX_HN (ตั้งต้น HN ของ TORM-HX ใน .cache/torm-hx-<ระบบ>.json) · พังกลางทาง TORM_RESUME=1 ทำต่อ (สถานะ .cache/torm-hx-er3-<ระบบ>.json)
+
+const HXT_FILE = path.join(__dirname, '..', '.cache', `torm-hx-er3-${SYSTEM}.json`);
+const HXT_GAP = Number(process.env.HXT_GAP_SEC ?? 60) * 1000;
+/** ลำดับ event ที่ควรเห็นบน Timeline ตามที่ผู้ใช้กำหนด (ไม่รวม event ที่ระบบลงเองระหว่างทาง เช่น แพทย์ตรวจเสร็จสิ้น / บันทึกร่าง) */
+const HXT_ORDER = ['ER_VISIT_ARRIVED', 'FIRST_TRIAGE', 'PHYSICIAN_TREATMENT_STARTED', 'ER_REASSESSMENT', 'CPR_STARTED', 'CPR_STOPPED', 'ORDER_SENT', 'DISPOSITION_COMPLETED'];
+
+async function prepareHxTimeline(page: Page) {
+  test.setTimeout(HX_TIMEOUT);
+  const key = 'TORM-HX-ER3';
+  const play = new TorPlay(page, key);
+  const authorization = trackAuthorization(page);
+  const hn = process.env.TORM_HX_HN ?? (fs.existsSync(HX_FILE) ? (JSON.parse(fs.readFileSync(HX_FILE, 'utf8')) as HxState).hn : undefined);
+  if (!hn) throw new Error('ไม่รู้ HN ของคนไข้ HX — ใส่ TORM_HX_HN=<HN>');
+  const hx = fs.existsSync(HX_FILE) ? (JSON.parse(fs.readFileSync(HX_FILE, 'utf8')) as HxState) : undefined;
+  const patient: NewPatient = hx?.hn === hn && hx.patient ? hx.patient : { citizenId: '-', firstName: 'HN', familyName: hn, gender: 'ชาย', birthDate: '-' };
+  const st: { hn: string; visit?: ErVisit; done: string[]; summary: string[] } = RESUME && fs.existsSync(HXT_FILE) ? JSON.parse(fs.readFileSync(HXT_FILE, 'utf8')) : { hn, done: [], summary: [] };
+  const save = () => {
+    fs.mkdirSync(path.dirname(HXT_FILE), { recursive: true });
+    fs.writeFileSync(HXT_FILE, JSON.stringify(st, null, 2));
+  };
+  console.log(`\n===== ${key} (${SYSTEM}) — ${patient.firstName} ${patient.familyName} HN ${hn} · Visit ER ใหม่ตาม Timeline · เริ่ม ${hhmm(new Date())} =====`);
+  if (RESUME) console.log(`  ทำต่อ · ทำแล้ว: ${st.done.join(', ') || '-'}`);
+  await gotoErDashboard(page);
+  save();
+
+  let first = true;
+  const stage = async (id: string, title: string, body: () => Promise<string | void>, opts: { optional?: boolean } = {}) => {
+    if (st.done.includes(id)) return console.log(`  – ข้าม (ทำไว้แล้ว): ${title}`);
+    if (!first && !opts.optional) await page.waitForTimeout(HXT_GAP);
+    first = false;
+    const result = await play.step(title, async () => (await body()) ?? 'ok');
+    if (result === undefined) {
+      if (opts.optional) return;
+      throw new Error(`${key}: ขั้น "${title}" ไม่สำเร็จ — หยุด (Visit ยังเปิดอยู่) · แก้แล้วทำต่อด้วย TORM_RESUME=1`);
+    }
+    if (result !== 'ok') st.summary.push(result);
+    st.done.push(id);
+    save();
+  };
+
+  try {
+    await stage('open', 'เปิด Visit ER สิทธิ UC', async () => {
+      st.visit = await openErForHn(page, hn);
+      return `Visit ER ${st.visit.vn} · ${st.visit.en}`;
+    });
+    const visit = st.visit!;
+    await stage('triage', '1. Triage: คัดกรองครบทุก Section ESI 3 แล้วบันทึก', async () => {
+      await gotoVisit(page, visit);
+      const r = await fillTriageFull(page, ESI3);
+      noteFilled(play, 'คัดกรอง', r.filled, r.skipped);
+      await saveTriageFull(page, visit, 'คัดกรอง HX-ER3');
+      return `Triage ESI 3 โซน ${r.zone}`;
+    });
+    await stage('treat', '2. เริ่มรักษา: แพทย์บันทึก ER Physician Note (Dx — R21)', async () => {
+      await gotoVisit(page, visit);
+      const r = await savePhysicianNoteFull(page);
+      noteFilled(play, 'ER Physician Note', r.filled, r.skipped);
+      return `เริ่มรักษา (Physician Note Dx ${r.dx})`;
+    });
+    await stage('retriage', '3. Retriage: คัดกรองซ้ำ ESI 2 อาการทรุด', async () => {
+      const main = page.getByRole('main');
+      await gotoVisit(page, visit);
+      const redo = main.getByRole('button', { name: /คัดกรองซ้ำ$/ }).filter({ visible: true }).first();
+      await expect(redo).toBeVisible({ timeout: 60_000 });
+      await redo.scrollIntoViewIfNeeded();
+      await redo.click();
+      await expect(main.getByText('การคัดกรองครั้งใหม่').first(), 'ต้องเปิดฟอร์ม "การคัดกรองครั้งใหม่"').toBeVisible({ timeout: 60_000 });
+      const r = await fillTriageFull(page, { level: 2, vitals: TOR_VITALS_HIGH_MEWS, gcs: GCS_FULL, chiefComplaint: false, illness: 'อาการทรุดลง หายใจเร็ว ความดันต่ำ (Mock Timeline HX)' });
+      noteFilled(play, 'คัดกรองซ้ำ', r.filled, r.skipped);
+      await saveTriageFull(page, visit, 'บันทึกคัดกรองซ้ำ HX-ER3');
+      return `Retriage ESI 2 โซน ${r.zone}`;
+    });
+    await stage('cpr-start', '4. ทำ CPR: Start CPR (Rhythm VF)', async () => {
+      await gotoVisit(page, visit);
+      return `Start CPR ${await cprEvent(page, 'Start CPR')}`;
+    });
+    await stage('cpr-save', '5. บันทึก CPR: Save CPR Progress (Rhythm PEA)', async () => `บันทึก CPR ${await cprEvent(page, 'Save CPR Progress')}`);
+    await stage('cpr-stop', '6. หยุด CPR: Stop CPR (Rhythm Asystole)', async () => `Stop CPR ${await cprEvent(page, 'Stop CPR')}`);
+    await stage('order', `7. สั่ง Order ${TOR_ORDER_CODES.lab} แล้วส่งคำสั่ง`, async () => {
+      await sendOrders(page, visit, [TOR_ORDER_CODES.lab]);
+      return `Order ${TOR_ORDER_CODES.lab}`;
+    });
+    await stage('dispo', `8. Disposition: ${HX_DISCHARGE_METHOD} → บันทึกฉบับร่าง → ลงนาม`, async () => {
+      await draftDisposition(page, visit, HX_DISCHARGE_METHOD);
+      await signDisposition(page);
+      return `Disposition ลงนาม ${HX_DISCHARGE_METHOD}`;
+    });
+    await stage(
+      'timeline',
+      'ตรวจ Treatment Timeline (อ่าน API) — event เรียงตามลำดับที่กำหนด',
+      async () => {
+        const events = await fetchTreatmentTimeline(page, authorization(), visit);
+        const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+        play.note(`Timeline ${events.length} event: ${sorted.map((e) => `${hhmm(new Date(e.occurredAt))} ${HX_TIMELINE[e.type] ?? e.type}`).join(' → ')}`);
+        const got = sorted.map((e) => e.type).filter((t) => HXT_ORDER.includes(t));
+        const firstOf = HXT_ORDER.map((t) => got.indexOf(t));
+        const missing = HXT_ORDER.filter((_, i) => firstOf[i] < 0).map((t) => HX_TIMELINE[t] ?? t);
+        expect(missing, 'Timeline ต้องมี event ครบตามลำดับที่กำหนด').toEqual([]);
+        expect(firstOf, `ลำดับบน Timeline ต้องเป็น ${HXT_ORDER.map((t) => HX_TIMELINE[t] ?? t).join(' → ')}`).toEqual([...firstOf].sort((a, b) => a - b));
+        return `Timeline เรียงครบ ${HXT_ORDER.length} ขั้นตามที่กำหนด`;
+      },
+      { optional: true },
+    );
+  } finally {
+    const failed = play.results.filter((r) => !r.ok).map((r) => r.title);
+    const state = `${RESUME ? '(ทำต่อ TORM_RESUME) ' : ''}Visit ER ใหม่ตาม Timeline: ${st.summary.join(' · ') || '-'} · ยังไม่ปิด Visit${play.notes.length ? ` ‖ ข้อสังเกต: ${play.notes.join(' · ')}` : ''}${failed.length ? ` ‖ ไม่สำเร็จ: ${failed.join(' · ')}` : ''}`;
+    recordMockPatient('TOR-M HX-ER3', patient, st.visit ?? { hn }, state);
+    play.finish();
+  }
+  const failed = play.results.filter((r) => !r.ok);
+  expect(failed.map((f) => `${f.title} — ${f.detail ?? ''}`), `${key}: ขั้นที่เตรียมไม่สำเร็จ`).toEqual([]);
+}
+
+// ---------- TORM-REAL คนไข้ชื่อเหมือนจริง (ผู้ใช้สั่ง 9 พ.ย. 2026 · SBH Prod) ----------
+// "Mock Data คนไข้ที่มี ชื่อเหมือนคนไข้จริง รูป + แพ้ยา + U/D 2 โรค + ข้อมูลเหมือนจริงไว้ 1 คน" → ผู้ใช้เลือก: ชื่อสมมติที่ Claude ตั้ง · HT + DM · แพ้ Amoxicillin · ค้าง Visit ER (คัดกรองแล้ว)
+// ลงทะเบียน (ไม่เปิด Visit) → แพ้ยา Amoxicillin (ไม่เจอใช้ paracetamol) → เปิด Visit ER สิทธิ UC → คัดกรอง ESI 3 + U/D 2 โรค · ข้อมูลไม่มีคำว่า UAT
+// ชื่อไม่ขึ้นต้น UAT → สคริปต์ปิด Visit กลุ่ม uat-er ไม่เก็บกวาดให้ (ดู HN ใน created-patients.md ป้าย "TOR-M REAL")
+// ค้นชื่อเต็มในระบบก่อน ซ้ำ = ใช้ชื่อถัดไป · พังกลางทาง TORM_RESUME=1 ทำต่อ (สถานะ .cache/torm-real-<ระบบ>.json)
+
+interface RealProfile {
+  /** tag / ป้าย created-patients.md "TOR-M <key ตัด TORM->" */
+  key: string;
+  title: string;
+  /** ชื่อสมมติที่จะลอง ตามลำดับ — ซ้ำในระบบ = ข้าม */
+  names: Omit<NewPatient, 'citizenId'>[];
+  contact: typeof TOR_CONTACT;
+  /** ยาที่แพ้ (คำค้น) · ค้นไม่เจอใช้ paracetamol */
+  allergy: string;
+  ud: string[];
+  triage: TriageFull;
+  /** ทำต่อครบทุกขั้นหลังคัดกรอง จนลงนาม Disposition (ไม่ปิด Visit ที่การเงิน) */
+  /** กรอกฟอร์ม Trauma Detail For Pher Plus (หน้าต่าง Nurse) หลังคัดกรอง — เปิดฟอร์มครั้งเดียวจนบันทึก (เปิดแล้วไม่บันทึก = group ว่างค้าง ลบไม่ได้) */
+  pher?: 'self-fall' | 'pickup';
+  full?: {
+    /** รหัส ICD ใน ER Physician Note (ค้นไม่เจอใช้ K30 แล้วจดข้อสังเกต) */
+    dx: string;
+    noteIllness: string;
+    retriage: TriageFull;
+    consult: { clinic: string; problem: string };
+    disposition: string;
+  };
+}
+
+const REAL_PROFILES: RealProfile[] = [
+  {
+    key: 'TORM-REAL',
+    title: 'คนไข้ชื่อเหมือนจริง: รูป + แพ้ Amoxicillin + U/D HT + DM + ค้าง Visit ER (คัดกรองแล้ว)',
+    names: [
+      { firstName: 'สมพงษ์', familyName: 'วงศ์ประเสริฐกุล', gender: 'ชาย', birthDate: '12/03/1964' },
+      { firstName: 'บุญเลิศ', familyName: 'แก้วมณีรัตน์', gender: 'ชาย', birthDate: '05/07/1962' },
+      { firstName: 'สมศรี', familyName: 'ทองประเสริฐสุข', gender: 'หญิง', birthDate: '21/11/1960' },
+    ],
+    contact: {
+      houseNo: '45/2',
+      subDistrict: 'ปากเพรียว',
+      extra: [
+        [/moo|villageNo/i, '3'],
+        [/village(Name)?$|building/i, 'หมู่บ้านสุขสันต์'],
+        [/soi|alley|lane/i, 'ซอยเทศบาล 5'],
+        [/road|street/i, 'ถนนพหลโยธิน'],
+      ],
+    },
+    allergy: 'amoxicillin',
+    ud: ['Hypertension', 'Type 2 diabetes mellitus'],
+    triage: {
+      level: 3,
+      vitals: { systolic: '168', diastolic: '96', pr: '92', rr: '20', temp: '36.8', spo2: '97', painScore: '3' },
+      gcs: GCS_FULL,
+      transporter: 'นางสมใจ (ภรรยา)',
+      illness: 'เวียนศีรษะ อ่อนเพลีย 1 วันก่อนมา ปลายมือปลายเท้าชา รับประทานยาความดันและเบาหวานไม่สม่ำเสมอ ไม่มีไข้ ไม่มีแขนขาอ่อนแรง',
+    },
+  },
+  // ผู้ใช้สั่ง 9 พ.ย. 2026 "Mock คนไข้แบบ สมพง อีกคนขอเป็น Trauma อีกคน" — แบบเดียวกันแต่ประเภทฉุกเฉิน Trauma (อุบัติเหตุจักรยานยนต์ · EMS นำส่ง)
+  {
+    key: 'TORM-REAL-TRAUMA',
+    title: 'คนไข้ชื่อเหมือนจริง Trauma: รูป + แพ้ Ibuprofen + U/D HT + Dyslipidemia + EMS นำส่ง + ค้าง Visit ER (คัดกรองแล้ว)',
+    names: [
+      // 9 พ.ย. 12:15 ผู้ใช้สั่ง "Mock Data คนไข้ Trauma ให้ใหม่หน่อยทั้ง 2 คน … กรอกข้อมูลใน Form Trauma Detail For Pher Plus" → ชื่อใหม่ขึ้นก่อน (ธนากร ใช้แล้ว HN 6904939)
+      { firstName: 'วีรพงษ์', familyName: 'จันทร์หอมกุล', gender: 'ชาย', birthDate: '02/02/1979' },
+      { firstName: 'ธนากร', familyName: 'ศรีวงษ์ทอง', gender: 'ชาย', birthDate: '18/08/1981' },
+      { firstName: 'วีรพงษ์', familyName: 'จันทร์หอมกุล', gender: 'ชาย', birthDate: '02/02/1979' },
+      { firstName: 'ประเสริฐ', familyName: 'บุญมาวงศ์ทอง', gender: 'ชาย', birthDate: '27/06/1983' },
+    ],
+    contact: {
+      houseNo: '128/7',
+      subDistrict: 'ตะกุด',
+      extra: [
+        [/moo|villageNo/i, '5'],
+        [/village(Name)?$|building/i, 'หมู่บ้านร่มเย็น'],
+        [/soi|alley|lane/i, 'ซอยสุดบรรทัด 12'],
+        [/road|street/i, 'ถนนสุดบรรทัด'],
+      ],
+    },
+    allergy: 'ibuprofen',
+    pher: 'self-fall',
+    ud: ['Hypertension', 'Hyperlipidemia'],
+    triage: {
+      level: 3,
+      vitals: { systolic: '142', diastolic: '88', pr: '108', rr: '22', temp: '36.9', spo2: '98', painScore: '7' },
+      gcs: GCS_FULL,
+      trauma: true,
+      arrival: 'EMS',
+      transporter: 'หน่วยกู้ชีพเทศบาลเมืองสระบุรี',
+      preHospital: 'รับจากจุดเกิดเหตุถนนสุดบรรทัด ขับจักรยานยนต์ล้มเอง สวมหมวกกันน็อก ไม่สลบ ใส่เฝือกชั่วคราวข้อมือซ้าย BP 140/90 PR 110 ระหว่างนำส่งรู้สึกตัวดี',
+      chiefComplaint: 'ปวดแขน',
+      illness: 'ขับรถจักรยานยนต์ล้มเอง 30 นาทีก่อนมา สวมหมวกกันน็อก ไม่สลบ ปวดบวมข้อมือซ้าย ผิดรูปเล็กน้อย แผลถลอกแขนและเข่าซ้าย ไม่มีปวดศีรษะ ไม่อาเจียน',
+    },
+  },
+  // ผู้ใช้สั่ง 9 พ.ย. 2026 "ขอคนไข้ 1 คนเป็น Trauma กรอกข้อมูลครบเหมือนจริงไปจนถึง Disposition แต่ยังไม่ต้องปิด Visit ที่การเงิน สั่ง Order CPR ทุกอย่างด้วย"
+  // → ผู้ใช้เลือก: คนไข้ใหม่ · Disposition กลับบ้าน With Approval + ลงนาม · Order ครบ 4 ประเภท · + คัดกรองซ้ำ · Progress Note · ขอ Consult ศัลยแพทย์ · รับงานพยาบาล
+  {
+    key: 'TORM-REAL-FULL',
+    title: 'คนไข้ชื่อเหมือนจริง Trauma ครบทุกขั้น: คัดกรอง → Note → Order 4 ประเภท → รับงานพยาบาล → คัดกรองซ้ำ → CPR → Progress Note → Consult → Disposition ลงนาม (ไม่ปิด Visit)',
+    names: [
+      { firstName: 'กิตติพงษ์', familyName: 'ทองสุขเจริญวงศ์', gender: 'ชาย', birthDate: '14/01/1984' },
+      { firstName: 'อนุชา', familyName: 'พรหมสุวรรณศรี', gender: 'ชาย', birthDate: '09/09/1986' },
+      { firstName: 'กิตติพงษ์', familyName: 'ทองสุขเจริญวงศ์', gender: 'ชาย', birthDate: '14/01/1984' },
+      { firstName: 'ณัฐวุฒิ', familyName: 'แสงอรุณรุ่งโรจน์', gender: 'ชาย', birthDate: '30/04/1990' },
+    ],
+    contact: {
+      houseNo: '77/15',
+      subDistrict: 'ดาวเรือง',
+      extra: [
+        [/moo|villageNo/i, '2'],
+        [/village(Name)?$|building/i, 'หมู่บ้านพฤกษาวิลล์'],
+        [/soi|alley|lane/i, 'ซอยมิตรภาพ 8'],
+        [/road|street/i, 'ถนนมิตรภาพ'],
+      ],
+    },
+    allergy: 'diclofenac',
+    pher: 'pickup',
+    ud: ['Type 2 diabetes mellitus', 'Hyperlipidemia'],
+    triage: {
+      level: 2,
+      vitals: { systolic: '96', diastolic: '60', pr: '124', rr: '26', temp: '36.5', spo2: '93', painScore: '8' },
+      gcs: [3, 4, 5],
+      trauma: true,
+      arrival: 'EMS',
+      transporter: 'หน่วยกู้ชีพเทศบาลเมืองสระบุรี',
+      preHospital: 'รถจักรยานยนต์ชนรถกระบะบนถนนมิตรภาพ ไม่สวมหมวกกันน็อก หมดสติชั่วขณะ ที่เกิดเหตุ BP 100/60 PR 120 ใส่ Collar + Long spinal board ให้ O2 mask',
+      chiefComplaint: 'ปวดขา',
+      illness: 'ขับรถจักรยานยนต์ชนรถกระบะ 40 นาทีก่อนมา ไม่สวมหมวกกันน็อก หมดสติชั่วขณะ ปวดศีรษะ อาเจียน 1 ครั้ง ปวดบวมต้นขาขวาผิดรูป แผลฉีกขาดหน้าผาก',
+      weight: '72',
+      height: '170',
+    },
+    full: {
+      dx: 'S06.0',
+      noteIllness: 'อุบัติเหตุจักรยานยนต์ชนรถกระบะ ไม่สวมหมวกกันน็อก หมดสติชั่วขณะ ปวดศีรษะ อาเจียน ต้นขาขวาบวมผิดรูป สงสัย Fracture femur ขวา แผลฉีกขาดหน้าผาก 3 ซม.',
+      retriage: {
+        level: 1,
+        vitals: TOR_VITALS_CRITICAL,
+        gcs: GCS_COMA,
+        trauma: true,
+        chiefComplaint: false,
+        illness: 'ระหว่างรอผล CT ซึมลง หมดสติ คลำชีพจร Carotid ไม่ได้ เริ่ม CPR',
+        zone: /Resuscitation/,
+        underlying: '',
+      },
+      consult: { clinic: 'ศัลยกรรม', problem: 'ขอปรึกษาศัลยแพทย์: Multiple trauma จากอุบัติเหตุจักรยานยนต์ หลัง CPR ได้ ROSC สงสัย Head injury + Fracture femur ขวา' },
+      disposition: 'With Approval',
+    },
+  },
+];
+
+async function prepareRealPatient(page: Page, profile: RealProfile, browser?: Browser) {
+  test.setTimeout(TEST_TIMEOUT);
+  const { key } = profile;
+  const REAL_FILE = path.join(__dirname, '..', '.cache', `${key.toLowerCase()}-${SYSTEM}.json`);
+  const REAL_NAMES = profile.names;
+  const REAL_CONTACT = profile.contact;
+  const REAL_UD = profile.ud;
+  const REAL_TRIAGE: TriageFull = { ...profile.triage, underlying: REAL_UD };
+  const play = new TorPlay(page, key);
+  const authorization = trackAuthorization(page);
+  const st: { patient?: NewPatient; hn?: string; visit?: ErVisit; done: string[]; summary: string[] } =
+    RESUME && fs.existsSync(REAL_FILE) ? JSON.parse(fs.readFileSync(REAL_FILE, 'utf8')) : { done: [], summary: [] };
+  const save = () => {
+    fs.mkdirSync(path.dirname(REAL_FILE), { recursive: true });
+    fs.writeFileSync(REAL_FILE, JSON.stringify(st, null, 2));
+  };
+  console.log(`\n===== ${key} (${SYSTEM}) — คนไข้ชื่อเหมือนจริง · เริ่ม ${hhmm(new Date())} =====`);
+  await gotoErDashboard(page);
+
+  if (!st.patient) {
+    // ชื่อต้องไม่ซ้ำกับคนที่มีในระบบ (R15) — ค้นด้วยชื่อต้น (อ่านอย่างเดียว) แล้วเทียบชื่อ-สกุล
+    for (const candidate of REAL_NAMES) {
+      const res = await page.request.get(`/new-demographic-api/patients?filter[name][startsWith]=${encodeURIComponent(candidate.firstName)}&perPage=1000`, { headers: { authorization: authorization() } });
+      expect(res.ok(), `ค้นชื่อ ${candidate.firstName} ได้ ${res.status()}`).toBe(true);
+      const { data } = (await res.json()) as { data: { firstName?: string; familyName?: string }[] };
+      const dup = data.some((p) => p.firstName === candidate.firstName && p.familyName === candidate.familyName);
+      console.log(`  ค้นชื่อ ${candidate.firstName} ${candidate.familyName}: ${dup ? 'มีในระบบแล้ว — ข้าม' : 'ไม่ซ้ำ'} (ชื่อต้นนี้มี ${data.length} คน)`);
+      if (!dup) {
+        st.patient = { ...candidate, citizenId: randomThaiId() };
+        break;
+      }
+    }
+    if (!st.patient) throw new Error('ชื่อสมมติทุกชื่อมีในระบบแล้ว — เพิ่มชื่อใน REAL_NAMES');
+  }
+  const patient = st.patient;
+  const name = `${patient.firstName} ${patient.familyName}`;
+  save();
+
+  const stage = async (id: string, title: string, body: () => Promise<string | void>) => {
+    if (st.done.includes(id)) return console.log(`  – ข้าม (ทำไว้แล้ว): ${title}`);
+    const result = await play.step(title, async () => (await body()) ?? 'ok');
+    if (result === undefined) throw new Error(`${key}: ขั้น "${title}" ไม่สำเร็จ — หยุด · ทำต่อด้วย TORM_RESUME=1`);
+    if (result !== 'ok') st.summary.push(result);
+    st.done.push(id);
+    save();
+  };
+
+  try {
+    await stage('register', `ลงทะเบียน ${name} (${patient.gender} เกิด ${patient.birthDate}) ครบข้อมูล: เบอร์ · รูป · ที่อยู่ ไม่เปิด Visit`, async () => {
+      const r = await registerFull(page, patient, { withoutVisit: true, extras: { contact: REAL_CONTACT } });
+      st.hn = r.hn;
+      noteFilled(play, 'ลงทะเบียน', r.filled, r.skipped);
+      return `ลงทะเบียน HN ${r.hn}`;
+    });
+    const hn = st.hn!;
+    console.log(`  ${key}: ${name} HN ${hn}`);
+    await stage('allergy', `บันทึกประวัติแพ้ยา ${profile.allergy} (ค้นไม่เจอใช้ paracetamol)`, async () => {
+      await gotoPatient(page, hn);
+      const drug = await recordDrugAllergy(page, profile.allergy).catch(async (error: Error) => {
+        play.note(`แพ้ยา ${profile.allergy} บันทึกไม่ได้ (${error.message.split('\n')[0].slice(0, 120)}) → ใช้ paracetamol`);
+        await gotoPatient(page, hn);
+        return recordDrugAllergy(page, 'paracetamol');
+      });
+      return `แพ้ยา ${drug}`;
+    });
+    await stage('open', 'เปิด Visit ER สิทธิ UC', async () => {
+      st.visit = await openErForHn(page, hn);
+      (st as { openedAt?: string }).openedAt = new Date().toISOString();
+      return `Visit ER ${st.visit.vn} · ${st.visit.en}`;
+    });
+    const visit = st.visit!;
+    await stage('triage', `คัดกรองครบทุก Section ESI ${REAL_TRIAGE.level}${REAL_TRIAGE.trauma ? ' Trauma' : ''}${REAL_TRIAGE.arrival === 'EMS' ? ' EMS นำส่ง' : ''} + U/D ${REAL_UD.join(' + ')} แล้วบันทึก`, async () => {
+      await gotoVisit(page, visit);
+      const r = await fillTriageFull(page, REAL_TRIAGE);
+      noteFilled(play, 'คัดกรอง', r.filled, r.skipped);
+      const ud = r.filled.filter((f) => f.startsWith('Underlying'));
+      if (ud.length < REAL_UD.length) play.note(`U/D บันทึกได้ ${ud.length} / ${REAL_UD.length} โรค (ดูข้อสังเกตคัดกรอง)`);
+      await saveTriageFull(page, visit, `คัดกรอง ${key}`);
+      const cc = r.filled.find((f) => f.startsWith('Chief Complaint'));
+      return `คัดกรอง ESI ${REAL_TRIAGE.level}${REAL_TRIAGE.trauma ? ' Trauma' : ''} โซน ${r.zone}${cc ? ` · ${cc}` : ''} · ${ud.join(' · ') || 'U/D ไม่ได้'}`;
+    });
+
+    if (profile.pher) {
+      const story = PHER_STORIES[profile.pher];
+      await stage('pher', 'ฟอร์ม Trauma Detail For Pher Plus (หน้าต่าง Nurse): กรอกครบ 3 ส่วน → บันทึก', async () => {
+        if (!browser) throw new Error('ต้องส่ง browser สำหรับหน้าต่าง Nurse');
+        // เปิดฟอร์มแล้วไม่บันทึก = group ว่างค้าง ลบไม่ได้ (9 พ.ย.) → ถ้ามี group ของฟอร์มนี้อยู่แล้ว ไม่เปิดซ้ำ
+        const res = await page.request.get(`/cortex-api/clinical-form-groups?encounterId=${visit.en}&mode=committed&page=1&pageSize=100`, { headers: { authorization: authorization() } });
+        const groups = res.ok() ? (((await res.json()) as { items?: { structure?: { name?: string }; occurrences?: unknown[] }[] }).items ?? []).filter((g) => g.structure?.name === 'Trauma Detail For Pher Plus') : [];
+        if (groups.some((g) => (g.occurrences?.length ?? 0) > 0)) return 'ฟอร์ม PHER+ บันทึกไว้แล้ว';
+        if (groups.length) throw new Error('มี group ฟอร์ม PHER+ ว่างค้างอยู่ — ไม่เปิดซ้ำ (จะเกิดแท็บซ้ำ) · ให้ผู้ใช้ตัดสิน');
+        const arrival = new Date((st as { openedAt?: string }).openedAt ?? Date.now());
+        const c: PherCase = {
+          ...story,
+          visit,
+          label: name,
+          arrivalAt: bangkokLocal(arrival),
+          injuryAt: bangkokLocal(new Date(arrival.getTime() - story.injuryMinutesBefore * 60_000)),
+        };
+        const context = await browser.newContext({ storageState: authFile('Nurse'), baseURL: test.info().project.use.baseURL, viewport: { width: 1920, height: 1080 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+        try {
+          const nurse = await context.newPage();
+          await gotoVisit(nurse, visit);
+          return await fillPherForm(nurse, c, (t) => play.note(t));
+        } finally {
+          await context.close().catch(() => undefined);
+        }
+      });
+    }
+
+    const full = profile.full;
+    if (full) {
+      await stage('note', `แพทย์เริ่มรักษา: ER Physician Note ครบ (Dx ${full.dx})`, async () => {
+        await gotoVisit(page, visit);
+        const r = await savePhysicianNoteFull(page, { dx: full.dx, illness: full.noteIllness }).catch(async (error: Error) => {
+          play.note(`Dx ${full.dx} ใช้ไม่ได้ (${error.message.split('\n')[0].slice(0, 120)}) → ใช้ K30`);
+          await gotoVisit(page, visit);
+          return savePhysicianNoteFull(page, { illness: full.noteIllness });
+        });
+        noteFilled(play, 'ER Physician Note', r.filled, r.skipped);
+        return `Physician Note Dx ${r.dx}`;
+      });
+      const codes = [TOR_ORDER_CODES.lab, TOR_ORDER_CODES.img[0], ...TOR_ORDER_CODES.act];
+      await stage('order', `สั่ง One Day Order ครบ 4 ประเภท: ยา ${TOR_ORDER_CODES.med} + ${codes.join(' + ')}`, async () => {
+        await gotoVisit(page, visit);
+        await showOneDayOrder(page);
+        await addMedicineToCart(page, TOR_ORDER_CODES.med);
+        await submitOrders(page, codes);
+        await expect(page.getByRole('main').getByRole('row', { name: new RegExp(`^(ส่งแล้ว|กำลังดำเนินการ) \\[${TOR_ORDER_CODES.med}\\]`) }).first(), 'ยาต้องถูกส่งคำสั่ง').toBeVisible({ timeout: 60_000 });
+        return `Order ยา ${TOR_ORDER_CODES.med} + ${codes.join(' + ')}`;
+      });
+      await stage('task', 'งานพยาบาล: กดรับ 1 งาน ("กำลังทำ")', async () => {
+        let tasks: NurseTask[] = [];
+        await expect(async () => {
+          tasks = await fetchNurseTasks(page, authorization(), visit.en);
+          expect(tasks.length).toBeGreaterThanOrEqual(1);
+        })
+          .toPass({ timeout: 90_000 })
+          .catch(() => undefined);
+        expect(tasks.length, 'Order ที่ส่งแล้วต้องเกิดงานพยาบาล').toBeGreaterThanOrEqual(1);
+        await acceptOneNurseTask(page, visit);
+        tasks = await fetchNurseTasks(page, authorization(), visit.en);
+        const count = (s: string) => tasks.filter((t) => t.status === s).length;
+        return `งานพยาบาล กำลังทำ ${count('RUNNING')} · รอรับงาน ${count('PENDING')}`;
+      });
+      await stage('retriage', `คัดกรองซ้ำ ESI ${full.retriage.level} อาการทรุด (หมดสติ)`, async () => {
+        const main = page.getByRole('main');
+        await gotoVisit(page, visit);
+        const redo = main.getByRole('button', { name: /คัดกรองซ้ำ$/ }).filter({ visible: true }).first();
+        await expect(redo).toBeVisible({ timeout: 60_000 });
+        await redo.scrollIntoViewIfNeeded();
+        await redo.click();
+        await expect(main.getByText('การคัดกรองครั้งใหม่').first(), 'ต้องเปิดฟอร์ม "การคัดกรองครั้งใหม่"').toBeVisible({ timeout: 60_000 });
+        const r = await fillTriageFull(page, full.retriage);
+        noteFilled(play, 'คัดกรองซ้ำ', r.filled, r.skipped);
+        await saveTriageFull(page, visit, `คัดกรองซ้ำ ${key}`);
+        return `คัดกรองซ้ำ ESI ${full.retriage.level} โซน ${r.zone}`;
+      });
+      await stage('cpr-start', 'CPR: Start CPR (Rhythm VF)', async () => {
+        await gotoVisit(page, visit);
+        return `Start CPR ${await cprEvent(page, 'Start CPR')}`;
+      });
+      await page.waitForTimeout(60_000);
+      await stage('cpr-save', 'CPR: บันทึก Save CPR Progress (Rhythm PEA)', async () => `บันทึก CPR ${await cprEvent(page, 'Save CPR Progress')}`);
+      await page.waitForTimeout(60_000);
+      await stage('cpr-stop', 'CPR: Stop CPR (ได้ ROSC)', async () => `Stop CPR ${await cprEvent(page, 'Stop CPR')}`);
+      await stage('progress', 'Doctor Progress Note หลัง CPR (SOAP)', async () => {
+        await gotoVisit(page, visit);
+        const r = await saveProgressNoteFull(page, 1);
+        return `Progress Note${r.performTime ? ` (Perform time ${r.performTime})` : ''}`;
+      });
+      await stage('consult', `ขอ Consult คลินิก${full.consult.clinic} (หน้าต่างบัญชี Doctor · ไม่ตอบกลับ)`, async () => {
+        if (!browser) throw new Error('ต้องส่ง browser สำหรับหน้าต่างบัญชี Doctor');
+        const ask = async (to: Parameters<typeof requestConsult>[2]) => {
+          const doctorPage = await openPatientAs(browser, 'Doctor', visit.hn, visit);
+          try {
+            return await requestConsult(doctorPage, full.consult.problem, to);
+          } finally {
+            await doctorPage.context().close().catch(() => undefined);
+          }
+        };
+        const target = await ask({ clinic: full.consult.clinic }).catch(async (error: Error) => {
+          play.note(`Consult คลินิก${full.consult.clinic} ไม่สำเร็จ (${error.message.split('\n')[0].slice(0, 120)}) → ขอถึง ${HX_CONSULT_DOCTOR.search}`);
+          return ask({ doctor: HX_CONSULT_DOCTOR });
+        });
+        return `ขอ Consult → ${target}`;
+      });
+      await stage('dispo', `Disposition ${full.disposition} → บันทึกฉบับร่าง → ลงนาม (ไม่ปิด Visit ที่การเงิน)`, async () => {
+        await draftDisposition(page, visit, full.disposition);
+        await signDisposition(page);
+        return `Disposition ลงนาม ${full.disposition}`;
+      });
+      await stage(
+        'timeline',
+        'ตรวจ Treatment Timeline (อ่าน API)',
+        async () => {
+          const events = await fetchTreatmentTimeline(page, authorization(), visit);
+          const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+          play.note(`Timeline ${events.length} event: ${sorted.map((e) => `${hhmm(new Date(e.occurredAt))} ${HX_TIMELINE[e.type] ?? e.type}`).join(' → ')}`);
+          return `Timeline ${events.length} event`;
+        },
+      );
+    }
+  } finally {
+    const failed = play.results.filter((r) => !r.ok).map((r) => r.title);
+    const state = `${RESUME ? '(ทำต่อ TORM_RESUME) ' : ''}คนไข้ชื่อเหมือนจริง: ${st.summary.join(' · ') || '-'} · ค้าง Visit ER${play.notes.length ? ` ‖ ข้อสังเกต: ${play.notes.join(' · ')}` : ''}${failed.length ? ` ‖ ไม่สำเร็จ: ${failed.join(' · ')}` : ''}`;
+    if (st.hn) recordMockPatient(`TOR-M ${key.replace('TORM-', '')}`, patient, st.visit ?? { hn: st.hn }, state);
+    play.finish();
+  }
+  const failed = play.results.filter((r) => !r.ok);
+  expect(failed.map((f) => `${f.title} — ${f.detail ?? ''}`), `${key}: ขั้นที่เตรียมไม่สำเร็จ`).toEqual([]);
+}
+
+// ---------- TORM-MC เหตุการณ์หมู่ 5 ราย กรอกครบ ยังไม่ส่งเหตุการณ์ (ผู้ใช้สั่ง 9 พ.ย. 2026 · SBH Prod) ----------
+// "Mock Data คนไข้ MC ไว้ 1 ชุดกรอกข้อมูลครบแต่ยังไม่ส่งเหตุการณ์ คนไข้ 5 คน"
+// ลงทะเบียนครบ 5 ราย (UAT MC-xx · ไม่เปิด Visit) → สร้างเหตุการณ์ (EMS · ALS · ผู้นำส่ง) → ค้น HN เพิ่มเข้าเหตุการณ์ (เปิด Visit UC) →
+// ฟอร์มรายคน V/S · Pain · Present illness · GCS · Trauma + ESI 1–5 + โซนที่แนะนำ → "พร้อมส่งและไปคนถัดไป" ทุกราย (READY) → **ไม่กด "ส่ง Triage ทั้งเหตุการณ์"**
+// ฟังก์ชันเพิ่มคนไข้ / ฟอร์มรายคน คัดลอกจาก UAT-ER-tor-07-10 (import ข้ามไฟล์สเปกไม่ได้) · ข้อความไม่มีคำว่า UAT ยกเว้นชื่อคนไข้
+// พังกลางทาง TORM_RESUME=1 ทำต่อ (สถานะ .cache/torm-mc-<ระบบ>.json — เหตุการณ์ + HN ที่ลงทะเบียนแล้ว)
+
+const MC_FILE = path.join(__dirname, '..', '.cache', `torm-mc-${SYSTEM}.json`);
+const MC_CC = 'อุบัติเหตุรถโดยสารชนรถบรรทุก';
+const MC_LOCATION = 'ถนนพหลโยธิน ขาเข้ากรุงเทพฯ หน้าตลาดสดเทศบาล ต.ปากเพรียว';
+const MC_TRANSPORTER = 'หน่วยกู้ชีพเทศบาลเมืองสระบุรี';
+const MC_PLAN: { level: 1 | 2 | 3 | 4 | 5; vitals: typeof TOR_VITALS_NORMAL; gcs: [number, number, number]; illness: string; fallbackZone: string }[] = [
+  { level: 1, vitals: TOR_VITALS_CRITICAL, gcs: [1, 2, 4], illness: 'ผู้โดยสารแถวหน้า กระเด็นออกนอกรถ หมดสติ หายใจเฮือก แผลฉีกขาดศีรษะ', fallbackZone: 'Resuscitation' },
+  { level: 2, vitals: TOR_VITALS_HIGH_MEWS, gcs: [3, 4, 6], illness: 'คนขับรถโดยสาร ติดในซากรถ ปวดหน้าอก หายใจหอบ ปวดสะโพกขวา', fallbackZone: 'Resuscitation' },
+  { level: 3, vitals: { systolic: '132', diastolic: '84', pr: '102', rr: '22', temp: '37.0', spo2: '96', painScore: '6' }, gcs: [4, 5, 6], illness: 'ผู้โดยสาร ปวดบวมแขนซ้ายผิดรูป แผลถลอกหน้าผาก ไม่สลบ', fallbackZone: 'Urgency' },
+  { level: 4, vitals: TOR_VITALS_NORMAL, gcs: [4, 5, 6], illness: 'ผู้โดยสาร แผลถลอกเข่าและข้อศอกทั้งสองข้าง เดินได้ ปวดคอเล็กน้อย', fallbackZone: 'Urgency' },
+  { level: 5, vitals: { systolic: '124', diastolic: '78', pr: '84', rr: '18', temp: '36.8', spo2: '99', painScore: '2' }, gcs: [4, 5, 6], illness: 'ผู้โดยสาร แผลถลอกเล็กน้อยที่มือขวา ไม่มีอาการอื่น', fallbackZone: 'Urgency' },
+];
+
+async function mcTry(filled: string[], skipped: string[], name: string, body: () => Promise<unknown>) {
+  try {
+    const result = await body();
+    if (result === false) skipped.push(`${name} (ไม่พบช่องบนจอ)`);
+    else filled.push(typeof result === 'string' ? `${name}: ${result}` : name);
+  } catch (error) {
+    skipped.push(`${name} (${(error as Error).message.split('\n')[0].slice(0, 160)})`);
+  }
+}
+
+/** ER Arrival ระดับเหตุการณ์ (EMS · ALS · ผู้นำส่ง EMS · ชื่อผู้นำส่ง) — แบบ fillIncidentArrival ของ UAT-ER-07 */
+async function mcIncidentArrival(page: Page, dialog: Locator): Promise<{ filled: string[]; skipped: string[] }> {
+  const filled: string[] = [];
+  const skipped: string[] = [];
+  const opt = (name: string) => dialog.locator('label').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first();
+  await mcTry(filled, skipped, 'วิธีการมาถึง EMS', async () => {
+    if (!(await opt('EMS').isVisible().catch(() => false))) return false;
+    await opt('EMS').click();
+    return 'EMS';
+  });
+  await mcTry(filled, skipped, 'ระดับความเร่งด่วน EMS', async () => {
+    if (!(await opt('ALS').waitFor({ timeout: 5_000 }).then(() => true, () => false))) return false;
+    await opt('ALS').click();
+    return 'ALS';
+  });
+  await mcTry(filled, skipped, 'ผู้นำส่ง', async () => {
+    const escort = dialog.locator('.ant-select').first();
+    if (!(await escort.isVisible().catch(() => false))) return false;
+    await escort.click();
+    const option = mcOptions(page).filter({ hasText: /EMS/ }).first();
+    const text = ((await option.textContent()) ?? '').trim();
+    await option.click();
+    return text;
+  });
+  await mcTry(filled, skipped, 'ชื่อผู้นำส่ง', async () => {
+    const box = dialog.getByRole('textbox', { name: 'ระบุชื่อผู้นำส่ง, ชื่อหน่วยงาน, มูลนิธิ' });
+    if (!(await box.isVisible().catch(() => false)) || !(await box.isEditable())) return false;
+    await box.fill(MC_TRANSPORTER);
+    return MC_TRANSPORTER;
+  });
+  return { filled, skipped };
+}
+const mcOptions = (page: Page) => page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option');
+
+/** ค้น HN ในหน้าเหตุการณ์ → เลือก → หน้าต่างเปิด Visit ER → สิทธิ UC (แบบ addMemberByHn ของ UAT-ER-07) */
+async function mcAddMember(page: Page, hn: string): Promise<ErVisit | undefined> {
+  const search = page.getByRole('main').getByRole('combobox', { name: 'ค้นหาผู้ป่วยด้วย HN หรือชื่อ' });
+  await search.fill(hn);
+  const option = mcOptions(page).filter({ hasText: hn }).first();
+  await expect(option, `ต้องค้นเจอ HN ${hn}`).toBeVisible({ timeout: 30_000 });
+  await option.click();
+  const dialog = openVisitDialog(page);
+  let visit: ErVisit | undefined;
+  if (await dialog.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)) visit = await confirmOpenErVisit(page, dialog, COVERAGE_UC);
+  await expect(memberRow(page, hn), `HN ${hn} ต้องขึ้นในรายการของเหตุการณ์`).toBeVisible({ timeout: 45_000 });
+  return visit;
+}
+
+/** ฟอร์มรายคน (แผงขวา): V/S · Pain · Present illness · GCS · Trauma (แบบ fillMemberExtras ของ UAT-ER-07) */
+async function mcMemberExtras(page: Page, plan: (typeof MC_PLAN)[number]): Promise<{ filled: string[]; skipped: string[] }> {
+  const main = page.getByRole('main');
+  const filled: string[] = [];
+  const skipped: string[] = [];
+  const v = plan.vitals;
+  await mcTry(filled, skipped, 'Vital signs', async () => {
+    if (!(await main.getByRole('spinbutton', { name: 'Systolic' }).last().isVisible().catch(() => false))) return false;
+    for (const [name, value] of [['Systolic', v.systolic], ['Diastolic', v.diastolic], ['PR', v.pr], ['RR', v.rr], ['Temp', v.temp], ['SpO2', v.spo2]] as const) {
+      await main.getByRole('spinbutton', { name }).last().fill(value);
+    }
+    return `${v.systolic}/${v.diastolic} PR ${v.pr} RR ${v.rr} T ${v.temp} SpO2 ${v.spo2}`;
+  });
+  await mcTry(filled, skipped, 'Pain score', async () => {
+    const select = main.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'Pain score' }) }).last();
+    if (!(await select.isVisible().catch(() => false))) return false;
+    await select.selectOption(v.painScore);
+    return v.painScore;
+  });
+  await mcTry(filled, skipped, 'Present illness', async () => {
+    const box = main.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').last();
+    if (!(await box.isVisible().catch(() => false))) return false;
+    if (await box.inputValue()) return 'มีค่าเดิม';
+    await box.fill(plan.illness);
+    return plan.illness;
+  });
+  await mcTry(filled, skipped, 'GCS', async () => {
+    const eye = main.getByRole('combobox', { name: 'Eye Opening (E)' }).last();
+    if (!(await eye.isVisible().catch(() => false))) return false;
+    const [e, vv, m] = plan.gcs;
+    for (const [name, score] of [['Eye Opening (E)', e], ['Verbal Response (V)', vv], ['Motor Response (M)', m]] as const) {
+      const select = main.getByRole('combobox', { name }).last();
+      const label = (await select.locator('option').allTextContents()).find((t) => new RegExp(`^${score} `).test(t));
+      if (!label) throw new Error(`ไม่มีตัวเลือก ${name} ${score}`);
+      await select.selectOption({ label });
+    }
+    return `E${e}V${vv}M${m}`;
+  });
+  await mcTry(filled, skipped, 'ประเภทฉุกเฉิน Trauma', async () => {
+    const group = main.getByRole('radiogroup', { name: 'ประเภทฉุกเฉิน' }).last();
+    const option = (await group.isVisible().catch(() => false)) ? group.getByText('Trauma', { exact: true }) : main.locator('label').filter({ hasText: /^\s*Trauma\s*$/ }).last();
+    if (!(await option.isVisible().catch(() => false))) return false;
+    await option.click();
+    return 'Trauma';
+  });
+  return { filled, skipped };
+}
+
+async function prepareMassCasualty(page: Page) {
+  test.setTimeout(45 * 60_000);
+  const key = 'TORM-MC';
+  const play = new TorPlay(page, key);
+  const authorization = trackAuthorization(page);
+  const main = page.getByRole('main');
+  type Person = { patient: NewPatient; hn: string; visit?: ErVisit; zone?: string; ready?: boolean };
+  const st: { eventName?: string; incidentId?: string; people: Person[] } = RESUME && fs.existsSync(MC_FILE) ? JSON.parse(fs.readFileSync(MC_FILE, 'utf8')) : { people: [] };
+  const save = () => {
+    fs.mkdirSync(path.dirname(MC_FILE), { recursive: true });
+    fs.writeFileSync(MC_FILE, JSON.stringify(st, null, 2));
+  };
+  console.log(`\n===== ${key} (${SYSTEM}) — เหตุการณ์หมู่ ${MC_PLAN.length} ราย กรอกครบ ไม่ส่งเหตุการณ์ · เริ่ม ${hhmm(new Date())} =====`);
+  if (RESUME) console.log(`  ทำต่อ · เหตุการณ์ ${st.incidentId ?? '-'} · ลงทะเบียนแล้ว ${st.people.length} ราย · READY ${st.people.filter((p) => p.ready).length} ราย`);
+  const stop = (what: string) => new Error(`${key}: ${what} ไม่สำเร็จ — หยุด · ทำต่อด้วย TORM_RESUME=1`);
+
+  try {
+    // 1) ลงทะเบียนครบทุกช่อง 5 ราย (ยังไม่เปิด Visit — เปิดในเหตุการณ์)
+    for (let i = st.people.length; i < MC_PLAN.length; i++) {
+      const ok = await play.step(`ลงทะเบียนรายที่ ${i + 1} ครบทุกช่อง (ยังไม่เปิด Visit)`, async () => {
+        await gotoErDashboard(page);
+        const fresh = await nextPrefixedPatient(page, authorization(), 'MC-');
+        const reg = await registerFull(page, fresh, { withoutVisit: true });
+        noteFilled(play, `ลงทะเบียนรายที่ ${i + 1} (${fresh.firstName} ${fresh.familyName} HN ${reg.hn})`, reg.filled, reg.skipped);
+        st.people.push({ patient: fresh, hn: reg.hn });
+        save();
+        console.log(`  รายที่ ${i + 1}: ${fresh.firstName} ${fresh.familyName} HN ${reg.hn}`);
+        return true;
+      });
+      if (!ok) throw stop(`ลงทะเบียนรายที่ ${i + 1}`);
+    }
+
+    // 2) สร้างเหตุการณ์
+    if (!st.incidentId) {
+      const stamp = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', timeStyle: 'short' }).format(new Date());
+      st.eventName = `${MC_CC} ${stamp}`;
+      const ok = await play.step(`สร้างเหตุการณ์ "${st.eventName}" (สถานที่ · อาการสำคัญร่วม · EMS ALS · ผู้นำส่ง)`, async () => {
+        const { dialog } = await openCreateIncident(page, { name: st.eventName!, location: MC_LOCATION, chiefComplaint: MC_CC });
+        const arrival = await mcIncidentArrival(page, dialog);
+        noteFilled(play, 'การมาถึงระดับเหตุการณ์', arrival.filled, arrival.skipped);
+        const created = await submitCreateIncident(page, dialog);
+        st.incidentId = created.id;
+        save();
+        play.note(`เหตุการณ์ "${st.eventName}" id ${created.id} (${created.created.displayCode})`);
+        return true;
+      });
+      if (!ok) throw stop('สร้างเหตุการณ์');
+    } else {
+      await page.goto(mciUrl(st.incidentId));
+    }
+    await expect(submitAllButton(page), 'หน้าเหตุการณ์ต้องโหลด').toBeVisible({ timeout: 60_000 });
+
+    // 3) เพิ่มผู้ป่วยเข้าเหตุการณ์ (ค้น HN → เปิด Visit UC)
+    const added = await play.step(`เพิ่มผู้ป่วย ${MC_PLAN.length} รายเข้าเหตุการณ์ (ค้น HN → เปิด Visit ER สิทธิ UC)`, async () => {
+      for (const [i, p] of st.people.entries()) {
+        if (await memberRow(page, p.hn).isVisible().catch(() => false)) continue;
+        p.visit = await mcAddMember(page, p.hn);
+        if (!p.visit) {
+          const m = (await fetchIncident(page, authorization, st.incidentId!)).members.find((x) => x.hn === p.hn);
+          if (m) p.visit = { hn: m.hn, vn: m.vn, en: m.en };
+        }
+        save();
+        console.log(`  เพิ่มรายที่ ${i + 1} HN ${p.hn} → ${p.visit?.vn ?? '-'} ${p.visit?.en ?? ''}`);
+      }
+      const incident = await fetchIncident(page, authorization, st.incidentId!);
+      for (const p of st.people) {
+        const m = incident.members.find((x) => x.hn === p.hn);
+        if (m && !p.visit?.en) p.visit = { hn: m.hn, vn: m.vn, en: m.en };
+      }
+      save();
+      expect(st.people.every((p) => incident.members.some((m) => m.hn === p.hn)), 'ทุกรายต้องอยู่ในเหตุการณ์').toBe(true);
+      return true;
+    });
+    if (!added) throw stop('เพิ่มผู้ป่วยเข้าเหตุการณ์');
+
+    // 4) ฟอร์มรายคน + ESI / โซน → พร้อมส่ง (READY) — ไม่กดส่งทั้งเหตุการณ์
+    for (const [i, p] of st.people.entries()) {
+      const plan = MC_PLAN[i];
+      if (p.ready || (await memberRow(page, p.hn).filter({ hasText: 'READY' }).count())) {
+        p.ready = true;
+        continue;
+      }
+      const ok = await play.step(`รายที่ ${i + 1} HN ${p.hn}: กรอก V/S · Pain · ประวัติ · GCS · Trauma + ESI ${plan.level} + โซน → "พร้อมส่งและไปคนถัดไป"`, async () => {
+        await selectMember(page, p.hn);
+        await page.waitForTimeout(3_000); // ฟอร์ม + ร่างของรายนี้โหลดตามหลัง
+        let ready = false;
+        for (let round = 1; round <= 3 && !ready; round++) {
+          const extras = await mcMemberExtras(page, plan);
+          if (round === 1) noteFilled(play, `ฟอร์มรายที่ ${i + 1}`, extras.filled, extras.skipped);
+          const esi = esiButton(page, plan.level);
+          if ((await esi.getAttribute('aria-pressed')) !== 'true') await esi.click();
+          const suggested = main.getByRole('button', { name: /\sแนะนำ$/ }).last();
+          p.zone = (await suggested.waitFor({ timeout: 5_000 }).then(() => true, () => false))
+            ? ((await suggested.textContent()) ?? '').replace(/\s*แนะนำ\s*$/, '').replace(/\s*ใช้\s*\d+\s*$/, '').trim() || plan.fallbackZone
+            : plan.fallbackZone;
+          await fillMemberTriage(page, plan.level, p.zone);
+          await page.waitForTimeout(3_000);
+          if ((await esi.getAttribute('aria-pressed')) !== 'true' || !(await readyButton(page).isEnabled())) continue; // ร่างล้างค่า → กรอกซ้ำ
+          const status = await pressReady(page, plan.level, p.zone);
+          ready = status < 300 && (await memberRow(page, p.hn).filter({ hasText: 'READY' }).waitFor({ timeout: 20_000 }).then(() => true, () => false));
+          console.log(`  พร้อมส่ง รายที่ ${i + 1} (ESI ${plan.level} · ${p.zone}) รอบ ${round}: HTTP ${status} · ${ready ? 'READY' : 'ยังไม่ READY'}`);
+        }
+        expect(ready, `รายที่ ${i + 1} ต้องเป็น READY`).toBe(true);
+        p.ready = true;
+        save();
+        return true;
+      });
+      if (!ok) throw stop(`ฟอร์มรายที่ ${i + 1}`);
+    }
+
+    await play.step('ตรวจ: ทุกรายพร้อมส่ง · ปุ่ม "ส่ง Triage ทั้งเหตุการณ์" กดได้ แต่ไม่กด (ยังไม่ส่งเหตุการณ์)', async () => {
+      const incident = await fetchIncident(page, authorization, st.incidentId!);
+      for (const [i, p] of st.people.entries()) {
+        const m = incident.members.find((x) => x.hn === p.hn);
+        play.note(`รายที่ ${i + 1} HN ${p.hn}: ${m?.status} · ESI ${m?.triageLevel} · โซน ${p.zone}`);
+      }
+      play.note(`ปุ่มส่ง Triage ทั้งเหตุการณ์: ${(await submitAllButton(page).isEnabled()) ? 'กดได้ (ไม่ได้กด)' : 'กดไม่ได้'}`);
+      return true;
+    });
+  } finally {
+    const failed = play.results.filter((r) => !r.ok).map((r) => r.title);
+    for (const [i, p] of st.people.entries()) {
+      const plan = MC_PLAN[i];
+      recordMockPatient(
+        `TOR-M MC (${i + 1})`,
+        p.patient,
+        p.visit ?? { hn: p.hn },
+        `${RESUME ? '(ทำต่อ TORM_RESUME) ' : ''}เหตุการณ์ "${st.eventName ?? '-'}" (${st.incidentId ?? '-'}) · ESI ${plan.level} · โซน ${p.zone ?? '-'} · ${p.ready ? 'READY (พร้อมส่ง)' : 'ยังไม่พร้อมส่ง'} · ยังไม่ส่งเหตุการณ์${failed.length ? ` ‖ ไม่สำเร็จ: ${failed.join(' · ')}` : ''}`,
+      );
+    }
+    play.finish();
+  }
+  const failed = play.results.filter((r) => !r.ok);
+  expect(failed.map((f) => `${f.title} — ${f.detail ?? ''}`), `${key}: ขั้นที่เตรียมไม่สำเร็จ`).toEqual([]);
+}
+
+// ---------- TORM-PHER ฟอร์ม Trauma Detail For Pher Plus ให้คนไข้ Trauma ชื่อเหมือนจริง (ผู้ใช้สั่ง 9 พ.ย. 2026 · SBH Prod) ----------
+// "คนไข้ที่เป็น Trauma ให้ไปเพิ่ม Form Trauma Detail For Pher Plus เหมือนจริงไว้หน่อย" → HN 6904939 (จักรยานยนต์ล้มเอง) · HN 6904940 (จักรยานยนต์ชนรถกระบะ)
+// กรอกในหน้าต่าง Nurse (user1 ไม่เห็นฟอร์มนี้ — screens/sbh-prod.md) · locator / ลำดับกรอก จาก SBH-2952 (screens/er-trauma-detail-form.md)
+// ตัวเลือกเลือกตามข้อความ (สำรวจ 9 พ.ย. `_explore-trauma-options.spec.ts`) · ฟอร์ม 1 ฉบับต่อ Encounter — บันทึกแล้วข้าม
+// SBH Prod 6 พ.ย. บันทึกได้ 503 STATE_UNAVAILABLE (บั๊ก SBH-3918) → จดผลตามจริง ไม่กดซ้ำ · เลือกรายด้วย TORM_PHER_HN=<HN>
+
+interface PherCase {
+  visit: ErVisit;
+  label: string;
+  care: [string, RegExp, string?][];
+  injuryAt: string;
+  arrivalAt: string;
+  province: string;
+  district: string;
+  subDistrict: string;
+  village: string;
+  place: RegExp;
+  victim: RegExp;
+  vehicle: RegExp;
+  counterpart?: RegExp;
+  plate: string;
+  alcoholTest: RegExp;
+  alcohol: string;
+  alcoholLevel?: string;
+  drug: string;
+  helmet: string;
+  phone: string;
+  mechanism: RegExp;
+  activity: RegExp;
+  injuryType: RegExp;
+  loc: string;
+  locMinutes?: string;
+  cause: [string, string];
+  icd: [string, string, RegExp][];
+}
+
+const PHER_CASES: PherCase[] = [
+  {
+    visit: { hn: '6904939', vn: 'V6911095079', en: 'E6911095756' },
+    label: 'นาย ธนากร ศรีวงษ์ทอง — จักรยานยนต์ล้มเอง สวมหมวก ข้อมือซ้ายหัก',
+    care: [
+      ['ดูแลการหายใจ', /^3 - /],
+      ['ห้ามเลือด', /^1 - /, 'ปิดแผลถลอกแขนและเข่าซ้าย'],
+      ['Splint/Slap C-Spine', /^3 - /],
+      ['Splint/Slap อื่นๆ', /^1 - /, 'Splint ข้อมือซ้าย'],
+      ['IV Fluid', /^0 - /],
+    ],
+    injuryAt: '2026-11-09T09:15',
+    arrivalAt: '2026-11-09T09:46',
+    province: 'สระบุรี',
+    district: 'เมืองสระบุรี',
+    subDistrict: 'ตะกุด',
+    village: 'ถนนสุดบรรทัด หน้าหมู่บ้านร่มเย็น',
+    place: /^502 - /,
+    victim: /^2 - /,
+    vehicle: /^02 - /,
+    plate: '1กข 4821 สระบุรี',
+    alcoholTest: /^1 - /,
+    alcohol: 'ไม่ใช้',
+    drug: 'ไม่ใช้',
+    helmet: 'ใช้',
+    phone: 'ไม่ใช้',
+    mechanism: /ล้มเอง|ไม่มีคู่กรณี|ตกจาก/,
+    activity: /^1 - /,
+    injuryType: /^1 - /,
+    loc: 'ไม่สลบ',
+    cause: ['V28.4', 'V284 - '],
+    icd: [
+      ['S52.5', 'S525 - ', /^2 - /],
+      ['S80.0', 'S800 - ', /^1 - /],
+    ],
+  },
+  {
+    visit: { hn: '6904940', vn: 'V6911095080', en: 'E6911095757' },
+    label: 'HN 6904940 — จักรยานยนต์ชนรถกระบะ ไม่สวมหมวก สลบ ดื่มสุรา Head injury + ต้นขาขวาหัก',
+    care: [
+      ['ดูแลการหายใจ', /^1 - /, 'O2 mask 10 LPM'],
+      ['ห้ามเลือด', /^1 - /, 'ผ้าก๊อซกดแผลหน้าผาก'],
+      ['Splint/Slap C-Spine', /^1 - /, 'Hard collar + Long spinal board'],
+      ['Splint/Slap อื่นๆ', /^1 - /, 'Splint ต้นขาขวา'],
+      ['IV Fluid', /^1 - /, 'NSS 1,000 ml'],
+    ],
+    injuryAt: '2026-11-09T09:15',
+    arrivalAt: '2026-11-09T09:56',
+    province: 'สระบุรี',
+    district: 'เมืองสระบุรี',
+    subDistrict: 'ดาวเรือง',
+    village: 'ถนนมิตรภาพ ใกล้หมู่บ้านพฤกษาวิลล์',
+    place: /^5 - /,
+    victim: /^2 - /,
+    vehicle: /^02 - /,
+    counterpart: /^05 - /,
+    plate: '3กค 5678 สระบุรี',
+    alcoholTest: /^2 - /,
+    alcohol: 'ใช้',
+    alcoholLevel: '120',
+    drug: 'ไม่ทราบ',
+    helmet: 'ไม่ใช้',
+    phone: 'ไม่ใช้',
+    mechanism: /^05 - /,
+    activity: /^1 - /,
+    injuryType: /^1 - /,
+    loc: 'สลบ',
+    locMinutes: '5',
+    cause: ['V23.4', 'V234 - '],
+    icd: [
+      ['S06.0', 'S060 - ', /^2 - /],
+      ['S72.3', 'S723 - ', /^3 - /],
+      ['S01.8', 'S018 - ', /^1 - /],
+    ],
+  },
+];
+
+/** เรื่องราว PHER+ ที่ผูกกับโปรไฟล์คนไข้ชื่อเหมือนจริง (RealProfile.pher) — เวลาเกิดเหตุ / มาถึง คิดจากเวลาเปิด Visit ตอนรัน */
+type PherStory = Omit<PherCase, 'visit' | 'label' | 'injuryAt' | 'arrivalAt'> & { injuryMinutesBefore: number };
+function toStory(c: PherCase, minutes: number): PherStory {
+  const { visit: _visit, label: _label, injuryAt: _injury, arrivalAt: _arrival, ...rest } = c;
+  return { ...rest, injuryMinutesBefore: minutes };
+}
+const PHER_STORIES: Record<'self-fall' | 'pickup', PherStory> = {
+  'self-fall': toStory(PHER_CASES[0], 30),
+  pickup: toStory(PHER_CASES[1], 40),
+};
+const bangkokLocal = (d: Date) => d.toLocaleString('sv-SE', { timeZone: 'Asia/Bangkok' }).slice(0, 16).replace(' ', 'T');
+
+async function fillPherForm(nurse: Page, c: PherCase, note: (t: string) => void): Promise<string> {
+  const main = nurse.getByRole('main');
+  const filledList: string[] = [];
+  const skippedList: string[] = [];
+  const attemptP = async (name: string, body: () => Promise<unknown>) => {
+    try {
+      const r = await body();
+      if (r === false) skippedList.push(`${name} (ไม่พบช่อง)`);
+      else filledList.push(typeof r === 'string' ? `${name}: ${r}` : name);
+    } catch (error) {
+      skippedList.push(`${name} (${(error as Error).message.split('\n')[0].slice(0, 100)})`);
+    }
+  };
+  // เปิดฟอร์ม (virtual list ~70 ฟอร์ม — รอโหลดครบแล้วเลื่อนหา)
+  const root = nurse.locator('er-trauma-detail-pher-plus-v1').first();
+  const combo = (name: string) => root.getByRole('combobox', { name, exact: true });
+  if (!(await root.isVisible().catch(() => false))) {
+    await careMenu(nurse, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
+    const formSelect = main.getByText('เลือกฟอร์ม', { exact: true }).first().locator('xpath=following::div[contains(concat(" ", @class, " "), " ant-select ")][1]');
+    await formSelect.click();
+    const option = mcOptions(nurse).filter({ hasText: /^Trauma Detail For Pher Plus$/ });
+    const holder = nurse.locator('.ant-select-dropdown:visible .rc-virtual-list-holder').first();
+    await expect.poll(() => holder.evaluate((el) => el.scrollHeight - el.clientHeight), { message: 'รายการฟอร์มต้องโหลดครบ', timeout: 45_000 }).toBeGreaterThan(400);
+    for (let i = 0; i < 80 && !(await option.first().isVisible().catch(() => false)); i++) {
+      await holder.evaluate((el) => { el.scrollTop += Math.max(60, el.clientHeight / 2); });
+      await nurse.waitForTimeout(350);
+    }
+    await expect(option.first(), 'ต้องมีฟอร์ม Trauma Detail For Pher Plus').toBeVisible();
+    await option.first().click();
+  }
+  await expect(combo('ดูแลการหายใจ'), 'ฟอร์มต้องโหลดขึ้น').toBeVisible({ timeout: 60_000 });
+  await nurse.waitForTimeout(5_000); // แถบ "กำลังรอการเชื่อมต่อตัวกรอกข้อมูล" ~4 วิ
+  const pick = async (name: string, pattern: RegExp, query?: string) => {
+    const box = combo(name);
+    await box.scrollIntoViewIfNeeded();
+    await box.click();
+    if (query !== undefined) {
+      const searched = nurse.waitForResponse((r) => /diagnosis-search/.test(r.url()), { timeout: 20_000 }).catch(() => undefined);
+      await box.fill(query);
+      await searched;
+    }
+    await nurse.waitForTimeout(800);
+    const id = await box.getAttribute('aria-controls');
+    const option = root.locator(`[id="${id}"] [role=option]`).filter({ hasText: pattern }).first();
+    await expect(option, `ช่อง ${name} ต้องมีตัวเลือก ${pattern}`).toBeVisible({ timeout: 30_000 });
+    await option.click();
+    await nurse.waitForTimeout(500);
+    return box.inputValue();
+  };
+  const radio = (group: string, label: string) =>
+    root.getByRole('radiogroup', { name: group, exact: true }).locator('label').filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) }).first().click().then(() => label);
+  const text = async (name: string, value: string) => {
+    const box = root.getByRole('textbox', { name, exact: true });
+    if (!(await box.isVisible().catch(() => false))) return false;
+    await box.fill(value);
+    return value;
+  };
+
+  // ส่วนที่ 1 การดูแลระหว่างนำส่ง
+  for (const [name, pattern, detail] of c.care) {
+    await attemptP(name, async () => {
+      const v = await pick(name, pattern);
+      if (detail) {
+        const box = root.getByRole('textbox', { name: `${name} รายละเอียด`, exact: true });
+        if (await box.isVisible().catch(() => false)) await box.fill(detail);
+      }
+      return `${v}${detail ? ` (${detail})` : ''}`;
+    });
+  }
+  // ส่วนที่ 2 Trauma Detail
+  await attemptP('วันเวลาเกิดเหตุ', async () => {
+    await root.locator('[data-path$="date_and_time_of_injury"]').first().fill(c.injuryAt);
+    return c.injuryAt;
+  });
+  await attemptP('วันเวลามาถึง รพ.', async () => {
+    await root.locator('[data-path$="date_and_time_of_hospital_arrival"]').first().fill(c.arrivalAt);
+    return c.arrivalAt;
+  });
+  await attemptP('อุบัติเหตุขนส่ง', async () => {
+    await root.locator('[data-path$="transport_accident"]').first().check();
+    return 'ใช่';
+  });
+  await attemptP('จังหวัด / อำเภอ / ตำบล', async () => {
+    await pick('จังหวัดที่เกิดเหตุ', new RegExp(`^\\s*${c.province}`), c.province);
+    await expect(combo('อำเภอ')).toBeEnabled({ timeout: 60_000 });
+    await pick('อำเภอ', new RegExp(`^\\s*${c.district}`), c.district);
+    await expect(combo('ตำบล')).toBeEnabled({ timeout: 60_000 });
+    await pick('ตำบล', new RegExp(`^\\s*${c.subDistrict}`), c.subDistrict);
+    return `${c.province} / ${c.district} / ${c.subDistrict}`;
+  });
+  await attemptP('ชื่อหมู่บ้านที่เกิดเหตุ', () => text('ชื่อหมู่บ้านที่เกิดเหตุ', c.village));
+  await attemptP('ประเภทจุดเกิดเหตุ', () => pick('ประเภทจุดเกิดเหตุ', c.place));
+  await attemptP('บาดเจ็บจากการทำงาน', () => radio('บาดเจ็บจากการทำงาน', 'ไม่ใช่'));
+  await attemptP('ประเภทผู้บาดเจ็บ', () => pick('ประเภทผู้บาดเจ็บ', c.victim));
+  await attemptP('ยานพาหนะผู้ป่วย', () => pick('ยานพาหนะผู้ป่วย', c.vehicle));
+  await attemptP('ทะเบียนรถ', () => text('ทะเบียนรถ', c.plate));
+  if (c.counterpart) await attemptP('ยานพาหนะคู่กรณี', () => pick('ยานพาหนะคู่กรณี', c.counterpart!));
+  await attemptP('ส่งตรวจแอลกอฮอล์', () => pick('ส่งตรวจแอลกอฮอล์', c.alcoholTest));
+  await attemptP('แอลกอฮอล์ผู้บาดเจ็บ', () => radio('แอลกอฮอล์ผู้บาดเจ็บ', c.alcohol));
+  if (c.alcoholLevel) {
+    await attemptP('ปริมาณแอลกอฮอล์ (mg%)', async () => {
+      await root.locator('[data-path$="blood_alcohol_level"]').first().fill(c.alcoholLevel!);
+      return c.alcoholLevel!;
+    });
+  }
+  await attemptP('ยา/วัตถุออกฤทธิ์ต่อจิตประสาท', () => radio('ยา/วัตถุออกฤทธิ์ต่อจิตประสาท', c.drug));
+  await attemptP('หมวกนิรภัย', () => radio('หมวกนิรภัย', c.helmet));
+  await attemptP('โทรศัพท์', () => radio('โทรศัพท์', c.phone));
+  await attemptP('กลไกการบาดเจ็บ', () => pick('กลไกการบาดเจ็บ', c.mechanism));
+  await attemptP('เหตุการณ์และกิจกรรมขณะเกิดเหตุ', () => pick('เหตุการณ์และกิจกรรมขณะเกิดเหตุ', c.activity));
+  await attemptP('ลักษณะการบาดเจ็บ', () => pick('ลักษณะการบาดเจ็บ', c.injuryType));
+  await attemptP('ประวัติสลบ', async () => {
+    await radio('ประวัติสลบตั้งแต่เกิดเหตุ', c.loc);
+    if (c.locMinutes) {
+      await root.locator('[data-path$="loss_of_consciousness_hours"]').first().fill('0');
+      await root.locator('[data-path$="loss_of_consciousness_minutes"]').first().fill(c.locMinutes);
+    }
+    return `${c.loc}${c.locMinutes ? ` 0 ชม. ${c.locMinutes} นาที` : ''}`;
+  });
+  // ส่วนที่ 3 ICD10 สาเหตุ + ICD10 / BR / AIS
+  await attemptP('ICD10 สาเหตุ', () => pick('ICD10 สาเหตุ (V, W, X, Y)', new RegExp(`^\\s*${c.cause[1]}`), c.cause[0]));
+  for (const [i, [code, prefix, ais]] of c.icd.entries()) {
+    const n = i + 1;
+    await attemptP(`ICD10 ${n}`, async () => {
+      if (!(await combo(`ICD10 ${n}`).isVisible().catch(() => false))) await root.getByRole('button', { name: /เพิ่มรายการ/ }).click();
+      const icd = await pick(`ICD10 ${n}`, new RegExp(`^\\s*${prefix}`), code);
+      const a = await pick(`AIS ${n}`, ais);
+      const br = await combo(`BR ${n}`).inputValue().catch(() => '');
+      return `${icd} · BR ${br || '-'} · AIS ${a}`;
+    });
+  }
+  note(`ฟอร์ม PHER+ กรอกแล้ว: ${filledList.join(' · ')}`);
+  if (skippedList.length) note(`ฟอร์ม PHER+ กรอกไม่ได้ / ข้าม: ${skippedList.join(' · ')}`);
+
+  // บันทึก — 503 ไม่กดซ้ำ (ข้อความระบบ "ห้ามส่งคำขอซ้ำ")
+  const save = main.getByRole('button', { name: /^(save )?บันทึก$/ }).filter({ visible: true }).first();
+  await save.scrollIntoViewIfNeeded();
+  await expect(save, 'ปุ่มบันทึกต้องกดได้').toBeEnabled({ timeout: 30_000 });
+  const response = nurse.waitForResponse((r) => r.request().method() === 'POST' && /\/clinical-form-groups\/[^/]+\/saves$/.test(r.url()), { timeout: 60_000 });
+  await save.click();
+  const res = await response;
+  if (res.status() !== 200) {
+    const body = (await res.text().catch(() => '')).slice(0, 300);
+    throw new Error(`บันทึกฟอร์มได้ ${res.status()} ${body} (ไม่กดซ้ำ — ร่างยังอยู่)`);
+  }
+  await expect(main.getByText('บันทึกข้อมูลทางคลินิกและเชื่อมโยงกลุ่มแล้ว', { exact: true }).first(), 'ต้องขึ้นแถบบันทึกสำเร็จ').toBeVisible({ timeout: 30_000 });
+  return `ฟอร์ม Trauma Detail For Pher Plus บันทึกแล้ว (${filledList.length} ช่อง${skippedList.length ? ` · ข้าม ${skippedList.length}` : ''})`;
+}
+
+async function preparePher(page: Page, browser: Browser) {
+  test.setTimeout(30 * 60_000);
+  const key = 'TORM-PHER';
+  const play = new TorPlay(page, key);
+  const authorization = trackAuthorization(page);
+  await gotoErDashboard(page);
+  const only = process.env.TORM_PHER_HN;
+  for (const c of PHER_CASES.filter((x) => !only || x.visit.hn === only)) {
+    // ฟอร์ม 1 ฉบับต่อ Encounter — บันทึกแล้วข้าม
+    const res = await page.request.get(`/cortex-api/clinical-form-groups?encounterId=${c.visit.en}&mode=committed&page=1&pageSize=100`, { headers: { authorization: authorization() } });
+    // SBH Prod 9 พ.ย.: เปิดหน้าฟอร์มแล้วมี group "Trauma Detail For Pher Plus" ใน committed แต่ occurrences ว่าง (ยังไม่มีข้อมูล) → ข้ามเฉพาะที่มี occurrence
+    const groups = res.ok() ? (((await res.json()) as { items?: { structure?: { name?: string }; occurrences?: unknown[] }[] }).items ?? []) : [];
+    if (groups.some((g) => g.structure?.name === 'Trauma Detail For Pher Plus' && (g.occurrences?.length ?? 0) > 0)) {
+      console.log(`  – ข้าม HN ${c.visit.hn}: มีฟอร์ม Trauma Detail For Pher Plus ที่บันทึกแล้ว`);
+      continue;
+    }
+    const context = await browser.newContext({ storageState: authFile('Nurse'), baseURL: test.info().project.use.baseURL, viewport: { width: 1920, height: 1080 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+    const nurse = await context.newPage();
+    const nursePlay = new TorPlay(nurse, `${key}-${c.visit.hn}`);
+    const notes: string[] = [];
+    let result: string | undefined;
+    try {
+      result = await nursePlay.step(`HN ${c.visit.hn} (${c.label}): หน้าต่าง Nurse → สร้างฟอร์ม Trauma Detail For Pher Plus → กรอกครบ 3 ส่วน → บันทึก`, async () => {
+        await gotoVisit(nurse, c.visit);
+        return fillPherForm(nurse, c, (t) => {
+          notes.push(t);
+          nursePlay.note(t);
+        });
+      });
+    } finally {
+      nursePlay.finish();
+      await context.close().catch(() => undefined);
+    }
+    const failed = nursePlay.results.filter((r) => !r.ok).map((r) => `${r.title} — ${r.detail ?? ''}`);
+    play.note(`HN ${c.visit.hn}: ${result ?? `ไม่สำเร็จ ${failed.join(' · ').slice(0, 300)}`}`);
+    recordMockPatient(`TOR-M PHER`, { citizenId: '-', firstName: 'HN', familyName: c.visit.hn, gender: 'ชาย', birthDate: '-' }, c.visit, `${c.label} · ${result ?? 'บันทึกฟอร์มไม่สำเร็จ'} ‖ ${notes.join(' ‖ ').slice(0, 1500)}${failed.length ? ` ‖ ไม่สำเร็จ: ${failed.join(' · ').slice(0, 400)}` : ''}`);
+  }
+  play.finish();
+  const failed = play.notes.filter((n) => /ไม่สำเร็จ/.test(n));
+  expect(failed, `${key}: ฟอร์มที่บันทึกไม่สำเร็จ`).toEqual([]);
+}
+
 test.describe(`Mock Data ชุด TOR (${SYSTEM})`, () => {
   for (const plan of PLANS) {
     test(`${plan.key} ${plan.title}`, { tag: [`@${plan.key}`] }, async ({ page }) => prepare(page, plan));
   }
   test('TORM-HX คนไข้มีประวัติการรักษาครบ OPD + IPD + ER (Timeline ER ทุกขั้น เปิด Visit → Discharge)', { tag: ['@TORM-HX'] }, async ({ page, browser }) => prepareHistory(page, browser));
+  test('TORM-HX-ER3 คนไข้ HX เปิด Visit ER ใหม่ Timeline: Triage → เริ่มรักษา → Retriage → CPR เริ่ม / บันทึก / หยุด → Order → Disposition', { tag: ['@TORM-HX-ER3'] }, async ({ page }) => prepareHxTimeline(page));
+  test('TORM-PHER ฟอร์ม Trauma Detail For Pher Plus ให้คนไข้ Trauma ชื่อเหมือนจริง 2 ราย (Nurse)', { tag: ['@TORM-PHER'] }, async ({ page, browser }) => preparePher(page, browser));
+  test('TORM-MC เหตุการณ์หมู่ 5 ราย กรอกครบทุกราย (READY) ยังไม่ส่งเหตุการณ์', { tag: ['@TORM-MC'] }, async ({ page }) => prepareMassCasualty(page));
+  for (const profile of REAL_PROFILES) {
+    test(`${profile.key} ${profile.title}`, { tag: [`@${profile.key}`] }, async ({ page, browser }) => prepareRealPatient(page, profile, browser));
+  }
 });

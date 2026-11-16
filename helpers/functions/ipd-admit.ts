@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { ErVisit } from './er';
-import { createAdmitRequest } from './er-admit';
+import { admitRequestStatus, createAdmitRequest, nurseSubmitAdmitDraft } from './er-admit';
 import { graphqlMutation } from './er-disposition';
 import { clearEvidenceMarks, clicked, filled, markEvidence, snapEvidence } from './evidence';
 
@@ -39,16 +39,20 @@ export async function pickFreeBed(page: Page): Promise<string> {
 
 /** อยู่หน้าผู้ป่วยของ Visit ER: Admit Order → ศูนย์จัดการเตียง สร้าง AN (ใช้ค่าตั้งต้นของเตียง / ประเภท / รับจาก) → คืน AN + หอ */
 export async function admitCreateAn(page: Page, visit: ErVisit, auth: () => string, note: Note, chiefComplaint = 'ทดสอบ automate'): Promise<{ an: string; ward: string }> {
-  const req = await createAdmitRequest(page, chiefComplaint);
+  const req = await createAdmitRequest(page, chiefComplaint, { visit, auth });
   const an = await createAnFromAdmitRequest(page, visit, auth);
-  note('Admit', `Admit Order (${req.ward}) → สร้าง AN ${an}`);
+  note('Admit', `Admit Order (${req.ward})${req.nurseSubmitted ? ' · แพทย์ได้ร่าง → Nurse ส่งคำขอ' : ''} → สร้าง AN ${an}`);
   return { an, ward: req.ward };
 }
 
-/** ผู้ป่วยที่ส่ง Admit Request ไว้แล้ว → ศูนย์จัดการเตียง สร้าง AN (ค่าตั้งต้นของเตียง / ประเภท / รับจาก — เตียง SBHAUTO ว่างก่อน) → คืน AN */
+/**
+ * ผู้ป่วยที่ส่ง Admit Request ไว้แล้ว → ศูนย์จัดการเตียง สร้าง AN (ค่าตั้งต้นของเตียง / ประเภท / รับจาก — เตียง SBHAUTO ว่างก่อน) → คืน AN
+ * คำขอยังเป็นร่าง (drafted — SBH Prod 14 พ.ย. 2026 แพทย์ส่งได้แค่ร่าง) → Nurse ส่งคำขอก่อน (nurseSubmitAdmitDraft) ไม่งั้นแถวไม่ขึ้นแท็บ คำขอ Admit
+ */
 export async function createAnFromAdmitRequest(page: Page, visit: ErVisit, auth: () => string): Promise<string> {
   const main = page.getByRole('main');
   const onProd = new URL(page.url() || 'about:blank', 'https://x').hostname === 'cortex.srbrhospital.com' || /cortex\.srbrhospital\.com/.test(process.env.BASE_URL ?? '');
+  if ((await admitRequestStatus(page, visit.en, auth)) === 'drafted') await nurseSubmitAdmitDraft(page, visit, auth);
   await page.goto('/cortex/admission-center/admission-management?tab=admit-request-list');
   const row = main.getByRole('row').filter({ hasText: visit.hn }).first();
   await row.waitFor({ timeout: 90_000 });
@@ -116,8 +120,25 @@ export async function putToBed(page: Page, visit: ErVisit, ward: string, note: N
     await card.getByRole('button', { name: 'เพิ่มผู้ป่วยลงเตียง' }).click();
     await expect(dlg).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(2_000);
+    // SBH Prod 13 พ.ย. 2026: เปิดหน้าต่างทันทีหลังสร้าง AN → "คำขอถูกปฏิเสธ กรุณาโหลดข้อมูลใหม่…" ไม่มีช่องเตียง → ปิด รอ 30 วิ โหลดใหม่
+    if (await dlg.getByText('คำขอถูกปฏิเสธ').isVisible().catch(() => false)) {
+      note(`ลงเตียง ครั้งที่ ${attempt}`, 'เปิดหน้าต่างแล้วขึ้น "คำขอถูกปฏิเสธ" — รอ 30 วินาทีแล้วลองใหม่');
+      if (attempt >= 6) throw new Error('ลงเตียงไม่สำเร็จ: หน้าต่างขึ้น "คำขอถูกปฏิเสธ" ซ้ำ');
+      await dlg.getByRole('button', { name: 'ยกเลิก' }).click().catch(() => page.keyboard.press('Escape'));
+      await page.waitForTimeout(30_000);
+      await page.reload();
+      await expect(clear).toBeVisible({ timeout: 60_000 });
+      await clear.click();
+      await expect(card).toBeVisible({ timeout: 60_000 });
+      continue;
+    }
     await selectAfter(/เตียง :/).click();
     bed = await pickFreeBed(page);
+    // SBH Prod: ลงเตียงได้เฉพาะ SBHAUTO-xx (pickFreeBed มีทางสำรองเลือกเตียงว่างตัวแรก = เตียงจริง) — หยุดก่อนกดยืนยัน
+    if (/cortex\.srbrhospital\.com/.test(page.url()) && !/SBHAUTO-/.test(bed)) {
+      await dlg.getByRole('button', { name: 'ยกเลิก' }).click().catch(() => page.keyboard.press('Escape'));
+      throw new Error(`SBH Prod ไม่มีเตียง SBHAUTO ว่างในหอ ${ward} (ได้ ${bed}) — หยุดก่อนลงเตียงจริง`);
+    }
     await page.waitForTimeout(800);
     const doctor = selectAfter(/แพทย์เจ้าของไข้/);
     if (/^\s*เลือก\s*$/.test(await doctor.innerText())) {
@@ -242,7 +263,8 @@ export async function ipdDischarge(page: Page, hn: string, ward: string): Promis
     }
   }
   const row = main.getByRole('row').filter({ hasText: hn }).first();
-  await expect(row, `แถวผู้ป่วย HN ${hn} ในแท็บ เตียงทั้งหมด`).toBeVisible({ timeout: 60_000 });
+  // dev-x 13 พ.ย. 2026: หออายุรกรรม ชาย มี 80+ แถว ตารางขึ้นช้ากว่า 60 วิ (ลองครบ 3 รอบไม่เจอทั้ง 6 ราย) → รอ 3 นาที
+  await expect(row, `แถวผู้ป่วย HN ${hn} ในแท็บ เตียงทั้งหมด`).toBeVisible({ timeout: 180_000 });
   const discharge = page.locator('.ant-dropdown:visible').getByText('Discharge', { exact: true }).first();
   // ปุ่ม ⋮ ของแถว = data-testid "admission-bed-actions-<AN>" (Prod 6 พ.ย. 22:50: ปุ่มสุดท้ายในแถวไม่ใช่ปุ่มนี้ → กดแล้วเมนูไม่เปิด)
   const kebab = row.locator('[data-testid^="admission-bed-actions-"]').first();
@@ -256,6 +278,8 @@ export async function ipdDischarge(page: Page, hn: string, ward: string): Promis
   const dlg = page.locator('.ant-modal:visible').filter({ hasText: 'ยืนยันการจำหน่ายผู้ป่วย' }).first();
   await expect(dlg).toBeVisible({ timeout: 30_000 });
   const ok = dlg.getByRole('button', { name: 'ยืนยันรายการที่ทบทวนแล้ว' });
+  // SBH Prod 9 พ.ย. 2026 02:20 (TORM-HX): ช่องข้อมูลจำหน่ายโดยพยาบาลขึ้นตามหลังหน้าต่าง → นับช่องทันทีได้ 0 แล้วข้ามการเลือกทั้งหมด → รอช่องขึ้นก่อน
+  await dlg.getByTestId('nurse-discharge-type').first().waitFor({ timeout: 15_000 }).catch(() => undefined);
   // SBH Prod 6 พ.ย. 2026 22:44 (SBH-3182 เก็บกวาด): หน้าต่างมีช่องบังคับ "สถานะจำหน่ายโดยพยาบาล" / "ประเภทจำหน่ายโดยพยาบาล" — ว่างอยู่ปุ่มยืนยัน disabled → เลือกตัวเลือกแรก
   // ช่อง = data-testid "nurse-discharge-status" / "nurse-discharge-type" · ตัวเลือกแรกของ options(page) อาจเป็นของ dropdown อื่นที่เปิดค้าง ("1" "2")
   // → เลือกตามชื่อ (Improved / With Approval) ใน dropdown ที่ id ตรง aria-controls ของช่อง · ไม่เจอชื่อใช้ตัวแรกของ dropdown นั้น · ตรวจค่าแล้วลองซ้ำ
@@ -264,7 +288,9 @@ export async function ipdDischarge(page: Page, hn: string, ward: string): Promis
     const sel = dlg.getByTestId(testId).first();
     if (!(await sel.count())) continue;
     // ไม่กด Escape (ปิดหน้าต่าง modal) · dropdown ของช่องก่อนหน้าค้างบังช่องถัดไป → รอ dropdown ปิด แล้วกดแบบ force
-    const chosen = async () => !!norm(await sel.locator('.ant-select-selection-item').first().innerText({ timeout: 1_000 }).catch(() => ''));
+    // SBH Prod 9 พ.ย. 2026 (TORM-HX): antd รุ่นใหม่ไม่มี .ant-select-selection-item → อ่านค่าว่างตลอด วนกดช่องซ้ำจนค่าหลุด ปุ่มยืนยันกดไม่ได้
+    // → ค่าที่เลือกของรุ่นใหม่อยู่ใน .ant-select-content-value (ว่าง = มีแค่ .ant-select-placeholder ไม่มีข้อความ — สำรวจ 02:20) · รองรับทั้งรุ่นเก่า / ใหม่ (ผู้ใช้อนุมัติ 9 พ.ย.)
+    const chosen = async () => !!norm(await sel.locator('.ant-select-selection-item, .ant-select-content-value').first().innerText({ timeout: 1_000 }).catch(() => ''));
     for (let i = 0; i < 4 && !(await chosen()); i++) {
       await expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0, { timeout: 5_000 }).catch(() => dlg.getByText('ข้อมูลจำหน่ายโดยพยาบาล').first().click({ force: true }).catch(() => undefined));
       await sel.click({ force: true });

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { closeVisitAtCashier } from '../helpers/functions/cashier';
+import { closeVisitAtCashier, gotoCashierAccount, payAllInCash } from '../helpers/functions/cashier';
 import { expectOk, gotoErDashboard, type ErDashboardEncounter } from '../helpers/functions/er';
 import { trackAuthorization } from '../helpers/functions/er-report';
 import { checkStep } from '../helpers/functions/evidence';
@@ -13,6 +13,8 @@ import { SYSTEM } from './uat-er';
 //   --skip-bed-waiting            ไม่ปิดรายที่รอเตียง (คอลัมน์ "รอเตียง" — มี Admit Request / Admission)
 //   --confirm                     ปิดจริง — ไม่ใส่ = แสดงรายชื่อที่จะปิดอย่างเดียว
 //   --date=YYYY-MM-DD             เฉพาะ Visit ที่มาถึงวันนั้น — ไม่ใส่ = ทุกรายที่บอร์ดแสดงอยู่ รวมที่ค้างข้ามวัน (API เดียวกับบอร์ด: scope=current_queue)
+//   --pay-uninvoiced              (dev-x เท่านั้น) ปิดไม่ได้เพราะ 400 ErrAccountHasUninvoicedItems → สร้างใบแจ้งหนี้ทั้งหมด + ชำระเงินสดเต็มยอด (payAllInCash) แล้วปิด Visit ซ้ำ
+//                                 ผู้ใช้สั่ง 13 พ.ย. 2026 "ทำต่อทั้ง 2 ส่วน" หลังปิดทั้งบอร์ด Dev-X แล้วค้าง 34 ราย
 
 type Patient = { firstName: string; familyName?: string | null; namePrefix?: { display?: string } | null };
 type Encounter = ErDashboardEncounter & { patient?: Patient; triageLevel?: number | null; admitRequestStatus?: string | null };
@@ -21,7 +23,7 @@ type Encounter = ErDashboardEncounter & { patient?: Patient; triageLevel?: numbe
 const GROUPS: Record<string, { label: string; match: (patient: Patient) => boolean }> = {
   'uat-er': {
     label: 'ผู้ป่วย Mock ที่สคริปต์สร้าง (ชื่อ UAT นามสกุล ER<ข้อ>-<ลำดับ>)',
-    match: (p) => p.firstName === 'UAT' && /^(ER\d{2}|RED|YELLOW|GREEN|OBS|ORDER|SORT|HX)-\d+$/.test(p.familyName ?? ''), // รวมชุดผู้ป่วยตามโซน (UAT-ER-zones.spec.ts) + ชุดเรียงคิว SORT + ประวัติครบ HX (UAT-ER-tor-mock.spec.ts)
+    match: (p) => p.firstName === 'UAT' && /^(ER\d{2}|RED|YELLOW|GREEN|OBS|ORDER|SORT|HX|MC)-\d+$/.test(p.familyName ?? ''), // รวมชุดผู้ป่วยตามโซน (UAT-ER-zones.spec.ts) + ชุดเรียงคิว SORT + ประวัติครบ HX + เหตุการณ์หมู่ MC (UAT-ER-tor-mock.spec.ts)
   },
   test: { label: 'ผู้ป่วยทดสอบทั้งหมด (ชื่อขึ้นต้น UAT / AUTO / คนไข้)', match: (p) => /^(UAT|AUTO|คนไข้)/.test(p.firstName) },
   all: { label: 'ทุกรายที่ค้างบนหน้า ER', match: () => true },
@@ -34,6 +36,7 @@ const CANCELLED_STATUSES = ['cancelled', 'entered-in-error'];
 const GROUP = process.env.ER_CLOSE_GROUP ?? 'uat-er';
 const CONFIRM = process.env.ER_CLOSE_CONFIRM === '1';
 const SKIP_BED_WAITING = process.env.ER_CLOSE_SKIP_BED_WAITING === '1';
+const PAY_UNINVOICED = process.env.ER_CLOSE_PAY_UNINVOICED === '1';
 /** รายที่อยู่คอลัมน์ "รอเตียง" ของบอร์ด */
 const isBedWaiting = (e: Encounter) => e.patientStatus === 'bed_waiting' || Boolean(e.admitRequestStatus);
 const DATE = process.env.ER_CLOSE_DATE;
@@ -58,6 +61,7 @@ test.describe(`ปิด Visit ที่ค้างบนหน้า ER (${SYS
   test(`ปิด Visit ER ที่หน้าการเงิน — กลุ่ม ${GROUP} · ${CONFIRM ? 'ปิดจริง' : 'ดูรายชื่ออย่างเดียว'}`, async ({ page }) => {
     const group = GROUPS[GROUP];
     if (!group) throw new Error(`ไม่รู้จักกลุ่ม "${GROUP}" — ใช้ได้: ${Object.keys(GROUPS).join(' / ')}`);
+    if (PAY_UNINVOICED && SYSTEM !== 'dev-x') throw new Error('--pay-uninvoiced ใช้ได้เฉพาะ dev-x (การรับชำระบนระบบอื่นต้องถามผู้ใช้ก่อน)');
     const authorization = trackAuthorization(page);
 
     const readPending = async (): Promise<Encounter[]> => {
@@ -96,8 +100,21 @@ test.describe(`ปิด Visit ที่ค้างบนหน้า ER (${SYS
     for (const [i, e] of targets.entries()) {
       const title = `ปิด Visit ${i + 1}/${targets.length}: ${nameOf(e)} HN ${e.hn} ${e.vn}`;
       try {
-        const closed = await checkStep(page, title, () => closeVisitAtCashier(page, e.hn, e.vn));
-        const result = closed.result === 'closed' ? `ปิดแล้ว${closed.outstanding ? ` (ยอดค้างชำระ ${closed.outstanding})` : ''}` : 'ปิดอยู่ก่อนแล้ว';
+        let paidNote = '';
+        const closed = await checkStep(page, title, async () => {
+          try {
+            return await closeVisitAtCashier(page, e.hn, e.vn);
+          } catch (error) {
+            if (!PAY_UNINVOICED || !/ErrAccountHasUninvoicedItems/.test((error as Error).message)) throw error;
+            // ยังมีรายการที่ยังไม่ออกใบแจ้งหนี้ → สร้างใบแจ้งหนี้ + ชำระเงินสด แล้วปิดซ้ำ
+            await gotoCashierAccount(page, e.hn, e.vn);
+            const paid = await payAllInCash(page);
+            paidNote = ` · ออกใบแจ้งหนี้ + ชำระเงินสด ${paid.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+            console.log(`      ออกใบแจ้งหนี้ + ชำระเงินสด ${paid.amount} แล้ว → ปิด Visit ซ้ำ`);
+            return closeVisitAtCashier(page, e.hn, e.vn);
+          }
+        });
+        const result = (closed.result === 'closed' ? `ปิดแล้ว${closed.outstanding ? ` (ยอดค้างชำระ ${closed.outstanding})` : ''}` : 'ปิดอยู่ก่อนแล้ว') + paidNote;
         console.log(`    ✓ ${title} — ${result}`);
         logClosed(e, result);
       } catch (error) {

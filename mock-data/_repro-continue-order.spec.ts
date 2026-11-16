@@ -270,7 +270,7 @@ test('Reproduce Continue Order ผู้ป่วยใหม่ ER → Admit �
     await snapEvidence(page, 'ก่อน Admit — Order Summary');
     await admitDisposition(page, visit);
     await gotoVisit(page, visit);
-    const req = await createAdmitRequest(page, 'ทดสอบ Reproduce Continue Order');
+    const req = await createAdmitRequest(page, 'ทดสอบ Reproduce Continue Order', { visit, auth });
     log(`ส่ง Admit Order (${req.ward})`);
   }
   const had = process.env.REPRO_RESUME_AN ?? String((await encounterInfo(page, auth, visit.en)).an ?? '');

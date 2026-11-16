@@ -478,6 +478,10 @@ const NOTE_A = {
   illness: 'ปวดท้องใต้ลิ้นปี่ 1 วัน ไม่มีไข้ ไม่อาเจียน (SBH-2079 A)',
   udActive: 'I10',
   udInactive: 'E119',
+  // ตาราง U/D แสดงชื่อโรค (Display) ไม่มีรหัส — ใช้หาแถว / ข้ามการเพิ่มซ้ำเมื่อทำต่อผู้ป่วยเดิม (Prod 11 พ.ย. 2026)
+  udName: { I10: /Essential \(primary\) hypertension/i, E119: /Type 2 diabetes mellitus/i } as Record<string, RegExp>,
+  // Prod: Diagnosis general มีช่องบังคับ "Doctor diagnosis note" (ไม่กรอก = "Doctor diagnosis note is required" บันทึกไม่ได้)
+  dxNote: 'ปวดท้องจากกระเพาะอาหาร (SBH-2079 A)',
   vitals2: { Systolic: '132', Diastolic: '86', PR: '88', RR: '20', Temp: '37.5', SpO2: '97', pain: '4' },
   weight: '65',
   height: '170',
@@ -493,6 +497,13 @@ async function fillNoteA(page: Page): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const vis = (l: Locator) => l.filter({ visible: true });
   await careMenu(page, 'ER Physician Note', main.getByRole('heading', { name: 'ER Physician Note' }).first());
+  // Prod 11 พ.ย. 2026: ฟอร์มย่อยขึ้น "ไม่สามารถแสดงฟอร์มได้" ชั่วคราว (Diagnosis ไม่ขึ้น) → กด ดาวน์โหลดอีกครั้ง จนครบ (แบบ SBH-2530)
+  await expect(async () => {
+    const retry = main.getByRole('button', { name: /ดาวน์โหลดอีกครั้ง/ });
+    for (let i = await retry.count(); i > 0; i--) await retry.first().click({ timeout: 3_000 }).catch(() => undefined);
+    await expect(main.getByText('ไม่สามารถแสดงฟอร์มได้')).toHaveCount(0, { timeout: 10_000 });
+    await expect(vis(main.locator('[data-dx-index="0"]')).first()).toBeVisible({ timeout: 15_000 });
+  }, 'ฟอร์มแพทย์ต้องโหลดฟอร์มย่อยครบ (ส่วน Diagnosis)').toPass({ timeout: 180_000 });
   await expect(vis(main.locator('[data-dx-index="0"]')).first(), 'ฟอร์มแพทย์ต้องโหลดส่วน Diagnosis').toBeVisible({ timeout: 180_000 });
   await expect(main.getByText('ไม่สามารถแสดงฟอร์มได้'), 'ฟอร์มแพทย์ต้องไม่มีส่วนที่แสดงไม่ได้').toHaveCount(0);
   await page.waitForTimeout(3_000);
@@ -513,6 +524,12 @@ async function fillNoteA(page: Page): Promise<Record<string, string>> {
   // Verified Underlying Disease: เพิ่ม 2 โรค แล้วลองปรับโรคที่ 2 เป็น Inactive (TC-059)
   const ud = main.locator('div').filter({ has: page.getByRole('heading', { name: 'Verified Underlying Disease', exact: true }) }).filter({ has: page.getByRole('combobox') }).last();
   for (const code of [NOTE_A.udActive, NOTE_A.udInactive]) {
+    if (await ud.getByText(NOTE_A.udName[code]).count()) {
+      // รูปแบบเดียวกับตัวเลือกค้นหา "<รหัส> - <ชื่อ>" (TC-019 / 059 ตัดรหัสออกด้วย split(' - '))
+      out[code === NOTE_A.udActive ? 'udActive' : 'udInactive'] = `${code} - ${norm(await ud.getByText(NOTE_A.udName[code]).first().innerText())}`;
+      out[`udSave${code}`] = 'มีอยู่แล้ว (ทำต่อผู้ป่วยเดิม)';
+      continue;
+    }
     await ud.getByRole('combobox').first().scrollIntoViewIfNeeded();
     await ud.getByRole('combobox').first().click();
     await page.keyboard.type(code, { delay: 60 });
@@ -533,13 +550,17 @@ async function fillNoteA(page: Page): Promise<Record<string, string>> {
   }
   // ตัวปรับสถานะในแถวของโรคที่ 2 (ยังไม่รู้รูปแบบบน Prod — ลอง switch / checkbox / select ตามลำดับ แล้วจดผล)
   const udKey = NOTE_A.udInactive.slice(0, 3);
-  const udRow = ud.locator('tr, li, [class*="row"], [class*="item"]').filter({ hasText: new RegExp(udKey) }).last();
+  const udRow = ud.locator('tr, li, [class*="row"], [class*="item"]').filter({ hasText: NOTE_A.udName[NOTE_A.udInactive] ?? new RegExp(udKey) }).last();
   out.udRowText = norm(await udRow.innerText().catch(() => '')).slice(0, 200);
   out.udHtml = (await ud.evaluate((el) => el.outerHTML).catch(() => '')).replace(/\s+/g, ' ').slice(0, 1500);
   const sw = udRow.getByRole('switch').first();
   if (await sw.count()) {
-    await sw.click();
-    out.udInactiveHow = 'switch';
+    // ทำต่อผู้ป่วยเดิม: ปรับเป็น Inactive ไปแล้ว ไม่กดซ้ำ (กดซ้ำ = กลับเป็น Active)
+    if ((await sw.getAttribute('aria-checked')) === 'false') out.udInactiveHow = 'switch (Inactive อยู่แล้ว)';
+    else {
+      await sw.click();
+      out.udInactiveHow = 'switch';
+    }
   } else if (await udRow.getByRole('checkbox').count()) {
     await udRow.getByRole('checkbox').first().click();
     out.udInactiveHow = 'checkbox';
@@ -554,23 +575,32 @@ async function fillNoteA(page: Page): Promise<Record<string, string>> {
   }
   await clearEvidenceMarks(page);
   const udSave = ud.getByRole('button', { name: /บันทึก/ }).first();
-  if (out.udInactiveHow !== 'ไม่มีตัวปรับ Inactive ในแถว' && (await udSave.isEnabled().catch(() => false))) await udSave.click();
+  if (out.udInactiveHow !== 'ไม่มีตัวปรับ Inactive ในแถว' && (await udSave.isEnabled().catch(() => false))) {
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /graphql/.test(r.url()) && /UnderlyingDisease/i.test(r.request().postData() ?? ''), { timeout: 30_000 }).catch(() => undefined);
+    await udSave.click();
+    const res = await saved;
+    out.udSaveInactive = res ? `${res.status()} ${(await res.text().catch(() => '')).slice(0, 160)}` : 'ไม่มีคำสั่ง UnderlyingDisease';
+    await page.waitForTimeout(1_500);
+    out.udRowAfter = norm(await udRow.innerText().catch(() => '')).slice(0, 200);
+    out.udSwitchAfter = `${await udRow.getByRole('switch').first().getAttribute('aria-checked').catch(() => '?')}`;
+  }
 
   // Vital signs ครั้งที่ 2 (ค่าล่าสุดใน Note — TC-020)
   const vit = main.locator('div').filter({ has: page.getByRole('heading', { name: 'Vital signs', exact: true }) }).filter({ has: page.getByPlaceholder('Systolic') }).last();
-  const sys = vit.getByPlaceholder('Systolic');
-  out.vitals1 = (await Promise.all(['Systolic', 'Diastolic', 'PR', 'RR', 'Temp', 'SpO2'].map((p) => vit.getByPlaceholder(p).first().inputValue()))).join(',');
+  // ร่างค้างจากรอบก่อน (ทำต่อผู้ป่วยเดิม · Prod 11 พ.ย. 2026) ทำให้มีชุดช่องที่ซ่อนอยู่ซ้อน → ใช้เฉพาะช่องที่มองเห็น
+  const sys = vis(vit.getByPlaceholder('Systolic'));
+  out.vitals1 = (await Promise.all(['Systolic', 'Diastolic', 'PR', 'RR', 'Temp', 'SpO2'].map((p) => vis(vit.getByPlaceholder(p)).first().inputValue()))).join(',');
   const rows0 = await sys.count();
   await vit.getByRole('button', { name: '+ เพิ่มรายการ' }).first().click();
   await expect(sys, 'เพิ่มแถวสัญญาณชีพ').toHaveCount(rows0 + 1);
-  const dt = vit.locator('input[type=datetime-local]').last();
+  const dt = vis(vit.locator('input[type=datetime-local]')).last();
   if (!(await dt.inputValue().catch(() => ''))) {
     const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' }).format(new Date()).replace(' ', 'T');
     await dt.fill(now);
   }
   out.vitals2At = await dt.inputValue();
-  for (const p of ['Systolic', 'Diastolic', 'PR', 'RR', 'Temp', 'SpO2'] as const) await vit.getByPlaceholder(p).last().fill(NOTE_A.vitals2[p]);
-  await vit.locator('select').filter({ has: page.locator('option', { hasText: 'Pain score' }) }).last().selectOption(NOTE_A.vitals2.pain);
+  for (const p of ['Systolic', 'Diastolic', 'PR', 'RR', 'Temp', 'SpO2'] as const) await vis(vit.getByPlaceholder(p)).last().fill(NOTE_A.vitals2[p]);
+  await vis(vit.locator('select').filter({ has: page.locator('option', { hasText: 'Pain score' }) })).last().selectOption(NOTE_A.vitals2.pain);
   out.vitals2 = Object.values(NOTE_A.vitals2).join(',');
   await page.keyboard.press('Tab');
   await page.waitForTimeout(2_000);
@@ -663,6 +693,14 @@ async function fillNoteA(page: Page): Promise<Record<string, string>> {
   out.dx = norm(await dxOpt.innerText());
   await dxOpt.click();
   await page.waitForTimeout(800);
+  // Prod: ช่องบังคับ Doctor diagnosis note (textarea หรือ rich text) ใต้หัว Diagnosis general
+  const dxNoteBox = main.locator('div').filter({ has: page.getByText('Doctor diagnosis note', { exact: true }) }).filter({ has: page.locator('textarea, [contenteditable="true"]') }).last().locator('textarea, [contenteditable="true"]').first();
+  if (await dxNoteBox.isVisible().catch(() => false)) {
+    await dxNoteBox.scrollIntoViewIfNeeded();
+    await dxNoteBox.click();
+    await dxNoteBox.fill(NOTE_A.dxNote);
+    out.dxNote = NOTE_A.dxNote;
+  }
   const nn = main.locator('div').filter({ has: page.getByText('Note to Nurse', { exact: true }) }).filter({ has: page.locator('[contenteditable="true"]') }).last().locator('[contenteditable="true"]').last();
   await nn.scrollIntoViewIfNeeded();
   await nn.click();
@@ -1131,14 +1169,29 @@ test.describe(`SBH-2079 ER Discharge Summary (${SYSTEM})`, () => {
     await startClip(page, tcId(8));
     const hosp = top.filter((l) => /โรงพยาบาล|Hospital|โทร|ถนน|หมู่/.test(l.text) && !/พิมพ์|แบบฟอร์ม/.test(l.text));
     r.note(`${tcId(8)} หัวกระดาษ`, dsText(hosp));
+    // Retest Prod 11 พ.ย. 2026 (Sub Agent ทัก): ช่อง "จริง" ต้องเป็นบรรทัดที่อ่านได้จริง (ไม่ใช่ "(ว่าง)") · กรอบที่บรรทัดที่ไม่ตรง · แถว รพ.อื่น ตรวจชื่อ รพ. อื่นจริง
+    const hospNames = top.filter((l) => /โรงพยาบาล|Hospital/i.test(l.text) && !/พิมพ์|แบบฟอร์ม/.test(l.text));
+    const enIdx = hospNames.findIndex((l) => /Hospital/i.test(l.text));
+    const enLine = enIdx >= 0 ? hospNames[enIdx] : hospNames[1]; // ไม่มีคำ Hospital = บรรทัดที่ 2 (ตำแหน่งชื่ออังกฤษ)
+    const addrLine = top.find((l) => /ถนน|ถ\.|18000|หมู่/.test(l.text) && !/พิมพ์|แบบฟอร์ม/.test(l.text));
+    const otherHosp = hospNames.filter((l) => !thaiKey(l.text).includes(thaiKey('สระบุรี')) && !/Saraburi/i.test(l.text));
+    const ADDR = '18 ถนนเทศบาล 4 ตำบลปากเพรียว อำเภอเมืองสระบุรี จังหวัดสระบุรี 18000';
+    const enOk = !PROD || /Saraburi Hospital/i.test(enLine?.text ?? '');
+    const addrOk = !PROD ? /18000/.test(addrLine?.text ?? '') : thaiKey(addrLine?.text).replace(/\s/g, '') === thaiKey(ADDR).replace(/\s/g, '');
     await header(8, [
       row('ตรา (ซ้าย)', 'มีตรา รพ.', 'มีภาพตราด้านซ้าย (ดูภาพ)', true),
-      row('ชื่อไทย', PROD ? 'โรงพยาบาลสระบุรี' : 'ชื่อ รพ. จากตั้งค่าของ env (Prod: โรงพยาบาลสระบุรี)', hosp[0]?.text ?? '', !PROD || thaiKey(hosp[0]?.text).includes(thaiKey('โรงพยาบาลสระบุรี'))),
-      row('ชื่ออังกฤษ', PROD ? 'Saraburi Hospital' : 'ชื่ออังกฤษจากตั้งค่า (Prod: Saraburi Hospital)', hosp.find((l) => /Hospital/.test(l.text))?.text ?? '', !PROD || /Saraburi Hospital/i.test(dsText(hosp))),
-      row('ที่อยู่', PROD ? '18 ถนนเทศบาล 4 ตำบลปากเพรียว อำเภอเมืองสระบุรี จังหวัดสระบุรี 18000' : 'ที่อยู่จากตั้งค่า (Prod: 18 ถนนเทศบาล 4 … สระบุรี 18000)', hosp.find((l) => /หมู่|ถนน/.test(l.text))?.text ?? '', !PROD || /18000/.test(dsText(hosp))),
-      row('โทร.', PROD ? '036-343500' : 'เบอร์จากตั้งค่า (Prod: 036-343500)', hosp.find((l) => /โทร/.test(l.text))?.text ?? '', !PROD || /036-?343500/.test(dsText(hosp))),
-      row('ชื่อ / ตรา รพ.อื่น', 'ไม่มี', `มีชื่อ รพ. ชุดเดียว (${hosp.filter((l) => /โรงพยาบาล/.test(l.text)).length} บรรทัด)`, hosp.filter((l) => /โรงพยาบาล/.test(l.text)).length === 1),
-    ], [[hosp[0]?.text ?? 'x', 'ชื่อไทย'], [/Hospital/, 'ชื่ออังกฤษ'], [/โทร/, 'โทร.']], 30);
+      row('ชื่อไทย', PROD ? 'โรงพยาบาลสระบุรี' : 'ชื่อ รพ. จากตั้งค่าของ env (Prod: โรงพยาบาลสระบุรี)', hospNames[0]?.text ?? '(ไม่พบ)', !PROD || thaiKey(hospNames[0]?.text).includes(thaiKey('โรงพยาบาลสระบุรี'))),
+      row('ชื่ออังกฤษ', PROD ? 'Saraburi Hospital' : 'ชื่ออังกฤษจากตั้งค่า (Prod: Saraburi Hospital)', enLine ? `${enLine.text}${enIdx < 0 ? ' (บรรทัดที่ 2 เป็นชื่อไทยซ้ำ)' : ''}` : '(ไม่พบบรรทัดที่ 2)', enOk),
+      row('ที่อยู่', PROD ? ADDR : 'ที่อยู่จากตั้งค่า (Prod: 18 ถนนเทศบาล 4 … สระบุรี 18000)', addrLine?.text ?? '(ไม่พบ)', addrOk),
+      row('โทร.', PROD ? '036-343500' : 'เบอร์จากตั้งค่า (Prod: 036-343500)', hosp.find((l) => /โทร/.test(l.text))?.text ?? '(ไม่พบ)', !PROD || /036-?343500/.test(dsText(hosp))),
+      row('ชื่อ / ตรา รพ.อื่น', 'ไม่มี', otherHosp.length ? otherHosp.map((l) => l.text).join(' · ') : 'ไม่มี', otherHosp.length === 0),
+    ], [], 30, 1, async () => {
+      const ov = page.locator('[data-pdf-overlay]');
+      return [
+        [enLine ? await dsLineBox(ov, enIdx >= 0 ? /Hospital/i : enLine.text, enIdx >= 0 ? 0 : 1) : undefined, enOk ? 'ชื่ออังกฤษ' : 'ไม่ตรง: ชื่ออังกฤษ (เป็นชื่อไทยซ้ำ)'],
+        [addrLine ? await dsLineBox(ov, addrLine.text) : undefined, addrOk ? 'ที่อยู่' : 'ไม่ตรง: ที่อยู่ (ถ. / อำเภอเมือง)'],
+      ];
+    });
     await resetView(page);
 
     // TC-009 หัวกระดาษขวา
@@ -1313,7 +1366,19 @@ test.describe(`SBH-2079 ER Discharge Summary (${SYSTEM})`, () => {
         return dsText(noteLines.slice(from, b > from ? b : undefined));
       };
       const HEADS = ['Chief Complaint - General', 'Present illness general', 'Verified Underlying Disease', 'Vital signs', 'Glasgow Coma Scale', 'MEWS', 'การจำแนกผู้ป่วย', 'Body metric general', 'Physical examination', 'Body chart'];
-      const noteTc = (n: number, rows: CompareRow[], marks: [string | RegExp, string][] = []) => header(n, rows, marks, noteHead, noteHead.page, async () => [[await dsBand(page.locator('[data-pdf-overlay]'), noteHead.y - 12, (noteLines.filter((l) => l.page === noteHead.page).at(-1) ?? noteHead).y + 5, 'note'), 'ส่วน ER Physician Note']]);
+      /** `sub` = [หัวข้อย่อย, หัวข้อถัดไป] → กรอบเฉพาะหัวข้อย่อยนั้น (Sub Agent ทัก Retest Prod 11 พ.ย. 2026: กรอบทั้งส่วน Note ไม่สื่อว่า TC พิสูจน์อะไร) */
+      const noteTc = (n: number, rows: CompareRow[], marks: [string | RegExp, string][] = [], sub?: [string, string?]) =>
+        header(n, rows, marks, sub ? (subHead(sub[0]) ?? noteHead) : noteHead, (sub && subHead(sub[0])?.page) || noteHead.page, async () => {
+          const ov = page.locator('[data-pdf-overlay]');
+          const a = sub ? subHead(sub[0]) : undefined;
+          if (sub && a) {
+            const from = noteLines.indexOf(a);
+            const nextAt = sub[1] ? noteLines.findIndex((l, i) => i > from && ci(l.text).startsWith(ci(sub[1]!))) : -1;
+            const end = noteLines.slice(from, nextAt > from ? nextAt : undefined).filter((l) => l.page === a.page).at(-1) ?? a;
+            return [[await dsBand(ov, a.y - 12, end.y + 5, `sub-${n}`), sub[0]]];
+          }
+          return [[await dsBand(ov, noteHead.y - 12, (noteLines.filter((l) => l.page === noteHead.page).at(-1) ?? noteHead).y + 5, 'note'), 'ส่วน ER Physician Note']];
+        });
       const num = (text: string, ...vals: string[]) => vals.every((v) => new RegExp(`(^|[^0-9.])${v.replace('.', '\\.')}([^0-9]|$)`).test(text));
 
       await startClip(page, tcId(17));
@@ -1337,7 +1402,7 @@ test.describe(`SBH-2079 ER Discharge Summary (${SYSTEM})`, () => {
       await resetView(page);
       const udText = subText('Verified Underlying Disease', 'Vital signs');
       await startClip(page, tcId(19));
-      await noteTc(19, [row(`Verified Underlying Disease (Active · ${NOTE_A.udActive})`, (note.udActive ?? '').replace(/^\S+\s*-\s*/, ''), udText, ci(udText).includes(ci((note.udActive ?? 'x').replace(/^\S+\s*-\s*/, '').slice(0, 20))))]);
+      await noteTc(19, [row(`Verified Underlying Disease (Active · ${NOTE_A.udActive})`, (note.udActive ?? '').replace(/^\S+\s*-\s*/, ''), udText, ci(udText).includes(ci((note.udActive ?? 'x').replace(/^\S+\s*-\s*/, '').slice(0, 20))))], [], ['Verified Underlying Disease', 'Vital signs']);
       await resetView(page);
       const vitText = subText('Vital signs', 'Glasgow');
       const [s1, d1v] = (note.vitals1 ?? '').split(',');
@@ -1346,7 +1411,7 @@ test.describe(`SBH-2079 ER Discharge Summary (${SYSTEM})`, () => {
       await noteTc(20, [
         row('ค่าล่าสุด (ครั้งที่ 2)', `BP ${v2.Systolic}/${v2.Diastolic} · PR ${v2.PR} · RR ${v2.RR} · BT ${v2.Temp} · SpO₂ ${v2.SpO2} · Pain ${v2.pain}`, vitText, num(vitText, v2.Systolic, v2.Diastolic, v2.PR, v2.RR, v2.Temp, v2.SpO2)),
         row('ค่าครั้งที่ 1 (คัดกรอง)', `ไม่แสดง (BP ${s1}/${d1v})`, vitText, !num(vitText, s1, d1v)),
-      ]);
+      ], [], ['Vital signs', 'Glasgow Coma Scale']);
       await resetView(page);
       const gcsText = subText('Glasgow Coma Scale', 'MEWS');
       const digit = (s?: string) => (s ?? '').match(/\d+/)?.[0] ?? '?';
@@ -1381,10 +1446,14 @@ test.describe(`SBH-2079 ER Discharge Summary (${SYSTEM})`, () => {
       const systems = (note.peSystems ?? '').split(';').filter(Boolean).map((s) => s.split('|'));
       await startClip(page, tcId(25));
       await noteTc(25, [
-        row('สรุปผลการตรวจ', note.peSummary ?? '', peText, inNote(note.peSummary)),
+        row('สรุปผลการตรวจ', note.peSummary ?? '', noteLines.find((l) => l.key.includes(thaiKey('สรุปผลการตรวจ')))?.text ?? '(ไม่พบ)', inNote(note.peSummary)),
         row('จำนวนระบบ', `${systems.length} ระบบ (ตามฟอร์ม)`, String(systems.filter(([n]) => ci(peText).includes(ci(n))).length), systems.length > 0 && systems.every(([n]) => ci(peText).includes(ci(n)))),
-        ...systems.map(([n, res, det]) => row(`ระบบ ${n}`, `${res}${det ? ` · ${det}` : ''}`, peText, ci(peText).includes(ci(n)) && (!det || ci(peText).includes(ci(det))))),
-      ]);
+        ...systems.map(([n, res, det]) => {
+          // ช่อง "จริง" = บรรทัดของระบบนั้นในเอกสาร (ไม่ใช่ข้อความทั้งส่วน)
+          const line = noteLines.find((l) => ci(l.text).startsWith(ci(n)) && noteLines.indexOf(l) > noteLines.indexOf(subHead('Physical examination') ?? noteHead));
+          return row(`ระบบ ${n}`, `${res}${det ? ` · ${det}` : ''}`, line?.text ?? '(ไม่พบ)', ci(peText).includes(ci(n)) && (!det || ci(peText).includes(ci(det))));
+        }),
+      ], [], ['Physical examination', 'Body chart']);
       await resetView(page);
       await startClip(page, tcId(26));
       await r.soft(`${TC(26)} ${TITLE[26]}`, async () => {
@@ -1413,7 +1482,7 @@ test.describe(`SBH-2079 ER Discharge Summary (${SYSTEM})`, () => {
         row(`โรคที่ปรับ Inactive (${NOTE_A.udInactive})`, 'ไม่แสดง', udText, note.udInactiveHow !== 'ไม่มีตัวปรับ Inactive ในแถว' && !ci(udText).includes(ci((note.udInactive ?? 'x - x').split(' - ')[1]?.slice(0, 20) ?? 'x'))),
         row('วิธีปรับ Inactive ในฟอร์มแพทย์', 'ปรับสถานะได้', note.udInactiveHow ?? '', note.udInactiveHow !== 'ไม่มีตัวปรับ Inactive ในแถว'),
         row(`โรค Active (${NOTE_A.udActive})`, 'ยังแสดง', udText, ci(udText).includes(ci((note.udActive ?? 'x - x').split(' - ')[1]?.slice(0, 20) ?? 'x'))),
-      ]);
+      ], [], ['Verified Underlying Disease', 'Vital signs']);
       await resetView(page);
     } else {
       for (const n of [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 52, 59]) {

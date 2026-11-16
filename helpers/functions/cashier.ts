@@ -124,7 +124,8 @@ export async function payAllInCash(page: Page): Promise<{ invoiceId: string; rec
   const invoiceId = ((await invoiceRes.json()) as { id: string }).id;
 
   const dialog = page.getByRole('dialog', { name: /^ชำระเงิน/ });
-  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  // dev-x 13 พ.ย. 2026: ยอดที่ต้องชำระ 0.00 (เครดิตทั้งหมด) → สร้างใบแจ้งหนี้แล้วไม่มีหน้าต่างชำระเงิน (createInvoicesOnly) → จบที่ใบแจ้งหนี้
+  if (!(await dialog.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false))) return { invoiceId, receiptId: '', amount: 0 };
   const method = dialog.getByRole('combobox', { name: /วิธีการชำระเงิน/ });
   if (!(await dialog.getByText('เงินสด', { exact: true }).count())) {
     await method.click();

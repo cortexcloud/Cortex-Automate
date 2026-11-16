@@ -53,7 +53,9 @@ import { VITALS_NORMAL } from '../../../mock-data/uat-play';
 
 const linear = (id: string) => ({ type: 'issue', description: `https://linear.app/cortexcloud/issue/${id}` });
 const TC = { 1: 'TC-001 (SBH-3324)', 2: 'TC-002 (SBH-3325)', 3: 'TC-003 (SBH-3326)', 4: 'TC-004 (SBH-3328)', 5: 'TC-005 (SBH-3329)', 6: 'TC-006 (SBH-3330)', 7: 'TC-007 (SBH-3331)', 8: 'TC-008 (SBH-3327)' } as const;
-const STATE_FILE = path.join(__dirname, '..', '..', '..', '.cache', 'SBH-2236', SYSTEM === 'dev-x' ? 'state.json' : `state-${SYSTEM}.json`);
+// SBH2236_RETEST=<ชื่อรอบ> (เช่น 1114) = Retest บางราย (14 พ.ย. 2026 SBH Prod: TC-008 ด้วยผู้ป่วย A + E) → ไฟล์ state แยกรอบ ไม่ปนผู้ป่วยรอบก่อน · รอบคืนไม่บังคับผู้ป่วย B
+const RETEST = process.env.SBH2236_RETEST;
+const STATE_FILE = path.join(__dirname, '..', '..', '..', '.cache', 'SBH-2236', `${SYSTEM === 'dev-x' ? 'state' : `state-${SYSTEM}`}${RETEST ? `-retest-${RETEST}` : ''}.json`);
 const DRYRUN = process.env.SBH2236_DRYRUN === '1';
 const DISPOSITION_TEXT = 'ทดสอบ automate SBH-2236';
 
@@ -332,7 +334,7 @@ test.describe(`SBH-2236 ผู้ป่วย ER ไม่หายหลัง 
     await startClip(page, 'prep-C');
     const { soft, finish, note } = makeRunner(page);
     await soft('เตรียม ผู้ป่วย C ขั้น 1 ส่ง Admit Request (ไม่สร้าง AN ไม่เลือกเตียง)', async () => {
-      const request = await createAdmitRequest(page, 'ปวดท้อง ต้องนอนโรงพยาบาล (SBH-2236)');
+      const request = await createAdmitRequest(page, 'ปวดท้อง ต้องนอนโรงพยาบาล (SBH-2236)', { visit, auth: authorization });
       note('Admit Request ของผู้ป่วย C', `Pre-diagnosis ${request.diagnosis} · หอผู้ป่วย ${request.ward} · จากแผนก ${request.fromDepartment}`);
       saveState('C', { ...prepared, ward: request.ward });
       await expect.poll(async () => (await fetchErEncounterState(page, authorization(), visit.en, bangkokToday())).patientStatus, { message: 'ส่ง Admit Request แล้วสถานะต้องเป็น รอเตียง' }).toBe('bed_waiting');
@@ -411,7 +413,7 @@ test.describe(`SBH-2236 ผู้ป่วย ER ไม่หายหลัง 
 
   // =============================== 2) หลัง Task 22:00 ของวัน D ===============================
   test('ตรวจหลัง Task ปิด Visit 22:00: ER ไม่ถูกปิด (A · E) · OPD ถูกปิด (B) (Super_User)', { tag: ['@SBH-2236', '@SBH-2236-night', '@SBH-3324', '@SBH-3325', '@SBH-3326', '@SBH-3327'], annotation: [linear('SBH-3322')] }, async ({ page }) => {
-    const p = preparedFor(['A', 'B'], 'night', ['E']);
+    const p = RETEST ? preparedFor(['A'], 'night', ['B', 'E']) : preparedFor(['A', 'B'], 'night', ['E']);
     const authorization = trackAuthorization(page);
     const main = page.getByRole('main');
     const { soft, finish, note } = makeRunner(page);
@@ -456,7 +458,7 @@ test.describe(`SBH-2236 ผู้ป่วย ER ไม่หายหลัง 
       await expect(main.getByRole('button', { name: 'ปิด Visit' })).toBeVisible();
     });
 
-    await soft(`${TC[3]} ขั้น 3–4 หลัง 22:00 หน้าการเงิน VN ของผู้ป่วย B (OPD) — Visit ถูกปิดโดย Task`, async () => {
+    if (p.B) await soft(`${TC[3]} ขั้น 3–4 หลัง 22:00 หน้าการเงิน VN ของผู้ป่วย B (OPD) — Visit ถูกปิดโดย Task`, async () => {
       const visit = await readCashierVisit(page, p.B, 'TC-003');
       const record = await encounterRecord(page, authorization, p.B);
       note('สถานะ Visit ผู้ป่วย B', `${visit.statusText} · บัญชี ${visit.tagText} · Encounter ${record?.latestStatusCode} ปิดโดย ${record?.completedBy ?? '-'}`);

@@ -338,7 +338,7 @@ async function preparePatient(page: Page, label: string, opts: { ecg?: boolean; 
 /** Admit Request → ศูนย์จัดการเตียง "สร้าง AN" (เลือกเตียงตัวแรก — ผู้ใช้อนุญาต R80) → คืน AN ที่ผูกกับ Encounter ER */
 async function admitWithBed(page: Page, visit: ErVisit, auth: () => string, note: (t: string, d: string) => void): Promise<string> {
   const main = mainOf(page);
-  const req = await createAdmitRequest(page, 'ทดสอบ SBH-2593');
+  const req = await createAdmitRequest(page, 'ทดสอบ SBH-2593', { visit, auth });
   await page.goto('/cortex/admission-center/admission-management?tab=admit-request-list');
   const row = main.getByRole('row').filter({ hasText: visit.hn }).first();
   await row.waitFor({ timeout: 90_000 });

@@ -618,7 +618,7 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
 
       const admit = await play.step('[129–130] สร้าง Admit Request ส่งไปศูนย์จัดการเตียง (เมนู "สร้าง Admit Order") — ส่งคำขอสำเร็จ', async () => {
         await gotoVisit(page, visit);
-        const r = await createAdmitRequest(page, 'ปวดท้องใต้ลิ้นปี่ อาการไม่ดีขึ้นหลังให้ยา ต้องนอนโรงพยาบาล (UAT-ER-04)');
+        const r = await createAdmitRequest(page, 'ปวดท้องใต้ลิ้นปี่ อาการไม่ดีขึ้นหลังให้ยา ต้องนอนโรงพยาบาล (UAT-ER-04)', { visit });
         play.note(`Admit Request: การวินิจฉัยเบื้องต้น ${r.diagnosis} · หอผู้ป่วย ${r.ward} · จากแผนก ${r.fromDepartment}`);
         play.note('ศูนย์จัดการเตียงเห็นคำขอ: ตรวจจากแท็บ ผู้ป่วยรอเตียง ของ ER (ไม่ได้เปิดหน้าศูนย์จัดการเตียง)');
         return r;
