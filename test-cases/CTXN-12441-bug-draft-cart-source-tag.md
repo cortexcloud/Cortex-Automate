@@ -67,7 +67,7 @@
 * Steps: แอปผู้ป่วยใน › เลือกหอ › ผู้ป่วยเตรียมเข้า › Open patient profile → เมนูขวา Physician Order → One Day Order → ค้นยา → ข้อความอิสระ + จำนวนจ่าย 1 → + เพิ่มออเดอร์ → ดูแถวยา แล้วเปิด ขยาย
 
 ④ ผลค้นหา med0000008 แสดง "เฉพาะโรงพยาบาล" — TC-017-r2-04 · ⑤ รายการโหมดย่อไม่มี tag — TC-017-r2-05 · ⑥ โหมดขยายไม่มี tag — TC-017-r2-06
-🎬 คลิป TC-017-r2.webm (CTXN-12802)
+🎬 คลิป TC-017-r3.webm (CTXN-12802 · อัด 17/11 ~14:20 ขนาดเท่าจอ 1920×1400)
 
 ### 4. Expected Result:
 * แถวยาในตะกร้าแสดง tag แหล่งยาเหมือนผลค้นหา เช่น "ED - ก", "ED", "NED"
@@ -85,4 +85,5 @@
 - TC-017-r2-04 (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/5dadcf62-0f49-4369-989d-0a92e412379a/73f3d502-5bce-4d06-ba52-80e2e777f9d2
 - TC-017-r2-05 (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/abd77500-0db3-4094-a0eb-383410e5f1aa/b579d607-5d66-46e7-bb8a-a9386585fb4f
 - TC-017-r2-06 (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/4d8c6377-a86c-40b5-bd98-9251fdb9543e/19615beb-b2cc-448b-90f7-7906ccf1a015
-- TC-017-r2.webm (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/6b004919-eec4-4d2b-b42b-a4df55867f23/a3932d3f-a9af-47ef-8437-8cf8675a0248
+- TC-017-r3.webm (17/11 ~14:20 ขนาดเท่าจอ) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/75cd25e7-b45e-41f9-a062-50a413f259b4/e3224b05-13ae-4f6c-b187-68664ff900d8
+- MASTER-v2.webm (คลิปตั้งค่า med0000008 17/11) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/0870ac35-f7c8-490c-9e08-8f9550093421/590f69d1-ce77-4600-ac79-8ff7c619e210
