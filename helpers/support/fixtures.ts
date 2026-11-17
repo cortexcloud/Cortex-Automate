@@ -56,7 +56,8 @@ export const test = base.extend<ProjectFixtures>({
     const path = testInfo.outputPath('video.webm');
     let recording: Promise<unknown> | undefined;
     page.once('load', () => {
-      recording = page.screencast.start({ path, size: VIDEO_SIZE }).catch((error: Error) => {
+      // ขนาดคลิป = ขนาดจอของเทส — spec ที่ตั้งจอสูงกว่า 1080 จะได้คลิปเต็มจอ ไม่ถูกย่อหรือมีแถบเทา
+      recording = page.screencast.start({ path, size: page.viewportSize() ?? VIDEO_SIZE }).catch((error: Error) => {
         testInfo.annotations.push({ type: 'video', description: `อัดวิดีโอไม่สำเร็จ: ${error.message}` });
       });
     });
