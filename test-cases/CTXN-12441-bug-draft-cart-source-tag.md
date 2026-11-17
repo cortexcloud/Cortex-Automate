@@ -66,8 +66,8 @@
 * เกิดซ้ำ: ทุกครั้ง (รัน 2 รอบ ยา 3 ตัว)
 * Steps: แอปผู้ป่วยใน › เลือกหอ › ผู้ป่วยเตรียมเข้า › Open patient profile → เมนูขวา Physician Order → One Day Order → ค้นยา → ข้อความอิสระ + จำนวนจ่าย 1 → + เพิ่มออเดอร์ → ดูแถวยา แล้วเปิด ขยาย
 
-④ ผลค้นหา med0000008 แสดง "เฉพาะโรงพยาบาล" — TC-017-04 · ⑤ รายการโหมดย่อไม่มี tag — TC-017-05 · ⑥ โหมดขยายไม่มี tag — TC-017-06
-🎬 คลิป TC-017.webm (CTXN-12802)
+④ ผลค้นหา med0000008 แสดง "เฉพาะโรงพยาบาล" — TC-017-r2-04 · ⑤ รายการโหมดย่อไม่มี tag — TC-017-r2-05 · ⑥ โหมดขยายไม่มี tag — TC-017-r2-06
+🎬 คลิป TC-017-r2.webm (CTXN-12802)
 
 ### 4. Expected Result:
 * แถวยาในตะกร้าแสดง tag แหล่งยาเหมือนผลค้นหา เช่น "ED - ก", "ED", "NED"
@@ -82,7 +82,7 @@
 - TC-003-05 https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/db8bcc18-a692-4290-a1ea-78a8bedf73e9/5be79504-e876-4ff9-8222-0ee6fcfc8e8a
 - TC-004-05 https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/2159e3d8-0e79-47de-b739-677c5e2fa619/efceb4a0-ada4-44a6-9976-897dc359f508
 - TC-001.webm https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/929366c1-43a0-4f92-a90e-61ee672a2518/1c7a85b6-47e3-42ca-8985-827773dbe4ac
-- TC-017-04 https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/4352e73c-10ee-4cd2-a15b-7e80299a55a2/da2a4f2d-94f8-4cfc-8872-7c91e8be8dea
-- TC-017-05 https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/8e43039c-252d-4df3-9b86-13651d244c61/96358971-a155-4c31-9ca6-d9778218d76d
-- TC-017-06 https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/6b3df2b3-b22b-448e-a902-367bbf3d06f2/9c79a2d9-fdae-4a4c-b13b-d24f1570d596
-- TC-017.webm https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/99cf2d3a-e29a-4e8f-8fdf-dd7b71e0b50f/bddf67c1-5158-4910-a0a9-0acb13b92a27
+- TC-017-r2-04 (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/5dadcf62-0f49-4369-989d-0a92e412379a/73f3d502-5bce-4d06-ba52-80e2e777f9d2
+- TC-017-r2-05 (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/abd77500-0db3-4094-a0eb-383410e5f1aa/b579d607-5d66-46e7-bb8a-a9386585fb4f
+- TC-017-r2-06 (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/4d8c6377-a86c-40b5-bd98-9251fdb9543e/19615beb-b2cc-448b-90f7-7906ccf1a015
+- TC-017-r2.webm (17/11 จอเต็ม) https://uploads.linear.app/f242af89-c017-4033-a1ff-07c54aa0d576/6b004919-eec4-4d2b-b42b-a4df55867f23/a3932d3f-a9af-47ef-8437-8cf8675a0248
