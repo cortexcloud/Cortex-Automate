@@ -125,12 +125,11 @@ export async function openOpdVisit(page: Page, clinicOpt: { search: string; pref
 }
 
 /**
- * ลงตารางแพทย์ให้ "คำขอ Walk-in" (SBH Prod): โมดูลผู้ป่วยนอก → เลือกหน่วยบริการ + ช่องบริการ → แท็บ "คำขอ Walk-in"
- * → ปุ่ม `ลงตาราง` ในแถวของผู้ป่วย → dialog "ลงตารางแพทย์": เลือกแพทย์ตาม `OPD_DOCTOR` + ช่วงเวลา → บันทึก → คืนชื่อแพทย์ + ช่วงเวลา
+ * แอปผู้ป่วยนอก → เลือกหน่วยบริการ + ช่องบริการ → "ส่ง" → หน้ารายการผู้ป่วยนอก (R50: หน่วยบริการ แผนกอายุรกรรม)
+ * หน่วยบริการที่เลือกเก็บในเบราว์เซอร์ (localStorage) — เบราว์เซอร์ของเทสเริ่มใหม่ทุกครั้งจึงต้องเลือกเสมอ
  */
-export async function scheduleWalkInRequest(page: Page, hn: string, unit: { name: string; counter: string } = OPD_UNIT): Promise<{ doctor: string; slot: string }> {
+export async function gotoOpdPatientList(page: Page, unit: { name: string; counter: string } = OPD_UNIT) {
   const main = page.getByRole('main');
-  // หน่วยบริการที่เลือกเก็บในเบราว์เซอร์ (localStorage) — เบราว์เซอร์ของเทสเริ่มใหม่ทุกครั้งจึงต้องเลือกเสมอ
   await page.goto('/cortex/opd/select-service-unit');
   await main.getByRole('combobox').first().fill(unit.name);
   await openOptions(page).filter({ hasText: new RegExp(`^${unit.name}$`) }).click();
@@ -138,6 +137,15 @@ export async function scheduleWalkInRequest(page: Page, hn: string, unit: { name
   await openOptions(page).filter({ hasText: new RegExp(`^${unit.counter}$`) }).click();
   await page.getByRole('button', { name: 'ส่ง' }).click();
   await page.waitForURL(/\/opd\/patient-list/);
+}
+
+/**
+ * ลงตารางแพทย์ให้ "คำขอ Walk-in" (SBH Prod): โมดูลผู้ป่วยนอก → เลือกหน่วยบริการ + ช่องบริการ → แท็บ "คำขอ Walk-in"
+ * → ปุ่ม `ลงตาราง` ในแถวของผู้ป่วย → dialog "ลงตารางแพทย์": เลือกแพทย์ตาม `OPD_DOCTOR` + ช่วงเวลา → บันทึก → คืนชื่อแพทย์ + ช่วงเวลา
+ */
+export async function scheduleWalkInRequest(page: Page, hn: string, unit: { name: string; counter: string } = OPD_UNIT): Promise<{ doctor: string; slot: string }> {
+  const main = page.getByRole('main');
+  await gotoOpdPatientList(page, unit);
 
   // กดแท็บก่อนรายการโหลดเสร็จ แท็บไม่เปลี่ยน หรือเปลี่ยนแล้วเด้งกลับแท็บตั้งต้น (เช็คอิน) → กดซ้ำจนเห็นปุ่ม "ลงตาราง" ของผู้ป่วย
   const schedule = main.getByRole('row').filter({ hasText: `HN ${hn}` }).getByRole('button', { name: 'ลงตาราง' });

@@ -17,6 +17,8 @@ export interface SystemOptions {
 export function buildConfig({ env, testDir = './tests', testMatch }: SystemOptions = {}) {
   // โหลด .env ที่ผู้ใช้กรอกเอง (ค่าที่มีใน environment อยู่แล้วจะไม่ถูกทับ)
   const baseURL = loadEnv(env);
+  // รหัสรอบรัน — ตั้งครั้งเดียวที่ runner แล้ว worker ได้ค่าเดียวกันผ่าน env (ข้อมูลที่ TC ใช้ต่อกัน: helpers/support/run-context.ts)
+  process.env.CORTEX_RUN_ID ??= new Date().toISOString().replace(/[:.]/g, '-');
   const suffix = env ? `-${env}` : '';
 
   return defineConfig({
@@ -49,9 +51,16 @@ export function buildConfig({ env, testDir = './tests', testMatch }: SystemOptio
       {
         name: 'setup',
         testMatch: /.*\.setup\.ts/,
+        // จบรอบแล้วปิด Visit ที่ steps เปิดไว้ (tests/cleanup.teardown.ts) — รันแม้เทส fail
+        teardown: 'cleanup',
         // บันทึกผลเหมือนเทสอื่น (วิดีโอ · trace/ภาพตอน fail) — ผู้ใช้อนุญาตให้บันทึกขั้นล็อกอินได้ ไม่ต้องปกปิด (R14)
         // ขั้นล็อกอินใช้ video ของ Playwright ตรงๆ (เริ่มอัดตั้งแต่เปิดหน้า จึงมีช่วงจอขาวตอนโหลดแอป)
         use: { video: { mode: 'on', size: { width: 1920, height: 1080 } } },
+      },
+      {
+        name: 'cleanup',
+        testMatch: /.*\.teardown\.ts/,
+        use: { storageState: authFile(DEFAULT_ROLE) },
       },
       {
         // role ตั้งต้น = Super_User · เทสที่ต้องใช้ role อื่น: test.use({ storageState: authFile('Doctor') })

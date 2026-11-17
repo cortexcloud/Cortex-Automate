@@ -9,6 +9,8 @@
     "test:ui": "playwright test --project=setup && playwright test --ui --project=chrome",
     "test:debug": "playwright test --debug",
     "test:module:er": "playwright test tests/modules/er",
+    "test:module:pharmacy": "playwright test tests/modules/pharmacy",
+    "test:module:opd": "playwright test tests/modules/opd",
     "test:e2e": "playwright test tests/E2E",
     "data:patients:er": "playwright test tests/data",
     "data:patients:reception": "playwright test tests/data",

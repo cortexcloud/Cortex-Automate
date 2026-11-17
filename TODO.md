@@ -1,5 +1,22 @@
 # TODO
 
+## แปลง TC ที่รันแล้วเป็น automate spec (6 การ์ด) — 16 พ.ย. 2569 (เริ่ม 17 พ.ย. 2569)
+
+ข้อตกลง: การ์ด SBH-1308 · 1321 · 1085 · 1198 · 2457 · CTXN-12441 (91 TC) · ไม่สร้างอะไรเพิ่มใน Linear · รันบน dev-x · **1 test = 1 TC (แทน R9 สำหรับการ์ดใหม่ทั้งหมด · spec ER เดิมไม่รื้อ)** · function แยกตามงานในระบบ ไม่แยกตามการ์ด (`helpers/steps/<งาน>.steps.ts` เช่น opd-visit · screening · opd-note · order · pharmacy · medication-master) · ทุกตัวหน้าตาเดียวกัน `(page, ctx, params) → ctx` รับค่าเป็น parameter (ผู้ป่วย · รหัสยา · คลินิก ฯลฯ) · chain ข้ามการ์ดเขียนเป็นโค้ดเรียก function ต่อกันใน `tests/E2E/` · ทุกขั้นที่มาจาก TC ติดป้ายการ์ดต้นทาง (ชื่อ step `[SBH-1198 TC-008] …` + annotation) ทั้งตอนรันราย TC และใน chain · ไฟล์ test ราย TC จัดตามหน้าจอ / feature (เช่น `tests/modules/opd/opd-note.spec.ts`) รวม TC จากหลายการ์ด แยกด้วย tag เลขการ์ด + เลข TC · ข้อมูลตั้งต้น (ผู้ป่วย / Visit / ใบยา) สร้างครั้งแรกที่ TC ต้องใช้ แล้ว TC ถัดไปในรอบเดียวกันใช้ต่อ (worker fixture) · รัน TC เดียว (`--grep @<เลข TC>`) ก็สร้างข้อมูลเองได้ · TC ที่ต้องเริ่มจากสถานะที่ TC ก่อนทิ้งไว้ ตรวจสถานะก่อน ถ้าไม่ตรงทำขั้นที่ขาดให้เอง · ข้อมูลพัง / Visit ปิด → สร้างใหม่ · ปิด Visit ตอนจบรอบ · tag เลขการ์ด + เลข TC · `checkStep` + กรอบ R51 · TC Passed = assert ตาม Expected · TC Failed = assert ตาม Expected ด้วย (fail จนกว่า dev แก้ · annotation ลิงก์การ์ด bug) · TC Blocked / Not Run / Not Test = `test.fixme` พร้อมเหตุผล · SBH-1085 / CTXN-12441 สร้างหรือแก้ master ได้ ข้อมูลชื่อขึ้นต้น AUTO แล้ว afterEach ปิดใช้งาน / คืนค่าเดิมแม้เทสพัง · ปิด Visit ท้ายเทสด้วย `closeVisits` · ทำทีละการ์ด รันผ่านแล้วให้ผู้ใช้ดูผลก่อนขึ้นการ์ดถัดไป · 1 การ์ด = 1 commit
+
+- [x] **P0 — โครงร่วม** — fixture ข้อมูลตั้งต้นที่ใช้ต่อกันในรอบ (สร้างเมื่อใช้ครั้งแรก · ตรวจว่ายังใช้ได้ · ปิด Visit ตอนจบรอบ) ใน `helpers/support/` · เพิ่มโฟลเดอร์ `tests/modules/<โมดูล>/` ตามที่ใช้ · type `ctx` กลาง + ตัวช่วยติดป้ายการ์ดต้นทาง (`tcStep`) + npm script `test:module:<ชื่อ>` (R47) · ตรวจ helper ที่มี (`opd-visit.ts`, `opd.flows.ts`, `cashier.ts`, `reception.ts`) ว่าใช้กับ OPD ได้ครบ · อัปเดตสกิล `cortex-automate` (กฎใหม่แทน R9) และ sync ทุกสำเนา
+  - ทำแล้ว 17 พ.ย. 2569: `helpers/support/run-context.ts` (type `RunCtx` · เก็บไฟล์ `.cache/run-data/<CORTEX_RUN_ID>.json` ให้ worker ที่เริ่มใหม่หลังเทส fail ใช้ข้อมูลเดิมต่อ · `prep()` / `sourceTitle()`) · `helpers/support/tc.ts` (`tc()` tag + annotation · `tcStep()` · `fromTc()`) · fixture `ctx` ใน `fixtures.ts` · `CORTEX_RUN_ID` + project `cleanup` ใน `playwright.base.ts` · `tests/cleanup.teardown.ts` ปิด Visit ทุกรายที่ steps เปิดตอนจบรอบ
+  - functions ใหม่: `opd-list.ts` (เช็คอิน / เปิดผู้ป่วยจากรายการผู้ป่วยนอกตาม R50) · `order.ts` (สั่งยา) · `pharmacy.ts` (แท็บห้องยา / หน้าใบยา) · แยก `gotoOpdPatientList()` ออกจาก `scheduleWalkInRequest()` · steps: `patient` · `opd-visit` · `order` · `pharmacy` ใน `helpers/steps/`
+  - npm `test:module:pharmacy` · `test:module:opd` · สกิล: R55 แทน R9 สำหรับการ์ดใหม่ (สำเนาจริงมีชุดเดียว `~/.claude/skills/cortex-automate` เป็น symlink มาที่ repo)
+  - ตรวจ: `npx tsc --noEmit` ผ่าน · `playwright test --list` เห็นเทส 11 ตัว + `cleanup` · ยังไม่ได้รันกับ dev-x จริง (รันใน P1)
+- [ ] **P1 — SBH-1308** จ่ายยา checkbox (11 TC · Passed 8 · Failed 3 → SBH-2885) — feature `pharmacy/dispense`
+- [ ] **P2 — SBH-1321** Auth Code (6 TC · Passed 3 · Failed 1 · Blocked 1 · Not Test 1) — feature `opd/visit-coverage`
+- [ ] **P3 — SBH-1198** Dx เช็ค PDX / เพศ (17 TC · ไม่มีเลขการ์ด TC ใน Linear ใช้ TC-SBH-1198-xxx) — feature `opd/opd-note` (+ ฟอร์มคัดกรองที่ต้องผ่านก่อน)
+- [ ] **P4 — SBH-2457** OPD Note / ฟอร์มคัดกรอง (21 TC · Passed 13 · Failed 7 · Not Run 1) — feature `opd/opd-note` + `opd/screening` · ต้องมี helper คิด BMI / BSA (สูตรยังรอผู้ใช้ยืนยันตาม TODO เดิมข้อ 7)
+- [ ] **P5 — SBH-1085** Order Set (16 TC · Passed 11 · Failed 2 · Blocked 3) — feature `setting/order-set` + `opd/order-set` · สร้าง Order Set / แพ็กเกจ AUTO แล้วปิดใช้งานท้ายเทส
+- [ ] **P6 — CTXN-12441** ED / NED (20 TC · Passed 11 · Failed 6 · Blocked 3) — กระจายตาม feature: `setting/medication-master` · `opd/order` · `ipd/order` · `cashier/…` · `report/…` · จดค่าเดิมของยาก่อนแก้ แล้วคืนค่าท้ายเทส
+- [ ] **P7 — อัปเดตสกิล `cortex-automate`** §2 / §3 / §10 ตามไฟล์ที่เพิ่ม
+
 ## ภาพรวมการ์ด SBH (อัปเดต 29 ต.ค. 2026 · ตรวจสถานะกับ Linear แล้ว)
 
 สรุปจาก section ของแต่ละการ์ดด้านล่าง · รายละเอียดและประวัติอยู่ใน section ของการ์ดนั้น

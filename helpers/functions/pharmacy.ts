@@ -1,0 +1,117 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { openOptions } from './opd-visit';
+
+// แอปห้องยา (/cortex/pharmacy) — locator จากการเล่นจริงบน dev-x 21–22 ต.ค. 2026 (SBH-1308: temp_scripts/sbh1308/03–05)
+// ใบยาจากคลินิก "SBH - ห้องตรวจสระบุรี" ขึ้นที่ "ห้องยาชั้น 1"
+// ลำดับแท็บ: Order รอยืนยัน → (สร้างใบยา) → ใบยารอจัด → (จัดยาแล้ว) → ใบยาจัดแล้ว → (ยืนยันรอจ่าย) → ใบรอจ่าย → (จ่ายยา) → จ่ายยาแล้ว
+
+export const PHARMACY_ROOM = 'ห้องยาชั้น 1';
+
+export type PharmacyTab = 'Order รอยืนยัน' | 'ใบยารอจัด' | 'ใบยาจัดแล้ว' | 'ใบรอจ่าย' | 'จ่ายยาแล้ว';
+
+/** เลือกห้องยา + ช่องบริการตัวแรก → "ส่ง" → หน้ารายการของห้องยา */
+export async function gotoPharmacy(page: Page, room = PHARMACY_ROOM) {
+  const main = page.getByRole('main');
+  await page.goto('/cortex/pharmacy/select-location');
+  const roomBox = main.getByRole('combobox').first();
+  await roomBox.click();
+  await openOptions(page).filter({ hasText: new RegExp(`^${room}$`) }).click();
+  await expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
+  await main.getByRole('combobox').nth(1).click();
+  await openOptions(page).filter({ hasNotText: 'ห้องยา' }).first().click();
+  await page.getByRole('button', { name: 'ส่ง' }).click();
+  await expect(pharmacyTab(page, 'ใบรอจ่าย')).toBeVisible({ timeout: 60_000 });
+}
+
+export function pharmacyTab(page: Page, name: PharmacyTab): Locator {
+  return page.getByRole('main').getByText(name, { exact: true }).first();
+}
+
+/** แถวในแท็บที่เปิดอยู่ — `rx` = เลขใบยา (แถวแสดงเลขส่วนหลัง เช่น 01002 ของ 691022-01002) */
+export function pharmacyRows(page: Page, hn: string, rx?: string): Locator {
+  const rows = page.getByRole('main').locator('tbody tr').filter({ hasText: hn });
+  return rx ? rows.filter({ hasText: rx.split('-').pop() }) : rows;
+}
+
+export async function openPharmacyTab(page: Page, name: PharmacyTab) {
+  await pharmacyTab(page, name).click();
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+}
+
+/** มีแถวของผู้ป่วย / ใบยาในแท็บนี้ไหม (รอรายการโหลดสักพัก) */
+export async function isInPharmacyTab(page: Page, name: PharmacyTab, hn: string, rx?: string): Promise<boolean> {
+  await openPharmacyTab(page, name);
+  return pharmacyRows(page, hn, rx).first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+}
+
+/** เปิดแถวแรกที่ตรง (คลิกช่องแรกของแถว) → หน้าใบยา */
+export async function openPharmacyRow(page: Page, name: PharmacyTab, hn: string, rx?: string) {
+  await openPharmacyTab(page, name);
+  const row = pharmacyRows(page, hn, rx).first();
+  await expect(row, `แท็บ "${name}" ต้องมีแถวของ HN ${hn}${rx ? ` ใบยา ${rx}` : ''}`).toBeVisible({ timeout: 30_000 });
+  await row.locator('td').first().click();
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+}
+
+/** กลับหน้ารายการของห้องยา (ห้องยาที่เลือกยังอยู่ในเบราว์เซอร์) */
+export async function backToPharmacyList(page: Page) {
+  await page.goto('/cortex/pharmacy/opd/medication-orders?tab=verified');
+  await expect(pharmacyTab(page, 'ใบรอจ่าย')).toBeVisible({ timeout: 60_000 });
+}
+
+// ---- หน้าใบยา ----
+
+/** แถวยาในใบยา */
+export function rxDrugRows(page: Page): Locator {
+  return page.locator('tbody tr').filter({ hasText: '[med' });
+}
+
+/** ปุ่มไอคอนหน้ายา (check-circle มี aria-pressed — ไม่ใช่ checkbox จริง) */
+export function rxRowToggle(page: Page, index: number): Locator {
+  return rxDrugRows(page).nth(index).locator('td button[aria-pressed]').first();
+}
+
+/** checkbox ที่หัว column (tooltip "เลือกยาทั้งหมด") — ตัวที่คลิก / ตัว input ไว้อ่านสถานะ */
+export function rxHeaderCheckbox(page: Page): Locator {
+  return page.locator('thead .ant-checkbox').first();
+}
+export function rxHeaderInput(page: Page): Locator {
+  return page.locator('thead input[type=checkbox]').first();
+}
+
+export function dispenseButton(page: Page): Locator {
+  return page.getByRole('button', { name: 'จ่ายยา', exact: true });
+}
+
+/** แถบ "สถานะ:" ของใบยา */
+export function rxStatusBar(page: Page): Locator {
+  return page.getByText('สถานะ:').first().locator('..');
+}
+
+/** aria-pressed ของทุกแถว (true = เลือก / เขียว) */
+export async function rxSelection(page: Page): Promise<boolean[]> {
+  return rxDrugRows(page).evaluateAll((trs) => trs.map((tr) => tr.querySelector('td button[aria-pressed]')?.getAttribute('aria-pressed') === 'true'));
+}
+
+/** รอหน้าใบยาโหลดแถวยาครบ */
+export async function waitForRx(page: Page) {
+  await expect(rxDrugRows(page).first()).toBeVisible({ timeout: 60_000 });
+  await expect(rxStatusBar(page)).toBeVisible();
+}
+
+export function toastNotices(page: Page): Locator {
+  return page.locator('.ant-message-notice, .ant-notification-notice');
+}
+
+/** dialog 2 ขั้นหลังกด "จ่ายยา" */
+export const DISPENSE_DIALOGS = ['ยืนยันการทบทวนก่อนจ่ายยา', 'ยืนยันการจ่ายยาก่อนชำระเงิน'] as const;
+
+export function dispenseDialog(page: Page, title: (typeof DISPENSE_DIALOGS)[number]): Locator {
+  return page.getByRole('dialog').filter({ hasText: title });
+}
+
+/** ปิด "Print ฉลากยาอัตโนมัติ" ถ้าติ๊กอยู่ (เครื่องที่เทสไม่มีเครื่องพิมพ์ → เรียก localhost:8081/print ไม่ได้ ขึ้น error) */
+export async function disableAutoLabelPrint(page: Page) {
+  const print = page.getByRole('checkbox', { name: 'Print ฉลากยาอัตโนมัติ' });
+  if ((await print.count()) && (await print.isChecked())) await page.getByText('Print ฉลากยาอัตโนมัติ').click();
+}
