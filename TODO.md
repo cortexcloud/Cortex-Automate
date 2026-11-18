@@ -11,7 +11,8 @@
   - ทำแล้ว: เพิ่มหัวข้อก่อนขั้น 1 ตามร่างที่ผู้ใช้อนุมัติ และเติมวิธีเปิด recording context ในแถวหลักฐาน · ตรวจจาก `git diff` ว่าเป็นการเพิ่มอย่างเดียว ไม่แก้ขั้นตอนเดิม
 - [x] **P2 — ปรับ trigger** — `description` ของ `cortex-card-test` และ `.claude/hooks/skill-keywords.json`
   - ทำแล้ว: เพิ่มคำเรียก stg TMH ใน `description` · เพิ่ม keyword `ขั้นตอนการเทส` `stg tmh` `tmhospital` ให้ `cortex-card-test` และ `cortex-automate` · ตรวจ: JSON ถูกต้อง · รัน hook 3 ประโยคที่เกี่ยวกับ TMH เจอทั้ง 2 skill · ประโยค "สวัสดี" ไม่เจอ
-- [ ] **P3 — ตรวจและปิดงาน** — ทดสอบ hook ด้วยประโยคตัวอย่าง · ตรวจ JSON · ตรวจว่า symlink เห็นเนื้อหาใหม่ · ลงประวัติใน skill · commit แยกตาม task ไม่ push
+- [x] **P3 — ตรวจและปิดงาน** — ทดสอบ hook ด้วยประโยคตัวอย่าง · ตรวจ JSON · ตรวจว่า symlink เห็นเนื้อหาใหม่ · ลงประวัติใน skill · commit แยกตาม task ไม่ push
+  - ทำแล้ว: ลงประวัติใน `cortex-card-test` · ตรวจ: `~/.claude/skills` เป็น symlink และเห็นเนื้อหาใหม่ทั้ง 2 skill · commit แยกตาม task ยังไม่ push · ยังไม่ได้ทดลองกับการ์ดจริงบน stg
 
 ## แปลง TC ที่รันแล้วเป็น automate spec (6 การ์ด) — 16 พ.ย. 2569 (เริ่ม 17 พ.ย. 2569)
 
