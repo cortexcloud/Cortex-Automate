@@ -10,7 +10,7 @@
 - [x] **P2 — ส่งเข้า `qa-workspace`** — branch ใหม่ + PR คง path ที่ล้างชื่อเครื่องแล้ว
   - ทำแล้ว: push branch `docs/skills/sync-r55-r56` ที่ `582e993` · ตรวจ: ต่างจากชุดในเครื่องเฉพาะ path 3 จุดที่ล้างแล้ว
 - [ ] **P2 — เปิดและ merge PR ของ `docs/skills/sync-r55-r56`** — `gh` ยังไม่ได้ล็อกอิน ผู้ใช้ต้องเปิดเอง
-- [ ] **P3 — ตัดสินใจเรื่องที่ยังไม่ส่ง** — หัวข้อ Priority ของ `qa-bug-writer` และ 3 skill ที่ `main` ของ `Cortex-Automate` ไม่มี · skill บน branch `Jame`
+- [ ] **P3 — ตัดสินใจเรื่องที่ยังไม่ส่ง** — หัวข้อ Priority ของ `qa-bug-writer` และ 3 skill ที่ `main` ของ `Cortex-Automate` ไม่มี · branch `Jame` ตัดออกจากงานนี้ตามที่ผู้ใช้สั่ง
 
 ## เพิ่มขั้นตอนเทสการ์ดบน stg TMH ใน skill — 18 พ.ย. 2569
 
