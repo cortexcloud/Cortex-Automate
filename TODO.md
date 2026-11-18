@@ -1,5 +1,16 @@
 # TODO
 
+## เพิ่มขั้นตอนเทสการ์ดบน stg TMH ใน skill — 18 พ.ย. 2569
+
+ข้อตกลง: ขอบเขตคือเทสการ์ด Linear · เพิ่มเป็นเงื่อนไข TMH ใน `cortex-card-test` · ล็อกอินผ่าน Keycloak แล้ว Impersonate เท่านั้น · เขียนข้อมูลบน stg ถามทุกการ์ด · TC ลงผลได้ ส่วน comment ร่างให้ผู้ใช้แปะเอง · OPD ใช้ Walk-in แผนกอายุรกรรม
+สถานะ: ผู้ใช้สั่งเริ่มแล้ว 18 พ.ย. 2569
+
+- [x] **P1 — เพิ่มข้อยกเว้น stg TMH ใน `cortex-automate`** — ต้องทำก่อน เพราะข้อ 3 ระบุว่าเทสการ์ดรันบน dev-x เท่านั้น และกฎนี้มีผลเหนือ `cortex-card-test`
+  - ทำแล้ว: เพิ่มบรรทัดยกเว้นต่อท้ายกฎข้อ 3 ชี้ไปหัวข้อ stg TMH ใน `cortex-card-test` · ตรวจจาก `git diff` ว่าเพิ่ม 1 บรรทัด ไม่กระทบกฎ dev-x / SBH Prod เดิม
+- [ ] **P1 — เพิ่มหัวข้อ "เงื่อนไข: การ์ดที่รันบน stg TMH" ใน `cortex-card-test`** — ล็อกอิน · ข้อมูลทดสอบ · หลักฐาน · การลงผล · จุดที่ยังไม่ยืนยัน
+- [ ] **P2 — ปรับ trigger** — `description` ของ `cortex-card-test` และ `.claude/hooks/skill-keywords.json`
+- [ ] **P3 — ตรวจและปิดงาน** — ทดสอบ hook ด้วยประโยคตัวอย่าง · ตรวจ JSON · ตรวจว่า symlink เห็นเนื้อหาใหม่ · ลงประวัติใน skill · commit แยกตาม task ไม่ push
+
 ## แปลง TC ที่รันแล้วเป็น automate spec (6 การ์ด) — 16 พ.ย. 2569 (เริ่ม 17 พ.ย. 2569)
 
 ข้อตกลง: การ์ด SBH-1308 · 1321 · 1085 · 1198 · 2457 · CTXN-12441 (91 TC) · ไม่สร้างอะไรเพิ่มใน Linear · รันบน dev-x · **1 test = 1 TC (แทน R9 สำหรับการ์ดใหม่ทั้งหมด · spec ER เดิมไม่รื้อ)** · function แยกตามงานในระบบ ไม่แยกตามการ์ด (`helpers/steps/<งาน>.steps.ts` เช่น opd-visit · screening · opd-note · order · pharmacy · medication-master) · ทุกตัวหน้าตาเดียวกัน `(page, ctx, params) → ctx` รับค่าเป็น parameter (ผู้ป่วย · รหัสยา · คลินิก ฯลฯ) · chain ข้ามการ์ดเขียนเป็นโค้ดเรียก function ต่อกันใน `tests/E2E/` · ทุกขั้นที่มาจาก TC ติดป้ายการ์ดต้นทาง (ชื่อ step `[SBH-1198 TC-008] …` + annotation) ทั้งตอนรันราย TC และใน chain · ไฟล์ test ราย TC จัดตามหน้าจอ / feature (เช่น `tests/modules/opd/opd-note.spec.ts`) รวม TC จากหลายการ์ด แยกด้วย tag เลขการ์ด + เลข TC · ข้อมูลตั้งต้น (ผู้ป่วย / Visit / ใบยา) สร้างครั้งแรกที่ TC ต้องใช้ แล้ว TC ถัดไปในรอบเดียวกันใช้ต่อ (worker fixture) · รัน TC เดียว (`--grep @<เลข TC>`) ก็สร้างข้อมูลเองได้ · TC ที่ต้องเริ่มจากสถานะที่ TC ก่อนทิ้งไว้ ตรวจสถานะก่อน ถ้าไม่ตรงทำขั้นที่ขาดให้เอง · ข้อมูลพัง / Visit ปิด → สร้างใหม่ · ปิด Visit ตอนจบรอบ · tag เลขการ์ด + เลข TC · `checkStep` + กรอบ R51 · TC Passed = assert ตาม Expected · TC Failed = assert ตาม Expected ด้วย (fail จนกว่า dev แก้ · annotation ลิงก์การ์ด bug) · TC Blocked / Not Run / Not Test = `test.fixme` พร้อมเหตุผล · SBH-1085 / CTXN-12441 สร้างหรือแก้ master ได้ ข้อมูลชื่อขึ้นต้น AUTO แล้ว afterEach ปิดใช้งาน / คืนค่าเดิมแม้เทสพัง · ปิด Visit ท้ายเทสด้วย `closeVisits` · ทำทีละการ์ด รันผ่านแล้วให้ผู้ใช้ดูผลก่อนขึ้นการ์ดถัดไป · 1 การ์ด = 1 commit
