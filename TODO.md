@@ -9,7 +9,8 @@
   - ทำแล้ว: เพิ่มบรรทัดยกเว้นต่อท้ายกฎข้อ 3 ชี้ไปหัวข้อ stg TMH ใน `cortex-card-test` · ตรวจจาก `git diff` ว่าเพิ่ม 1 บรรทัด ไม่กระทบกฎ dev-x / SBH Prod เดิม
 - [x] **P1 — เพิ่มหัวข้อ "เงื่อนไข: การ์ดที่รันบน stg TMH" ใน `cortex-card-test`** — ล็อกอิน · ข้อมูลทดสอบ · หลักฐาน · การลงผล · จุดที่ยังไม่ยืนยัน
   - ทำแล้ว: เพิ่มหัวข้อก่อนขั้น 1 ตามร่างที่ผู้ใช้อนุมัติ และเติมวิธีเปิด recording context ในแถวหลักฐาน · ตรวจจาก `git diff` ว่าเป็นการเพิ่มอย่างเดียว ไม่แก้ขั้นตอนเดิม
-- [ ] **P2 — ปรับ trigger** — `description` ของ `cortex-card-test` และ `.claude/hooks/skill-keywords.json`
+- [x] **P2 — ปรับ trigger** — `description` ของ `cortex-card-test` และ `.claude/hooks/skill-keywords.json`
+  - ทำแล้ว: เพิ่มคำเรียก stg TMH ใน `description` · เพิ่ม keyword `ขั้นตอนการเทส` `stg tmh` `tmhospital` ให้ `cortex-card-test` และ `cortex-automate` · ตรวจ: JSON ถูกต้อง · รัน hook 3 ประโยคที่เกี่ยวกับ TMH เจอทั้ง 2 skill · ประโยค "สวัสดี" ไม่เจอ
 - [ ] **P3 — ตรวจและปิดงาน** — ทดสอบ hook ด้วยประโยคตัวอย่าง · ตรวจ JSON · ตรวจว่า symlink เห็นเนื้อหาใหม่ · ลงประวัติใน skill · commit แยกตาม task ไม่ push
 
 ## แปลง TC ที่รันแล้วเป็น automate spec (6 การ์ด) — 16 พ.ย. 2569 (เริ่ม 17 พ.ย. 2569)

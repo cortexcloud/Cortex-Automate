@@ -15,11 +15,11 @@
       "keywords": ["bug", "บั๊ก", "เปิดการ์ด", "การ์ด bug", "report bug"]
     },
     "cortex-card-test": {
-      "keywords": ["ทดสอบการ์ด", "เทสการ์ด", "ขั้นตอนเทส", "แนบผล", "ลงผล", "sub issue", "sub-issue"],
+      "keywords": ["ทดสอบการ์ด", "เทสการ์ด", "ขั้นตอนเทส", "ขั้นตอนการเทส", "แนบผล", "ลงผล", "sub issue", "sub-issue", "stg tmh", "tmhospital"],
       "patterns": ["\\b(SBH|COR|CTXN|TMH|NUH)-\\d+"]
     },
     "cortex-automate": {
-      "keywords": ["ทดสอบการ์ด", "เทสการ์ด", "ขั้นตอนเทส", "แนบผล", "ลงผล", "sub issue", "automate", "playwright", "spec", "locator", "codegen", "flaky", "รัน test", "mock data"],
+      "keywords": ["ทดสอบการ์ด", "เทสการ์ด", "ขั้นตอนเทส", "ขั้นตอนการเทส", "แนบผล", "ลงผล", "sub issue", "stg tmh", "tmhospital", "automate", "playwright", "spec", "locator", "codegen", "flaky", "รัน test", "mock data"],
       "patterns": ["\\b(SBH|COR|CTXN|TMH|NUH)-\\d+"]
     },
     "qa-automate-readiness": {

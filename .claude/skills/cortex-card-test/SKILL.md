@@ -1,6 +1,6 @@
 ---
 name: cortex-card-test
-description: ขั้นตอนทดสอบการ์ด Linear ของ Cortex HIS ตาม Test Case ใน Sub-Issue (EXE → SC → TC) ด้วย Playwright ในโปรเจกต์ "Cortex Automate" แล้วแนบผลเป็นรูปตีกรอบ (สีตาม R51) และคลิปลงช่อง Test Result ของ TC บน Linear พร้อมปรับสถานะ. ใช้เมื่อผู้ใช้พูดว่า "ทดสอบการ์ด SBH-xxxx", "เล่นตาม Test Case ใน Sub Issue", "รัน TC ของการ์ดนี้", "แนบผลการทดสอบ", "แนบรูปและคลิป", "ลงผลเทสใน Linear" หรือส่งเลข/ลิงก์การ์ดมาให้ทดสอบ. ต้องโหลดสกิล cortex-automate คู่กันเสมอ (กฎทั้งหมดอยู่ที่นั่น). ไม่ใช่สำหรับงานเตรียม Mock Data, เล่น Scenario UAT จากชีต Excel หรือเขียน Test Case ใหม่ลง Linear
+description: ขั้นตอนทดสอบการ์ด Linear ของ Cortex HIS ตาม Test Case ใน Sub-Issue (EXE → SC → TC) ด้วย Playwright ในโปรเจกต์ "Cortex Automate" แล้วแนบผลเป็นรูปตีกรอบ (สีตาม R51) และคลิปลงช่อง Test Result ของ TC บน Linear พร้อมปรับสถานะ. ใช้เมื่อผู้ใช้พูดว่า "ทดสอบการ์ด SBH-xxxx", "เล่นตาม Test Case ใน Sub Issue", "รัน TC ของการ์ดนี้", "แนบผลการทดสอบ", "แนบรูปและคลิป", "ลงผลเทสใน Linear" หรือส่งเลข/ลิงก์การ์ดมาให้ทดสอบ รวมถึงการ์ดที่รันบน stg TMH ("เทสการ์ดบน stg tmh", "ขั้นตอนการเทสของ tmh"). ต้องโหลดสกิล cortex-automate คู่กันเสมอ (กฎทั้งหมดอยู่ที่นั่น). ไม่ใช่สำหรับงานเตรียม Mock Data, เล่น Scenario UAT จากชีต Excel หรือเขียน Test Case ใหม่ลง Linear
 ---
 
 # ทดสอบการ์ดตาม TC ใน Sub-Issue แล้วแนบผลลง Linear
