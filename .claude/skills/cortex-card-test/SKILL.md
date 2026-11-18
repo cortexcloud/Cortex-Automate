@@ -16,6 +16,46 @@ description: ขั้นตอนทดสอบการ์ด Linear ขอ�
 
 ## ลำดับงาน
 
+### เงื่อนไข: การ์ดที่รันบน stg TMH
+
+ใช้ส่วนนี้เมื่อผู้ใช้สั่ง หรือการ์ด / EXE ระบุว่ารันบน stg TMH (`https://cortex-stg.tmhospital.com`)
+เลขการ์ด `TMH-` หรือ `COR-` อย่างเดียวไม่ได้แปลว่ารันบน stg เช่น CTXN-12441 ใช้ฟอร์ม TMH General OPD Note แต่รันบน dev-x
+
+ทำตามลำดับงานหลักทุกข้อ ยกเว้นจุดที่ต่างด้านล่าง
+
+| ขั้น | สิ่งที่ต่างบน stg TMH |
+|---|---|
+| ก่อนเริ่ม | ล็อกอินผ่าน Keycloak แล้ว Impersonate เท่านั้น (ดู "การล็อกอิน") |
+| 3) ตรวจระบบ | ข้ามการตรวจ dev-x ถ้าการ์ดระบุ stg TMH · จดชื่อไฟล์แอป `assets/index-<hash>.js` ไว้ในผล · ตรวจแบบอ่านอย่างเดียวก่อน |
+| 4) ถามผู้ใช้ | ถามทุกการ์ดว่าอนุญาตสร้างหรือแก้ข้อมูลอะไร จำนวนกี่ราย การอนุญาตของการ์ดก่อนใช้กับการ์ดใหม่ไม่ได้ · ถามสถานะ TC เมื่อผ่าน |
+| 5) เขียนเทส | ไม่มี Playwright config ของ stg ใช้ Playwright MCP + สคริปต์ใน `.playwright-mcp/scripts/` |
+| 6) หลักฐาน | เปิด recording context จาก session ที่ล็อกอินแล้ว: `browser.newContext({ storageState: await page.context().storageState(), recordVideo })` รันด้วย `browser_run_code_unsafe` + `filename` · ปิด context เพื่อให้ได้คลิป · ภาพตีกรอบตาม R51 · เก็บที่ `clips/<การ์ด> stg-tmh <วันที่>/` |
+| 7) ลงผล | มี Sub-Issue: ลงใต้ `## Test Result : (Env: STG TMH) (Status)` เมื่อผู้ใช้สั่งแนบผล · ไม่มี Sub-Issue: ร่าง comment เป็นไฟล์ให้ผู้ใช้แปะเอง ห้ามโพสต์เอง |
+
+#### การล็อกอิน
+
+1. เข้า Keycloak ของ stg (`id-cortex-stg.tmhospital.com` realm `cortex`)
+2. ใช้ Impersonate บัญชีที่จะเทสใน Administration Console จนเข้าหน้า `/cortex/apps` ได้
+3. ไม่ใช้วิธีล็อกอินอื่น และ Claude ไม่รับหรือพิมพ์รหัสผ่าน
+
+- ผู้ใช้เป็นคนล็อกอินและกด Impersonate ในหน้าต่าง Playwright
+- บัญชีที่ใช้: ยังไม่มีค่าตั้งต้น ให้ถามทุกการ์ด รอบก่อนใช้ [บัญชีพนักงาน stg]
+- บัญชี [บัญชีพนักงาน stg] ไม่ผูก practitioner จึงติด `ErrAuthorizingPractitionerIDIsRequired` ตอน Order Discharge ถ้า TC ต้องใช้สิทธิ์แพทย์ให้แจ้งก่อนรัน
+- session หลุดหรือ Playwright ค้าง: เช็คเร็ว 1 ครั้ง แล้วแจ้งผู้ใช้ทันที ห้ามใช้ `browser_close`
+
+#### ข้อมูลทดสอบ
+
+- ใช้ผู้ป่วย mock เท่านั้น ลงทะเบียนผู้ป่วย OPD / IPD ที่เวชระเบียน ผู้ป่วยฉุกเฉินที่ ER
+- OPD: flow หลักคือ Walk-in ด้วยแผนกอายุรกรรม · เข้าจากแอป ผู้ป่วยนอก ไม่เปิดหน้าผู้ป่วยด้วย URL ตรง
+- `npm run data:patients:reception` ใช้กับ dev-x ห้ามใช้กับ stg จนกว่าจะยืนยันว่ารองรับ
+- ห้ามแก้ setting และ master data เปิดฟอร์มดูแล้วกด ยกเลิก ได้เท่านั้น ถ้าข้อมูลขาดให้รายงานเป็นผลเทส
+- retest: เล่นด้วยข้อมูลและลำดับเดิมของการ์ด จนถึงผลจริง
+
+#### ยังไม่ยืนยันบน stg
+
+- ขั้นตอนบันทึก TMH General OPD Note ที่ใช้ได้ ยืนยันแล้วบน dev-x เท่านั้น
+- ชื่อสถานะ TC ที่ใช้เมื่อผ่านบน stg ยังไม่ได้ตกลง ให้ถามทุกการ์ด
+
 ### 1) อ่านการ์ดและ Sub-Issue ให้ครบก่อน
 
 - `get_issue` การ์ด (+ `includeRelations`) · `list_comments` · รูปในการ์ดเปิดด้วย `extract_images` (การ์ดบางใบมีแค่รูป)
