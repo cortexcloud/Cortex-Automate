@@ -15,7 +15,8 @@
   - ทำแล้ว: ลงประวัติใน `cortex-card-test` · ตรวจ: `~/.claude/skills` เป็น symlink และเห็นเนื้อหาใหม่ทั้ง 2 skill · commit แยกตาม task ยังไม่ push · ยังไม่ได้ทดลองกับการ์ดจริงบน stg
 - [x] **P1 — ส่ง skill ขึ้น 2 repo** (ผู้ใช้สั่ง 18 พ.ย. 2569) — ส่งเฉพาะ `cortex-card-test` และ `cortex-automate` · เอาชื่อบุคคลออกก่อนส่ง
   - ทำแล้ว: `cortexcloud/Cortex-Automate` (public · ผู้ใช้ให้คง URL แต่ไม่เอา user / password) push เข้า `main` ที่ `e80943c` · `cortexcloud/qa-workspace` push branch `docs/skills/stg-tmh-card-test` ที่ `2d1d3d8` · ตรวจ: สแกนบรรทัดที่เพิ่มไม่พบ credential · `git ls-remote` ตรงกับ commit
-- [ ] **P1 — เปิดและ merge PR ของ `qa-workspace`** — repo บังคับ PR + CI + approve 1 คน และเครื่องนี้ไม่มี `gh` ผู้ใช้ต้องเปิด PR เอง
+- [x] **P1 — เปิดและ merge PR ของ `qa-workspace`** — repo บังคับ PR + CI + approve 1 คน และ `gh` ในเครื่องยังไม่ได้ล็อกอิน ผู้ใช้จึงทำเอง
+  - ทำแล้ว: ผู้ใช้ merge PR #5 เข้า `main` ที่ `1e2156a` · ตรวจ: `skills/` บน `main` ไม่ต่างจาก commit `2d1d3d8` ที่ push ไว้ · branch `docs/skills/stg-tmh-card-test` ยังอยู่บน remote
 
 ## แปลง TC ที่รันแล้วเป็น automate spec (6 การ์ด) — 16 พ.ย. 2569 (เริ่ม 17 พ.ย. 2569)
 
