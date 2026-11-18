@@ -39,8 +39,8 @@ description: ขั้นตอนทดสอบการ์ด Linear ขอ�
 3. ไม่ใช้วิธีล็อกอินอื่น และ Claude ไม่รับหรือพิมพ์รหัสผ่าน
 
 - ผู้ใช้เป็นคนล็อกอินและกด Impersonate ในหน้าต่าง Playwright
-- บัญชีที่ใช้: ยังไม่มีค่าตั้งต้น ให้ถามทุกการ์ด รอบก่อนใช้ [บัญชีพนักงาน stg]
-- บัญชี [บัญชีพนักงาน stg] ไม่ผูก practitioner จึงติด `ErrAuthorizingPractitionerIDIsRequired` ตอน Order Discharge ถ้า TC ต้องใช้สิทธิ์แพทย์ให้แจ้งก่อนรัน
+- บัญชีที่ใช้: ยังไม่มีค่าตั้งต้น ให้ถามทุกการ์ด
+- บัญชีที่ไม่ผูก practitioner จะติด `ErrAuthorizingPractitionerIDIsRequired` ตอน Order Discharge ถ้า TC ต้องใช้สิทธิ์แพทย์ให้เลือกบัญชีที่ผูกแล้ว
 - session หลุดหรือ Playwright ค้าง: เช็คเร็ว 1 ครั้ง แล้วแจ้งผู้ใช้ทันที ห้ามใช้ `browser_close`
 
 #### ข้อมูลทดสอบ
