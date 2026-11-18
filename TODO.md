@@ -1,5 +1,13 @@
 # TODO
 
+## Sync skill ขึ้น 2 repo รอบ 2 — 18 พ.ย. 2569
+
+ข้อตกลง: ผู้ใช้ยืนยันให้ทำ R56 + ประวัติ · R55 + ตัวแก้ `linear-put-many.sh` · กฎข้อมูลคนไข้ + Severity บน `main` ของ `Cortex-Automate` · ยังไม่ส่ง 3 skill ที่ขาด และไม่แตะ branch `Jame`
+
+- [x] **P1 — เพิ่ม R56 และประวัติใน `cortex-automate`** — ทำแล้ว: เพิ่มแถว §7 และบรรทัด §10 · ตรวจจาก `git diff`
+- [ ] **P1 — ส่งเข้า `main` ของ `Cortex-Automate`** — สแกน credential และชื่อบุคคลก่อน push เพราะ repo เป็น public
+- [ ] **P2 — ส่งเข้า `qa-workspace`** — branch ใหม่ + PR คง path ที่ล้างชื่อเครื่องแล้ว
+
 ## เพิ่มขั้นตอนเทสการ์ดบน stg TMH ใน skill — 18 พ.ย. 2569
 
 ข้อตกลง: ขอบเขตคือเทสการ์ด Linear · เพิ่มเป็นเงื่อนไข TMH ใน `cortex-card-test` · ล็อกอินผ่าน Keycloak แล้ว Impersonate เท่านั้น · เขียนข้อมูลบน stg ถามทุกการ์ด · TC ลงผลได้ ส่วน comment ร่างให้ผู้ใช้แปะเอง · OPD ใช้ Walk-in แผนกอายุรกรรม
