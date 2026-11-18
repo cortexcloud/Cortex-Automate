@@ -7,8 +7,12 @@ import { graphqlMutation } from './er-disposition';
 // ใช้ได้ทั้ง dev-x และ SBH Prod (แพทย์ต่างกันตามระบบ — OPD_DOCTOR)
 
 /** แพทย์ที่ใช้เปิด Visit OPD / ลงตาราง — dev-x: นาย ทดสอบ มานะ · SBH Prod: "ดร. วิชัย รัตน์ เอื้อเฟื้อ" (ผู้ใช้กำหนด 3 ต.ค. 2026 — บัญชี user1 ที่ใช้เล่น UAT) */
-export const OPD_DOCTOR: { search: string; name: RegExp } =
-  envName() === 'sbh-prod' ? { search: 'วิชัย', name: /วิชัย.*เอื้อเฟื้อ/ } : { search: 'ทดสอบ', name: /ทดสอบ มานะ/ };
+// OPD_DOCTOR_SEARCH / OPD_DOCTOR_NAME (env) = เลือกแพทย์อื่นชั่วคราว เมื่อแพทย์ประจำไม่มีตารางวันนั้น
+export const OPD_DOCTOR: { search: string; name: RegExp } = process.env.OPD_DOCTOR_SEARCH
+  ? { search: process.env.OPD_DOCTOR_SEARCH, name: new RegExp(process.env.OPD_DOCTOR_NAME ?? process.env.OPD_DOCTOR_SEARCH) }
+  : envName() === 'sbh-prod'
+    ? { search: 'วิชัย', name: /วิชัย.*เอื้อเฟื้อ/ }
+    : { search: 'ทดสอบ', name: /ทดสอบ มานะ/ };
 
 /** คลินิกตั้งต้นของ Visit OPD: แผนกอายุรกรรม (R31 ข้อ 5.2) — ค้นด้วยคำนี้แล้วเลือกตัวที่ขึ้นต้น "MED - " ถ้ามี */
 export const OPD_CLINIC = { search: 'อายุรกรรม', prefer: /^MED - / };
@@ -178,11 +182,18 @@ export async function scheduleWalkInRequest(page: Page, hn: string, unit: { name
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
   const pad = (n: number) => String(n).padStart(2, '0');
   let slot = `${pad(hour)}:00 - ${pad(hour + 1)}:00`;
+  // ช่วงที่กดไม่ได้ (เต็ม / หมดเวลา — dev-x 17 พ.ย. 2026 ช่วง 15:00 - 16:00 disabled) ข้ามไปใช้ช่วงแรกที่ยังกดได้
   const current = dialog.getByText(slot, { exact: true });
-  if (await current.count()) await current.click();
+  if (await current.count()) await current.click({ timeout: 5_000 }).catch(() => undefined);
   if (!(await dialog.getByRole('radio', { checked: true }).count())) {
-    await radios.first().check();
-    slot = 'ช่วงแรกของตาราง';
+    slot = '';
+    for (let i = 0; i < (await radios.count()); i++) {
+      if (!(await radios.nth(i).isEnabled())) continue;
+      await radios.nth(i).check();
+      slot = `ช่วงที่ ${i + 1} ของตาราง (ช่วงแรกที่ยังกดได้)`;
+      break;
+    }
+    expect(slot, `แพทย์ ${doctor} ไม่มีช่วงเวลาที่ยังกดได้วันนี้`).not.toBe('');
   }
   // ไม่พิมพ์บัตรคิว (ไม่ให้มีหน้าต่างพิมพ์ค้างระหว่างรันสคริปต์)
   await dialog.getByRole('checkbox', { name: 'Print บัตรคิวอัตโนมัติ' }).uncheck();
