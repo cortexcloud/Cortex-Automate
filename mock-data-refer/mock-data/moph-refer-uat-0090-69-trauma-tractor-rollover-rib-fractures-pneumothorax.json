@@ -1,0 +1,125 @@
+{
+    "refer_out_no": "0090/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-16 15:30",
+    "refer_expire_date": "2026-12-16 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "2",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000090",
+            "cid": "1101700204901",
+            "title_name": "นาย",
+            "first_name": "บุญส่ง",
+            "middle_name": "",
+            "last_name": "ทองคำวิเศษกุล",
+            "gender": "M",
+            "birthdate": "1971-09-05",
+            "mobile_no": "0812348930"
+        },
+        "address": {
+            "no": "110/1",
+            "village_no": "1",
+            "street": "ถนนพหลโยธิน",
+            "subdistrict": "สามเสนใน",
+            "district": "พญาไท",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "เกษตรกร · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "รถไถนาเดินตามพลิกทับหน้าอกด้านขวาขณะทำนา 14:40 น. ไม่สลบ เจ็บหน้าอกขวา หายใจเหนื่อย",
+    "test_results": "CXR: fracture right rib 4-7, right pneumothorax 30% | Chest wall tenderness, decreased breath sound right | FAST: negative | Hct 41%",
+    "initial_diagnosis_free_text": "Multiple fractures of right ribs 4-7 with traumatic right pneumothorax from tractor rollover",
+    "initial_diagnosis": [
+        {
+            "icd10": "S22.4",
+            "dx_name": "Multiple fractures of ribs",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "3404",
+            "datetime": "2026-11-16 15:05",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Insertion of intercostal catheter for drainage (ICD right side)"
+        },
+        {
+            "icd9": "8744",
+            "datetime": "2026-11-16 14:55",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Routine chest x-ray"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-16 14:55",
+            "end_time": "2026-11-16 15:25",
+            "code": "NSS1000",
+            "name": "0.9% NaCl 1,000 ml",
+            "description": "IV 120 ml/hr"
+        },
+        {
+            "start_time": "2026-11-16 15:00",
+            "end_time": "2026-11-16 15:00",
+            "code": "MORP10",
+            "name": "Morphine 10 mg/ml",
+            "description": "3 mg IV"
+        },
+        {
+            "start_time": "2026-11-16 15:10",
+            "end_time": "2026-11-16 15:10",
+            "code": "TT05",
+            "name": "Tetanus toxoid 0.5 ml",
+            "description": "0.5 ml IM"
+        }
+    ],
+    "treatment_provided": "ใส่ ICD ข้างขวา ได้ลม + เลือด 150 ml, O2 mask with bag 10 LPM, Morphine 3 mg IV, TT 0.5 ml IM, NSS 120 ml/hr",
+    "reason_refer": "ส่งต่อศัลยแพทย์ทรวงอกเพื่อ CT chest และเฝ้าระวัง hemothorax / flail chest (โรงพยาบาลต้นทางไม่มีศัลยแพทย์)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | ภรรยาติดตามมาด้วย · ICD ต่อขวดเดียว ระหว่างนำส่งห้ามยกขวดสูงกว่าตัวผู้ป่วย",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "118",
+        "diastolic_bp": "76",
+        "heart_rate": "112",
+        "oxygen_saturation": "93",
+        "pain_score": "7",
+        "respiratory_rate": "26",
+        "temperature": "36.9",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "66",
+        "height": "168",
+        "entry_datetime": "2026-11-16 15:30"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAADICAIAAABZHvsFAAABj0lEQVR42u3SMQ0AAAgEsVfDwIx/bThAAGlSBZdL9cAbkQBDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQGFoFDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6ExtAoYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBpuCzk3s6HzVFpbAAAAAElFTkSuQmCC",
+            "file_name": "x-ray.png",
+            "file_type": "X-RAY"
+        }
+    ]
+}

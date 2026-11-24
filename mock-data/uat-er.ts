@@ -240,13 +240,28 @@ export function dxForSet(seq: number): string {
 /** บันทึก ER Physician Note ด้วย Diagnosis `dx` (ตั้งต้น K30) → คืนข้อความ Dx ที่เลือกจริง เช่น "K30 - Functional dyspepsia" */
 export async function savePhysicianNote(page: Page, dx = 'K30', options: { panel?: Locator } = {}): Promise<string> {
   // `panel` = บันทึกในแผงที่เปิดอยู่แล้ว (เช่น แผงขวาของหน้า Overview — SBH-2436) ไม่กดเมนูขวาเปิดเป็นแท็บใหม่
-  const main = options.panel ?? page.getByRole('main');
-  const illness = main.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]');
-  if (!options.panel) await openCareMenu(page, 'ER Physician Note', main.getByRole('heading', { name: 'ER Physician Note' }));
-  // SBH Prod 14 พ.ย. 2026: ส่วนประกอบฟอร์มขึ้น "Loading Present illness general..." เกิน 20 วิ
-  await expect(illness).toBeVisible({ timeout: 90_000 });
+  const pageMain = page.getByRole('main');
+  const ILLNESS = 'textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]';
+  if (!options.panel) await openCareMenu(page, 'ER Physician Note', pageMain.getByRole('heading', { name: 'ER Physician Note' }));
+  // dev-x 20 พ.ย. 2026 (index-DHSylwN9.js · SBH-4253): กดเมนูแล้วเปิดแท็บ Overview = ฟอร์มคัดกรอง (ซ้าย) + ฟอร์ม Note (ขวา) ในหน้าเดียว
+  // ช่อง "ประวัติเจ็บป่วยปัจจุบัน" / Systolic … มีอย่างละ 2 ช่อง → จำกัดทุกช่องในแผง ER Physician Note (div ชั้นในสุดที่มีหัว + ช่องประวัติ — แบบสเปก SBH-4243)
+  const main =
+    options.panel ??
+    pageMain.locator('div').filter({ has: page.getByRole('heading', { name: 'ER Physician Note', exact: true }) }).filter({ has: page.locator(ILLNESS) }).last();
+  const illness = main.locator(ILLNESS).first();
+  // SBH Prod 14 พ.ย. 2026: ส่วนประกอบฟอร์มขึ้น "Loading Present illness general..." เกิน 20 วิ · dev-x หลัง deploy ฟอร์มย่อย "ไม่สามารถแสดงฟอร์มได้" → กด ดาวน์โหลดอีกครั้ง
+  await expect(async () => {
+    const retry = pageMain.getByRole('button', { name: /ดาวน์โหลดอีกครั้ง/ });
+    for (let k = await retry.count(); k > 0; k--) await retry.first().click({ timeout: 3_000 }).catch(() => undefined);
+    await expect(illness).toBeVisible({ timeout: 15_000 });
+  }, 'ฟอร์ม ER Physician Note ต้องโหลดเสร็จ').toPass({ timeout: 120_000 });
 
-  for (const [name, value] of Object.entries(VITALS)) await main.getByRole('spinbutton', { name }).last().fill(value);
+  // ช่องสัญญาณชีพ: รุ่นที่มีชื่อช่อง (spinbutton ชื่อ Systolic …) หรือรุ่นที่ไม่มีชื่อ (ผูกด้วย data-path แบบฟอร์มคัดกรอง SBH-3966)
+  const VITAL_PATH: Record<string, string> = { Systolic: '/blood_pressure/systolic', Diastolic: '/blood_pressure/diastolic', PR: '/pulse_heart_beat/rate', RR: '/respiration/rate', Temp: '/body_temperature/temperature', SpO2: '/pulse_oximetry/spo' };
+  for (const [name, value] of Object.entries(VITALS)) {
+    const byName = main.getByRole('spinbutton', { name }).last();
+    await ((await byName.count()) ? byName : main.locator(`[data-path$="${VITAL_PATH[name]}"] input, [path$="${VITAL_PATH[name]}"] input`).last()).fill(value);
+  }
   // SBH Prod (v2.8.1): ฟอร์มมีหัวข้อ Pain Score — เว้นว่างแล้ว API ตอบ 400 "pain_scale … Observation contains no results"
   // ช่องเป็นปุ่ม radio 0–10 หรือ <select> แล้วแต่ความกว้างของฟอร์ม · dev-x ไม่มีหัวข้อนี้
   const pain = main.locator('[data-path*="pain_scale_vas"][data-path$="overall_score"]').last();
@@ -279,7 +294,12 @@ export async function savePhysicianNote(page: Page, dx = 'K30', options: { panel
       chosen = code; // เลือกไว้แล้วจากรอบก่อน (draft)
       break;
     }
-    await main.getByPlaceholder('ค้นหา', { exact: true }).fill(code);
+    // dev-x 20 พ.ย. 2026: ช่องค้นหาเป็น combobox placeholder "Search ICD-10" (เดิม "ค้นหา") — fill() รอจนหมดเวลา 20 วิ → คลิกแล้วพิมพ์ทีละตัว
+    const search = main.getByPlaceholder('ค้นหา', { exact: true }).or(main.getByPlaceholder('Search ICD-10', { exact: true })).first();
+    await search.scrollIntoViewIfNeeded();
+    await search.click();
+    await search.fill('').catch(() => undefined);
+    await page.keyboard.type(code, { delay: 60 });
     const option = page.getByText(new RegExp(`^${code.replace('.', '\\.')} - `)).first();
     if (!(await option.waitFor({ state: 'visible', timeout: 8_000 }).then(() => true, () => false))) continue;
     chosen = ((await option.textContent()) ?? code).trim();
@@ -294,18 +314,24 @@ export async function savePhysicianNote(page: Page, dx = 'K30', options: { panel
   const save = main.getByRole('button', { name: 'save บันทึก', disabled: false }).filter({ visible: true }).last();
   // SBH Prod 14 พ.ย. 2026: ฟอร์มบันทึกผ่าน clinical-form-groups (ไม่ใช่ contribution) → ถือว่าสำเร็จเมื่อหัวฟอร์มขึ้น "บันทึกจากแบบฟอร์มนี้: <เวลา> โดย <ผู้ใช้>"
   const savedLine = main.getByText(/บันทึกจากแบบฟอร์มนี้/).first();
-  const before = (await savedLine.textContent({ timeout: 1_000 }).catch(() => null)) ?? '';
+  const readSaved = async () => (await savedLine.textContent({ timeout: 1_000 }).catch(() => null)) ?? '';
+  const before = await readSaved();
+  // dev-x 20 พ.ย. 2026: บันทึกตอบช้ากว่า 8 วิ → รอบเดิมกดซ้ำแต่ปุ่มกลายเป็น disabled (บันทึกไปแล้ว ไม่มีอะไรเปลี่ยน) ล้มทั้งที่สำเร็จ
+  // → ถือว่าสำเร็จเมื่อเห็นแจ้งเตือน "บันทึก ER Physician Note สำเร็จ" หรือบรรทัด "บันทึกจากแบบฟอร์มนี้" เปลี่ยน · เช็คก่อนกดซ้ำทุกรอบ
+  const toast = page.getByText('บันทึก ER Physician Note สำเร็จ').first();
+  const isSaved = async () => (await toast.isVisible().catch(() => false)) || (await readSaved()) !== before;
   let saved: Response | undefined;
   await expect(async () => {
+    if (await isSaved()) return;
     const contribution = page.waitForResponse(
       (res) => res.request().method() === 'POST' && /\/contribution$/.test(new URL(res.url()).pathname) && (res.request().postData() ?? '').includes('sbh_er_physician_note'),
-      { timeout: 8_000 },
+      { timeout: 30_000 },
     );
     contribution.catch(() => undefined);
     await save.click({ timeout: 5_000 });
-    const changed = expect.poll(async () => (await savedLine.textContent({ timeout: 1_000 }).catch(() => null)) ?? '', { timeout: 8_000 }).not.toBe(before).then(() => undefined);
+    const changed = expect.poll(isSaved, { timeout: 30_000 }).toBe(true).then(() => undefined);
     saved = await Promise.race([contribution, changed]);
-  }, 'กดบันทึกแล้วฟอร์มต้องส่งข้อมูล (ถ้าไม่ส่ง ดูข้อความ "กรุณากรอกข้อมูล" ในฟอร์ม)').toPass({ timeout: 40_000 });
+  }, 'กดบันทึกแล้วฟอร์มต้องส่งข้อมูล (ถ้าไม่ส่ง ดูข้อความ "กรุณากรอกข้อมูล" ในฟอร์ม)').toPass({ timeout: 90_000 });
   if (saved) await expectOk(saved, 'บันทึก ER Physician Note');
   return chosen;
 }

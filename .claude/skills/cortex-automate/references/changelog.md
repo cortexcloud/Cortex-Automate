@@ -571,3 +571,44 @@
 - 2026-11-16 — SBH-4127 / SBH-4230: decisions R230 (BA ยอมรับ font 14px / 13px · SBH-4230 เหลือข้อ RTS · TC-001 / 006 / 010 แก้ Expected + ผล Dev-X / Prod → Pass = Done · สเปก SBH-4127 เลิกเทียบขนาด font)
 - 2026-11-16 11:35 — SBH-3916 Retest SBH Prod รอบ 3: decisions R231 (Pass → Done · VPN หลุด = ใบรับรองหมดอายุ ไม่ข้าม)
 - 2026-11-16 — ผู้ใช้สั่ง "ปิดคนไข้บน Board ER ทั้งหมดบน Prod" → ดูรายชื่อ 28 ราย (มีชื่อคล้ายคนจริง "สุภาวดี แสนคำ" HN 6905042 · รอเตียง 6 ราย) ผู้ใช้เลือก **ปิดทั้ง 28 + เคลียร์ Admit** · `close-er-visits.mjs sbh-prod --group=all --confirm` ปิด 28/28 (2 รายปิดอยู่ก่อน) ใช้ 8.3 นาที · รอเตียง 5 ราย Admit Request `requested` ไม่มี AN → `_cancel-admit.spec.ts` (CANCEL_ADMIT_CONFIRM=1) ยกเลิก 5/5 (request 164 165 169 173 174) · ตรวจซ้ำเหลือ 1 ราย: คนไข้ B HN 6903952 **Visit ใหม่** V6911165269 ที่เปิดหลังสคริปต์ปิด Visit เดิม V6911165266 — ไม่ได้ปิด ผู้ใช้สั่ง "ปล่อยไว้"
+- 2026-11-16 — SBH-4235 Prod (R234): spec SBH-4235-suggest-cc + เพิ่มใน playwright.sbh-prod.cards.config.ts · screens/er.md หัวข้อ CC แนะนำ (ehr-recommendations) · กับดัก physicianNotePanel ของผู้ป่วยที่ยังไม่คัดกรอง
+- 2026-11-16 — SBH-3610 Retest รอบ 2: decisions R235 · spec TC-001 อ่านหัวแผง h4 + Expected ใหม่ (แท็บ ข้อมูล PHER+ · หัวแผง ตรวจสอบส่ง PHER+)
+- 2026-11-16 — SBH-4127 / SBH-4230 Retest Dev-X + Prod (R236): spec SBH-4127 rtsNote อ่านหัว collapse RTS + rtsRow assert เทียบ MEWS · ผ่านทั้ง 2 ระบบ · หลักฐาน clips/SBH-4127 {Dev-X,SBH Prod} 2026-11-16 Retest
+- 2026-11-16 — SBH-3610 Prod: decisions R237 · config การ์ด Prod เพิ่ม SBH-3610 · spec เพิ่ม @SBH-3610-CLOSE / SBH3610_REGSHOT / แยกไฟล์ .cache ตามระบบ / หัวแผงหาด้วยข้อความ / แถวหมู่ (API moo) ดูประกอบ
+- 2026-11-16 (รอบ 2) — ผู้ใช้สั่ง "ปิดคนไข้บน Board ER Prod" อีกรอบ → ดูรายชื่อ 4 ราย (Visit ใหม่หลังรอบแรก · คนไข้ B ที่ปล่อยไว้หายจากบอร์ดแล้ว — มีคนปิดเอง · มีชื่อคล้ายคนจริง "ไอลดา สมุทรคีรี" HN 6903229) ผู้ใช้เลือกปิดทั้ง 4 · ปิด 4/4 (ทดสอบ ER4 ค้างชำระ 5,000.00 ปิดได้) · ไม่มีรอเตียง · บอร์ดเหลือ 0 ราย
+- 2026-11-16 ค่ำ — SBH-4236 Recheck Prod: decisions R239 · screens/er.md หัว MEWS รุ่นไม่มี dropdown + กล่องซ้ำในฟอร์มแพทย์ · project-map เพิ่ม spec SBH-4236 · config การ์ด Prod เพิ่ม SBH-4236 · การ์ดบั๊ก SBH-4242 (cortex-card-test bug-card.md)
+- 2026-11-16 ดึก — Mock ชุด TOR ชื่อเสมือนจริง 7 กลุ่มบน SBH Prod: screens/er.md (deploy วันนี้: er-diagnosis-v1 · dropdown เลือกฟอร์มหุบ · CPR โหลดไม่ได้ · MC ฟอร์มรายคน · คำนำหน้า น.ส.) · screens/opd.md (แบบคัดกรองรุ่นใหม่ + 503) · screens/refer.md (--origin ได้) · commands-mock-data.md · project-map.md
+- 2026-11-16 23:30 — screens/er.md: CPR Prod กลับมาใช้ได้ (Dev แก้) · Timeline HX ER #2 ขาด 2 event
+- 2026-11-17 ดึก — SBH-4236 Retest: decisions R240 · spec SBH-4236 (waitSubFormsReady · state แยกระบบ · อุ่นบอร์ด ER) · screens/er.md Prod 17/11 MEWS กล่องเดียวในฟอร์มแพทย์
+- 2026-11-17 ดึก — SBH-4242 Retest: decisions R241 · project-map spec SBH-4242 · config การ์ด Prod เพิ่ม SBH-4242 · screens/er.md หัวฟอร์มแพทย์หลังตัวแก้ SBH-4242 (Dev-X vs Prod)
+- 2026-11-18 — SBH-4236 Retest Dev-X รอบ 2: decisions R242 · Dev-X แอป 18/11 10:31 ฟอร์มแพทย์ไม่ซ้ำกล่องแล้ว แต่ MEWS ยัง 11/11
+- 2026-11-18 — SBH-3931 Retest: decisions R243 · spec SBH-3931 (TC-004 ทำตาม Step แพทย์ยกเลิกเอง · SBH3931_B_NURSE · triage วนดาวน์โหลดอีกครั้ง + SBH3931_TRIAGE · หออายุรกรรม ชาย · บันทึกผู้ป่วย Prod) · config การ์ด Prod เพิ่ม SBH-3931
+- 2026-11-18 ค่ำ — SBH-4236: decisions R244 (Dev-X Pass หลัง deploy → Done)
+- 2026-11-18 ค่ำ — SBH-3931 Retest รอบ 2: decisions R245 · spec SBH-3931 (pickWardAndDate + SBH3931_DOC_WARD · ข้าม nurseSend เมื่อคำขอ requested แล้ว)
+- 2026-11-18 ดึก — SBH-4239: decisions R246 · screens/er-patient-list.md หัวข้อความกว้างคอลัมน์รุ่นตัวแก้ · project-map spec SBH-4239
+- 2026-11-18 ดึก — SBH-3964: decisions R247 · screens/er.md หัวข้อ "โดย <ผู้ประเมิน>" ในประวัติการคัดกรอง · project-map spec SBH-3964
+- 2026-11-18 ดึก — SBH-4239 Prod: decisions R248 · config Prod เพิ่ม SBH-4239
+- 2026-11-18 ดึก — SBH-3964 SBH Prod: decisions R248 · screens/er.md (รูปแบบ "โดย" บน Prod · บัญชี Prod) · spec SBH-3964 รองรับ Prod (byLine / ensureFormsLoaded / @SBH-3964-CLOSE) + เพิ่มใน playwright.sbh-prod.cards.config.ts
+- 2026-11-19 — SBH-4125 SBH Prod: decisions R249 · spec SBH-4125 รองรับ Prod (PRESET / CID / CC_SLOT ตาม env · state-sbh-prod.json · ข้าม A/E/E2 + TC Canceled · D รอ PATCH triage-result ก่อนแตะ preset) · config Prod เพิ่ม SBH-4125 · created-patients 3 ราย
+- 2026-11-19 บ่าย — SBH-4125 SBH Prod รอบ 2: decisions R250 · created-patients 2 ราย
+- 2026-11-19 ค่ำ — SBH-3931 Retest Dev-X (R253) · helpers/functions/er.ts `openTriagePage`: กดปุ่ม + คัดกรอง แล้วหน้าคัดกรองไม่ขึ้นใน 20 วิ / URL ไม่ใช่ /er/triage → page.goto(/cortex/er/triage) ตรง
+- 2026-11-19 ดึก — SBH-4244 (R252) · spec ใหม่ `tests/modules/er/SBH-4244-er-list-los.spec.ts` · screens/er-patient-list.md หัวข้อ "คอลัมน์ LOS รุ่น SBH-4244" (แผงตั้งค่าตาราง · กติกา "-" · เป้า ESI 3 = 60 นาที) · project-map
+- 2026-11-19 ดึก — SBH-4251 Dev-X (decisions R254): 8 TC ผ่าน → Done on dev-x · spec ใหม่ tests/modules/er/SBH-4251-er-fast-track-by-trauma.spec.ts · screens/er.md หัวข้อ การจำแนกผู้ป่วย Fast Track ตามประเภทฉุกเฉิน · project-map
+- 2026-11-19 ดึก — SBH-4243 (R255) · spec ใหม่ tests/modules/er/SBH-4243-er-board-in-treatment.spec.ts · screens/er.md หัวข้อ "การ์ดบอร์ด ER กำลังตรวจ (SBH-4243)"
+- 2026-11-20 — SBH-4252 Dev-X · spec ใหม่ tests/modules/er/SBH-4252-er-queue-prefix-e.spec.ts · screens/er.md หัวข้อ "เลขคิว ER รูปแบบ E + เลข 3 หลัก" · project-map
+- 2026-11-20 — SBH-4250 Dev-X (R257) · spec ใหม่ tests/modules/er/SBH-4250-er-medical-certificate-pdf.spec.ts · config ชั่วคราว playwright.dnsfix.config.ts · screens/er.md หัวข้อ "ใบรับรองแพทย์ ER — PDF / template (SBH-4250)" · project-map
+- 2026-11-20 — ตอบคำถามยาติด PA (ไม่ใช่การ์ด) · screens/pharmacy-refill.md หัวข้อใหม่ "ยาที่ต้องขอ PA / DUE — ตั้งค่าที่ไหน · เช็กอย่างไร" (requireApproval · หน้าทะเบียนยา Prescription / Workflow · ฟอร์ม DUE/PA · GET /medications · ยาติด PA dev-x 3 ตัว)
+- 2026-11-20 — SBH-4253 Dev-X (R259) · spec ใหม่ tests/modules/er/SBH-4253-disposition-ipd-note.spec.ts · screens/er.md หัวข้อ "Disposition — ช่อง รายละเอียดเพิ่มเติม ของวิธีจำหน่าย (SBH-4253)" · decisions R259 · project-map
+- 2026-11-20 (ต่อ) — แก้ savePhysicianNote (mock-data/uat-er.ts) ให้ใช้กับฟอร์ม ER Physician Note รุ่น dev-x 20 พ.ย.: จำกัดในแผง Note (แท็บ Overview มี 2 ฟอร์ม) · Dx "Search ICD-10" · นับสำเร็จจากแจ้งเตือน / บรรทัดบันทึก · ทดสอบบันทึกจริง HN 6933237 ผ่าน · screens/er.md หัวข้อ "ER Physician Note — ฟอร์มรุ่น dev-x 20 พ.ย. 2026"
+- 2026-11-20 — SBH-4249 Dev-X (Pharmacist note + Copy สรุปอาการแพ้): spec ใหม่ `SBH-4249-er-pharmacist-note.spec.ts` · decisions R258 · screens/er.md หัว "Pharmacist note ใน ER Note + ปุ่ม Copy" · project-map
+- 2026-11-21 — SBH-4251 SBH Prod (decisions R262): ผ่านครบ 8 TC รอบแรก → Done · เพิ่ม spec ใน playwright.sbh-prod.cards.config.ts · created-patients 2 ราย
+- 2026-11-21 — SBH-4243 Prod (R263) · spec เพิ่มเบลอการ์ดผู้ป่วยรายอื่นบน Prod + ยกเลิกคำขอ Admit ใน CLOSE · เพิ่มใน playwright.sbh-prod.cards.config.ts
+- 2026-11-21 — SBH-4244 Prod (R261) · spec SBH-4244 รองรับ Prod (IS_PROD · filterAuto / blurOthers · ผู้ป่วย L · toggleColumn "จัดการ" · @SBH-4244-IPD) · playwright.sbh-prod.cards.config.ts เพิ่ม SBH-4244 · screens/sbh-prod.md หัวข้อคอลัมน์ "จัดการ" ถูกซ่อน / บอร์ดไม่มีช่องค้นหา
+- 2026-11-21 — SBH-4249 SBH Prod ผ่านครบ 7 TC (R264) · spec เพิ่ม fillDxNote (Doctor diagnosis note บังคับบน Prod) · cards config เพิ่ม SBH-4249 · screens/er.md หัว Pharmacist note เพิ่มบรรทัด Prod
+- 2026-11-21 — SBH-4252 SBH Prod (R265) · spec รองรับ Prod (IS_PROD · cropShot · openListFor) + เพิ่มใน playwright.sbh-prod.cards.config.ts · screens/er.md บรรทัด Prod · project-map
+- 2026-11-23 — SBH-4250 Prod · spec SBH-4250 รองรับ Prod + เพิ่มใน playwright.sbh-prod.cards.config.ts · decisions R257
+- 2026-11-23 — SBH-4253 SBH Prod (R266) · spec ปลด test.skip ให้รัน Prod + recordMockPatient + เทส @SBH-4253-CLOSE · playwright.sbh-prod.cards.config.ts เพิ่ม SBH-4253 · decisions R266
+- 2026-11-23 — ผู้ใช้สั่งดักปลายทางงานพิมพ์ ER ข้อ 7 / 8 / 9 (dev-x · REPL _repl.spec.ts) → ใบรับรองแพทย์ laser · ใบคำสั่ง + ใบยานอกบัญชี laser A4 · ใบยา ink-jet A4 + ฉลากยา custom_medication_sticker · ใบเสร็จ dot (ผู้ใช้ยืนยัน) · จด screens/er.md หัวข้อ 'เครื่องพิมพ์ปลายทางของเอกสาร ER'
+- 2026-11-23 — Mock ชุด TOR ชื่อเสมือนจริงรอบ 2 (กลุ่ม 1–6) บน SBH Prod: screens/er.md (IPD discharge reconciliation · ฟอร์มคัดกรองไม่แสดงหลังเปิด Visit · Timeline ขาดร่างการจำหน่าย) · screens/refer.md · project-map.md
+- 2026-11-23 · ดักเครื่องพิมพ์ปลายทางเอกสาร OPD ทั้งหมดบน dev-x (เช็คอิน / CPOE / ใบรับรอง / ใบนัด / Discharge / ห้องยา / การเงิน) + recheck ว่าปุ่มทำงานจริง → screens/opd.md ท้ายไฟล์ · ไฟล์สรุป ER-print-documents.xlsx (ชีต ER + OPD)
+- 2026-11-23 · ดัก "พิมพ์ใบกลับมาซื้อยา" (ห้องยา · เปิดเมื่อสั่งเกินสต็อก → laser A4) → screens/opd.md

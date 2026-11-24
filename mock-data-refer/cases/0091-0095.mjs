@@ -1,0 +1,103 @@
+// เคส Mock Refer ชุด 0091/69 – 0095/69 (23 พ.ย. 2026) — ผู้ใช้สั่ง "ช่วย Mock คนไข้ 1-6 ไว้ให้หน่อย" (กลุ่ม 6 = Refer เสมือนจริง 5 คน รพ.ต่างกัน 5 ที่ · รอบที่ 2)
+// ผู้ป่วยทั่วไปชื่อสมมติ · เคสฉุกเฉินที่ส่งเข้า ER รพ.สระบุรี · Trauma 2 · Fast Track STEMI 1 · ฉุกเฉินอื่น 2 (UGIB · เด็กชักจากไข้)
+// รพ.ต้นทางคนละแห่ง ไม่ซ้ำชุด 0086–0090 (รหัสจากข้อมูลหลัก /generated-emr-api/hospitals ของ SBH Prod) — ไฟล์ที่สร้างยังเป็น 22810
+// ส่งทีละรายพร้อม --origin ตาม `origin` ของเคส:
+//   0091 → 10775 โรงพยาบาลภาชี · 0092 → 10865 โรงพยาบาลองครักษ์ · 0093 → 10768 โรงพยาบาลท่าเรือ
+//   0094 → 10792 โรงพยาบาลท่าวุ้ง · 0095 → 10890 โรงพยาบาลปากช่องนานา
+// type: 1 ทั่วไป · 2 อุบัติเหตุ · 3 ฉุกเฉิน · emergency: 1 วิกฤต … 5 ไม่เร่งด่วน
+export default ({ proc, med, home, vital }) => [
+  {
+    seq: 91, origin: '10775', slug: 'trauma-car-crash-liver-laceration-shock', type: '2', emergency: '1', setting: 'IPD', coverage: 'UCS', time: '08:50',
+    title: 'นาย', first: 'ธวัชชัย', last: 'สุขประเสริฐวงศ์', gender: 'M', birth: '1979-04-12',
+    past: 'ปฏิเสธโรคประจำตัว ปฏิเสธแพ้ยา อาชีพขับรถรับจ้าง',
+    present: 'ขับรถกระบะชนท้ายรถบรรทุกบนถนนสายเอเชีย 07:50 น. คาดเข็มขัดนิรภัย พวงมาลัยกระแทกท้องด้านขวา ปวดท้องมาก เหงื่อออก ตัวเย็น',
+    tests: 'FAST: free fluid at Morison pouch | Hct 28% (ซ้ำ 30 นาทีลดจาก 35%) | Abdomen: tender RUQ, guarding | CXR: no pneumothorax',
+    dxText: 'Blunt abdominal trauma with suspected liver laceration and hypovolemic shock class III',
+    icd10: 'S36.1', dxName: 'Injury of liver or gallbladder',
+    procedures: [proc('3893', '08:05', 'Venous catheterization, not elsewhere classified'), proc('8876', '08:15', 'Diagnostic ultrasound of abdomen (FAST)')],
+    meds: [
+      med('08:05', '08:45', 'NSS1000', '0.9% NaCl 1,000 ml', 'IV load 1,000 ml 2 เส้น'),
+      med('08:20', '08:20', 'TXA1', 'Tranexamic acid 1 g', '1 g IV ใน 10 นาที'),
+      med('08:25', '08:25', 'MORP10', 'Morphine 10 mg/ml', '3 mg IV'),
+    ],
+    treatment: 'IV 2 เส้น NSS load 2,000 ml, Tranexamic acid 1 g IV, O2 mask with bag 10 LPM, จองเลือด PRC 2 unit, ใส่สายสวนปัสสาวะ',
+    reason: 'ส่งต่อศัลยแพทย์เพื่อ CT abdomen / ผ่าตัด exploratory laparotomy (โรงพยาบาลต้นทางไม่มีศัลยแพทย์และธนาคารเลือดพอ)',
+    more: 'ภรรยาติดตามมาด้วย · แจ้งปลายทางทางโทรศัพท์ให้เตรียม Massive transfusion',
+    vital: vital('84', '50', '128', '96', '8', '26', '36.2', '3', '5', '6', '74', '170'), attach: ['LAB'],
+  },
+  {
+    seq: 92, origin: '10865', slug: 'fasttrack-inferior-stemi-elderly-woman', type: '3', emergency: '1', setting: 'IPD', coverage: 'OFC', time: '10:40',
+    title: 'นาง', first: 'ประไพ', last: 'จันทร์หอมวงศ์', gender: 'F', birth: '1957-08-03',
+    past: 'ข้าราชการครูบำนาญ · เบาหวาน 12 ปี · ความดันโลหิตสูง · ปฏิเสธแพ้ยา',
+    present: 'แน่นหน้าอก จุกลิ้นปี่ คลื่นไส้ เหงื่อออก 1 ชั่วโมงก่อนมา (09:35 น.) เป็นต่อเนื่องไม่หาย',
+    tests: 'EKG: ST elevation II, III, aVF + ST depression I, aVL | DTX 212 mg/dL | Troponin-T 186 ng/L',
+    dxText: 'Acute inferior wall ST-elevation myocardial infarction — STEMI Fast Track',
+    icd10: 'I21.1', dxName: 'Acute transmural myocardial infarction of inferior wall',
+    procedures: [proc('8952', '09:50', '12-lead Electrocardiogram')],
+    meds: [
+      home('2014-06-01', 'MET500', 'Metformin 500 mg', '1 เม็ด เช้า-เย็น'),
+      home('2016-02-15', 'ENAL5', 'Enalapril 5 mg', '1 เม็ด เช้า'),
+      med('09:55', '09:55', 'ASA300', 'Aspirin 300 mg', '1 เม็ด เคี้ยว'),
+      med('09:55', '09:55', 'CLOP75', 'Clopidogrel 75 mg', '8 เม็ด (600 mg)'),
+      med('10:00', '10:00', 'ISDN5', 'Isosorbide dinitrate 5 mg', '1 เม็ด อมใต้ลิ้น'),
+    ],
+    treatment: 'Aspirin 300 mg เคี้ยว, Clopidogrel 600 mg, ISDN 5 mg SL 1 ครั้ง (BP ลดเหลือ 104/66 จึงไม่ให้ซ้ำ), O2 cannula 3 LPM, Monitor EKG',
+    reason: 'STEMI Fast Track: ส่งต่อเพื่อ Primary PCI (โรงพยาบาลต้นทางไม่มี Cath lab) · door-to-refer 50 นาที',
+    more: 'บุตรสาวติดตามมาด้วย · เบิกจ่ายตรงกรมบัญชีกลาง',
+    vital: vital('104', '66', '56', '95', '7', '20', '36.6', '4', '5', '6', '60', '154'), attach: ['LAB'],
+  },
+  {
+    seq: 93, origin: '10768', slug: 'emergency-upper-gi-bleeding-nsaid', type: '3', emergency: '2', setting: 'IPD', coverage: 'UCS', time: '13:15',
+    title: 'นาย', first: 'สมนึก', last: 'ทองมาลัยกุล', gender: 'M', birth: '1965-01-27',
+    past: 'ปวดเข่าเรื้อรัง ซื้อยาแก้ปวดกินเองต่อเนื่อง 2 เดือน · ดื่มสุราสัปดาห์ละ 2-3 ครั้ง · ปฏิเสธแพ้ยา',
+    present: 'อาเจียนเป็นเลือดสีดำปนเลือดสด 2 ครั้ง ถ่ายดำ 1 ครั้ง ตั้งแต่เช้า หน้ามืดเวลาลุกนั่ง',
+    tests: 'Hct 26% | BUN 48, Cr 1.1 | Glasgow-Blatchford score 12 | PR exam: melena',
+    dxText: 'Upper gastrointestinal bleeding, suspected NSAID-induced peptic ulcer',
+    icd10: 'K92.2', dxName: 'Gastrointestinal haemorrhage, unspecified',
+    procedures: [proc('3893', '12:20', 'Venous catheterization, not elsewhere classified'), proc('9607', '12:30', 'Insertion of other (naso-)gastric tube')],
+    meds: [
+      med('12:20', '13:10', 'NSS1000', '0.9% NaCl 1,000 ml', 'IV load 1,000 ml'),
+      med('12:35', '12:35', 'OMEP80', 'Omeprazole 80 mg', '80 mg IV bolus'),
+    ],
+    treatment: 'NPO, ใส่ NG tube ล้างได้เลือดดำ, NSS load 1,000 ml, Omeprazole 80 mg IV, จองเลือด PRC 2 unit',
+    reason: 'ส่งต่อเพื่อส่องกล้องทางเดินอาหารส่วนบน (EGD) ภายใน 24 ชั่วโมง (โรงพยาบาลต้นทางไม่มีแพทย์ส่องกล้อง)',
+    more: 'บุตรชายติดตามมาด้วย',
+    vital: vital('98', '58', '112', '97', '3', '22', '36.7', '4', '5', '6', '62', '166'), attach: ['LAB'],
+  },
+  {
+    seq: 94, origin: '10792', slug: 'emergency-child-complex-febrile-seizure', type: '3', emergency: '2', setting: 'IPD', coverage: 'UCS', time: '16:05',
+    title: 'ด.ช.', first: 'ณัฐพล', last: 'แก้วประภากุล', gender: 'M', birth: '2022-05-19',
+    past: 'คลอดครบกำหนด พัฒนาการปกติ ฉีดวัคซีนครบ · ไม่เคยชักมาก่อน · ปฏิเสธแพ้ยา',
+    present: 'ไข้สูง น้ำมูก ไอ 1 วัน วันนี้ชักเกร็งกระตุกทั้งตัว 2 ครั้ง ครั้งละ 3-5 นาที ห่างกัน 1 ชั่วโมง หลังชักซึม',
+    tests: 'DTX 96 mg/dL | Temp 39.6 องศา | ไม่มีคอแข็ง | คอแดง ต่อมทอนซิลโต',
+    dxText: 'Complex febrile seizure (recurrent within 24 hours) with acute tonsillopharyngitis',
+    icd10: 'R56.0', dxName: 'Febrile convulsions',
+    procedures: [proc('3893', '15:20', 'Venous catheterization, not elsewhere classified')],
+    meds: [
+      med('15:15', '15:15', 'DZP10', 'Diazepam 10 mg/2 ml', '3 mg IV (ชักครั้งที่ 2)'),
+      med('15:25', '15:25', 'PARA250', 'Paracetamol syrup 250 mg/5 ml', '7 ml (15 mg/kg)'),
+    ],
+    treatment: 'Diazepam 3 mg IV หยุดชัก, เช็ดตัวลดไข้, Paracetamol syrup, O2 mask 5 LPM, จัดท่านอนตะแคง',
+    reason: 'ส่งต่อกุมารแพทย์เพื่อเฝ้าระวังชักซ้ำ และพิจารณาเจาะน้ำไขสันหลัง (โรงพยาบาลต้นทางไม่มีกุมารแพทย์)',
+    more: 'มารดาติดตามมาด้วย · น้ำหนัก 14 กก.',
+    vital: vital('96', '58', '148', '97', '0', '32', '39.6', '3', '4', '5', '14', '95'), attach: [],
+  },
+  {
+    seq: 95, origin: '10890', slug: 'trauma-motorcycle-epidural-hematoma', type: '2', emergency: '1', setting: 'IPD', coverage: 'SSS', time: '18:30',
+    title: 'นาย', first: 'อภิสิทธิ์', last: 'ศรีโสภาวงศ์', gender: 'M', birth: '1996-10-02',
+    past: 'พนักงานโรงงาน · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา',
+    present: 'ขับรถจักรยานยนต์ล้มศีรษะกระแทกพื้น ไม่สวมหมวกกันน็อก 17:20 น. สลบ 5 นาทีแล้วรู้สึกตัวดี ต่อมาซึมลง อาเจียน 2 ครั้ง',
+    tests: 'GCS 15 → 11 (E3V3M5) ใน 1 ชั่วโมง | Rt pupil 4 mm sluggish, Lt 3 mm | Lucid interval | Scalp hematoma right temporal',
+    dxText: 'Traumatic head injury with lucid interval, suspected right epidural hematoma',
+    icd10: 'S06.4', dxName: 'Epidural haemorrhage',
+    procedures: [proc('9346', '17:45', 'Other skeletal traction and immobilization (C-collar)')],
+    meds: [
+      med('17:50', '18:25', 'NSS1000', '0.9% NaCl 1,000 ml', 'IV 80 ml/hr'),
+      med('18:05', '18:05', 'MANN20', '20% Mannitol 250 ml', '1 g/kg IV drip'),
+    ],
+    treatment: 'Hard collar, ยกหัวเตียง 30 องศา, O2 mask with bag 10 LPM, 20% Mannitol 1 g/kg IV, ประเมิน GCS / pupil ทุก 15 นาที',
+    reason: 'ส่งต่อประสาทศัลยแพทย์เพื่อ CT brain และพิจารณาผ่าตัดเปิดกะโหลกด่วน (โรงพยาบาลต้นทางไม่มีประสาทศัลยแพทย์)',
+    more: 'เพื่อนร่วมงานติดตามมาด้วย · แจ้งนายจ้างแล้ว',
+    vital: vital('152', '88', '62', '97', '6', '16', '36.8', '3', '3', '5', '68', '174'), attach: ['X-RAY'],
+  },
+];

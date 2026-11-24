@@ -10,9 +10,9 @@ import { finishVideo, startClip, trackVideo } from '../../../helpers/functions/f
 import { ipdDischarge, putToBed } from '../../../helpers/functions/ipd-admit';
 import { newTestPatient } from '../../../helpers/functions/test-data';
 import { cacheAppAssets, expect, test } from '../../../mock-data/fixtures';
-import { registerAndOpenErVisit } from '../../../mock-data/uat-er';
+import { recordMockPatient, registerAndOpenErVisit } from '../../../mock-data/uat-er';
 import { gotoVisit, openPatientAs, VITALS_NORMAL } from '../../../mock-data/uat-play';
-import { authFile } from '../../../utils/env';
+import { authFile, envName } from '../../../utils/env';
 
 // SBH-3931 [ER][Admit order] ผู้ป่วยรอเตียง / ผู้ป่วยใน — EXE SBH-4215 · TC-SBH-3931-001…010 (SBH-4219…4228) · Dev-X
 // flag admit-request.physician-draft ต้องเปิด (ผู้ใช้เปิด 14 พ.ย. 2026) — ไม่เปิด = หอผู้ป่วยยังบังคับ
@@ -56,7 +56,14 @@ async function openPatient(page: Page, visit: ErVisit) {
 
 async function triage(page: Page, visit: ErVisit) {
   const panel = erTriagePanel(page);
-  await expect(panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องโหลดเสร็จ').toBeVisible({ timeout: 90_000 });
+  // dev-x 17 พ.ย. (หลัง deploy 18:21): ฟอร์มย่อยขึ้น "ไม่สามารถแสดงฟอร์มได้" ทุกส่วน → กด ดาวน์โหลดอีกครั้ง วนจนขึ้นครบ (แบบ SBH-3610)
+  const main = page.getByRole('main');
+  await expect(async () => {
+    const retry = main.getByRole('button', { name: /ดาวน์โหลดอีกครั้ง/ });
+    for (let k = await retry.count(); k > 0; k--) await retry.first().click({ timeout: 3_000 }).catch(() => undefined);
+    await expect(panel.getByRole('spinbutton', { name: 'Systolic' }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByText('ไม่สามารถแสดงฟอร์มได้')).toHaveCount(0, { timeout: 5_000 });
+  }, 'ฟอร์มคัดกรองต้องโหลดเสร็จ').toPass({ timeout: 240_000 });
   await fillErTriageForm(page, { level: 3, vitals: VITALS_NORMAL, chiefComplaint: true });
   await page.waitForTimeout(3_000);
   const locked = page.getByRole('main').getByText('ร่างถูกแก้ไขจากที่อื่น', { exact: false });
@@ -83,14 +90,20 @@ async function preparePatient(page: Page, label: string, opened: Map<string, ErV
     const visit = { hn: resume[0], vn: resume[1], en: resume[2] } as ErVisit;
     opened.set(visit.en, visit);
     note('ผู้ป่วย', `${label} ทำต่อ HN ${visit.hn} · ${visit.vn} · ${visit.en} (ขั้น ${FROM})`);
+    // รายเดิมที่ล้มตอนคัดกรอง: SBH3931_TRIAGE=1 เปิดหน้า Visit แล้วคัดกรองก่อนทำต่อ
+    if (process.env.SBH3931_TRIAGE) {
+      await gotoVisit(page, visit);
+      await triage(page, visit);
+    }
     return visit;
   }
   for (let i = 1; ; i++) { try { await gotoErDashboard(page); break; } catch (e) { if (i >= 3) throw e; } }
   const patient = newTestPatient(`${label}3931`);
   const visit = await registerAndOpenErVisit(page, patient);
   opened.set(visit.en, visit);
+  if (envName() === 'sbh-prod') recordMockPatient('SBH-3931', patient, visit, `SBH-3931 ผู้ป่วย ${label} · Visit ER + คัดกรอง + คำขอ Admit · จำหน่าย IPD / ปิด Visit ที่การเงินท้ายเทส (ผู้ใช้อนุญาต 17 พ.ย. 2026)`);
   note('ผู้ป่วย', `${label}: ${patient.firstName} ${patient.familyName} · HN ${visit.hn} · VN ${visit.vn} · EN ${visit.en}`);
-  await dismissToast(page, 'สร้าง Visit สำเร็จ');
+  await dismissToast(page, 'สร้าง Visit สำเร็จ').catch(() => undefined);
   await triage(page, visit);
   return visit;
 }
@@ -141,14 +154,50 @@ async function submitRequest(page: Page, op: 'CreatePatientAdmitRequest' | 'Edit
   return { status: r.status(), errors: body.errors, id: data?.id, code: data?.latestStatusCode, ward: data?.ward?.name ?? null };
 }
 
-/** ขั้นเตรียม: แพทย์ส่งคำขอ (drafted) ในหน้าต่าง Doctor */
+/**
+ * ขั้นเตรียม: แพทย์ส่งคำขอในหน้าต่าง Doctor (flag เปิด = drafted ไม่ต้องเลือกหอ)
+ * SBH3931_DOC_WARD=1 (Retest 18 พ.ย. ผู้ใช้เลือก "รัน B–E แบบแพทย์เลือกหอ" ตอน flag ปิด — หอ / วันที่บังคับ): แพทย์เลือกหอ + วันที่ก่อนส่ง
+ */
 async function doctorDraft(doc: Page, visit: ErVisit, note: (t: string, d: string) => void) {
   await openAdmitPanel(doc, visit);
   await doctorFill(doc);
+  if (process.env.SBH3931_DOC_WARD) {
+    const w = await pickWardAndDate(doc, 'แพทย์');
+    note('เตรียม — แพทย์เลือกหอ', `${w} + วันที่จะรับไว้รักษา (flag ปิด หอ / วันที่บังคับ)`);
+  }
   const r = await submitRequest(doc, 'CreatePatientAdmitRequest');
   expect(r.errors, 'แพทย์ส่งคำขอ Admit ต้องไม่มี error').toBeUndefined();
-  note('เตรียม — แพทย์ส่งคำขอ', `คำขอ #${r.id} สถานะ ${r.code}`);
+  note('เตรียม — แพทย์ส่งคำขอ', `คำขอ #${r.id} สถานะ ${r.code} · หอ ${r.ward ?? '(ว่าง)'}`);
   return r;
+}
+
+/** เลือกหออายุรกรรม ชาย + วันที่จะรับไว้รักษา (วันนี้) จนปุ่มส่งคำขอกดได้ — คืนชื่อหอ */
+async function pickWardAndDate(page: Page, who: string): Promise<string> {
+  const ward = selectAfter(page.getByRole('main'), /หอผู้ป่วย :/);
+  await ward.click();
+  await expect(opts(page).first()).toBeVisible();
+  await page.keyboard.type('อายุรกรรม ชาย', { delay: 30 });
+  await page.waitForTimeout(800);
+  const pref = opts(page).filter({ hasText: /^หออายุรกรรม ชาย$/ }).first();
+  const choice = (await pref.count()) ? pref : opts(page).first();
+  const wardName = norm(await choice.innerText());
+  await choice.click();
+  await page.waitForTimeout(800);
+  const date = page.getByRole('main').getByText(/วันที่จะรับไว้รักษา :/).first().locator('xpath=following::input[1]');
+  await expect(async () => {
+    if (await submitButton(page).isEnabled()) return;
+    await date.click();
+    const today = page.locator('.ant-picker-dropdown:visible .ant-picker-cell-today').first();
+    if (await today.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await today.click();
+    else await page.keyboard.press('Enter');
+    await page.waitForTimeout(800);
+    await expect(submitButton(page)).toBeEnabled({ timeout: 2_000 });
+  }, `${who}เลือกหอ + วันที่จะรับไว้รักษา แล้วปุ่มส่งคำขอต้องกดได้`).toPass({ timeout: 30_000 });
+  await page.mouse.move(960, 700);
+  await markEvidence(filled(ward, wardName), filled(date, 'วันที่จะรับไว้รักษา'), clicked(submitButton(page), `ส่งคำขอ (${who})`));
+  await snapEvidence(page, `ก่อนกด — ${who}เลือกหอ ส่งคำขอ`);
+  await clearEvidenceMarks(page);
+  return wardName;
 }
 
 /** ขั้นเตรียม: พยาบาลเลือกหอ (ตัวเลือกแรก = หออายุรกรรม ชาย ที่มีเตียง SBHAUTO) → ส่งคำขอ → requested */
@@ -161,8 +210,13 @@ async function nurseSend(browser: Browser, visit: ErVisit, note: (t: string, d: 
     const ward = selectAfter(nurse.getByRole('main'), /หอผู้ป่วย :/);
     await ward.click();
     await expect(opts(nurse).first()).toBeVisible();
-    const wardName = norm(await opts(nurse).first().innerText());
-    await opts(nurse).first().click();
+    await nurse.keyboard.type('อายุรกรรม ชาย', { delay: 30 });
+    await nurse.waitForTimeout(800);
+    // หออายุรกรรม ชาย = หอที่มีเตียง SBHAUTO ทั้ง dev-x และ SBH Prod (ตัวเลือกแรกของ Prod ไม่ใช่หอนี้)
+    const pref = opts(nurse).filter({ hasText: /^หออายุรกรรม ชาย$/ }).first();
+    const choice = (await pref.count()) ? pref : opts(nurse).first();
+    const wardName = norm(await choice.innerText());
+    await choice.click();
     await nurse.waitForTimeout(800);
     // dev-x 14 พ.ย.: สำหรับพยาบาล "วันที่จะรับไว้รักษา *" แสดงวันนี้ไว้แต่ฟอร์มยังไม่มีค่า → ปุ่มส่งคำขอ disabled จนกว่าจะกดเลือกวันเอง
     const date = nurse.getByRole('main').getByText(/วันที่จะรับไว้รักษา :/).first().locator('xpath=following::input[1]');
@@ -484,6 +538,21 @@ test.describe('SBH-3931 Admit Order: ผู้ป่วยรอเตียง 
     await clearEvidenceMarks(doc);
 
     await d.soft('TC-001 (SBH-4219) ผู้ป่วยแสดงในแท็บ ผู้ป่วยรอเตียง', async () => {
+      // Retest 19 พ.ย. (flag ปิด · ผู้ใช้ "รันครบ 10 TC ตาม Flag ปิด"): TC-003 ส่งคำขอไม่ได้ → TC-001 ขั้น 2–3 ให้แพทย์เลือกหอ + วันที่แล้วส่งคำขอ (SBH3931_DOC_WARD)
+      if (process.env.SBH3931_DOC_WARD && ['-', 'null', ''].includes((await apiState(page, auth, visit.en)).admitRequestStatus)) {
+        await startClip(doc, 'TC-001-send');
+        await openAdmitPanel(doc, visit);
+        await doctorFill(doc);
+        const w = await pickWardAndDate(doc, 'แพทย์');
+        const r = await submitRequest(doc, 'CreatePatientAdmitRequest');
+        note('TC-001', `ยังไม่มีคำขอ (TC-003 ส่งไม่ได้) → แพทย์เลือก ${w} + วันที่ แล้วส่ง: HTTP ${r.status} · คำขอ #${r.id} ${r.code} · errors ${r.errors ? JSON.stringify(r.errors) : 'ไม่มี'}`);
+        expect(r.errors, 'แพทย์ส่งคำขอ (เลือกหอ) ต้องไม่มี error').toBeUndefined();
+        const tag = admitStatusTag(doc);
+        await expect(tag).toBeVisible({ timeout: 20_000 });
+        await markEvidence(expected(tag, `ส่งคำขอสำเร็จ (สถานะ ${await tag.innerText()})`));
+        await snapEvidence(doc, 'หลังกด — แพทย์ส่งคำขอ (เลือกหอ)');
+        await clearEvidenceMarks(doc);
+      }
       await openList(doc);
       await startClip(doc, 'TC-001');
       const st = await apiState(page, auth, visit.en);
@@ -505,7 +574,8 @@ test.describe('SBH-3931 Admit Order: ผู้ป่วยรอเตียง 
     await trackVideo(doc, 'Doctor');
     const d = makeRunner(doc);
     if (FROM <= 1) await doctorDraft(doc, visit, note);
-    if (FROM <= 2) await nurseSend(browser, visit, note);
+    // Retest 17 พ.ย. (หลังแก้ SBH-4231): ทำตาม Test Step ตรงๆ — แพทย์ส่งคำขอแล้วยกเลิกเอง ไม่ให้พยาบาลส่งก่อน · รอบ 14 พ.ย. ใช้ SBH3931_B_NURSE=1
+    if (FROM <= 2 && process.env.SBH3931_B_NURSE) await nurseSend(browser, visit, note);
 
     await d.soft('TC-004 (SBH-4222) ยกเลิก Admit Order ที่ส่งคำขอแล้ว (ยังไม่มี AN)', async () => {
       await openAdmitPanel(doc, visit);
@@ -514,10 +584,17 @@ test.describe('SBH-3931 Admit Order: ผู้ป่วยรอเตียง 
       await doc.mouse.move(700, 700);
       await startClip(doc, 'TC-004');
       const tag = admitStatusTag(doc);
-      await expect(tag).toHaveText('requested', { timeout: 20_000 });
+      await expect(tag).toHaveText(/^(drafted|requested)$/, { timeout: 20_000 });
+      const status = await tag.innerText();
       const more = moreButton(doc);
-      await expect(more, 'คำขอ requested ปุ่ม ⋮ เพิ่มเติม ต้องกดได้').toBeEnabled();
-      await markEvidence(expected(tag, 'คำขอส่งแล้ว (requested)'), clicked(more, 'เพิ่มเติม'));
+      const enabled = await more.isEnabled();
+      note('TC-004', `ป้ายสถานะคำขอ ${status} · ปุ่ม เพิ่มเติม enabled=${enabled}`);
+      if (!enabled) {
+        await markEvidence(expected(tag, `สถานะคำขอ ${status}`), expected(more, 'ปุ่ม ⋮ กดได้ · จริง: กดไม่ได้'));
+        await snapEvidence(doc, 'ไม่ผ่าน — ปุ่ม เพิ่มเติม กดไม่ได้');
+      }
+      await expect(more, `คำขอ ${status} ปุ่ม ⋮ เพิ่มเติม ต้องกดได้`).toBeEnabled();
+      await markEvidence(expected(tag, `คำขอส่งแล้ว (${status})`), clicked(more, 'เพิ่มเติม'));
       await snapEvidence(doc, 'ก่อนกด — ปุ่ม เพิ่มเติม');
       await clearEvidenceMarks(doc);
       await more.click();
@@ -577,8 +654,8 @@ test.describe('SBH-3931 Admit Order: ผู้ป่วยรอเตียง 
     await openPatient(doc, visit);
     await trackVideo(doc, 'Doctor');
     const d = makeRunner(doc);
-    if (FROM <= 1) await doctorDraft(doc, visit, note);
-    if (FROM <= 2) await nurseSend(browser, visit, note);
+    const dr = FROM <= 1 ? await doctorDraft(doc, visit, note) : undefined;
+    if (FROM <= 2 && dr?.code !== 'requested') await nurseSend(browser, visit, note);
     let an = (await apiState(page, auth, visit.en)).an ?? '';
 
     if (FROM <= 3) await soft('TC-008 (SBH-4226) ขั้น 2 สร้าง AN โดยไม่ลงเตียง (ศูนย์จัดการเตียง)', async () => {
@@ -654,9 +731,9 @@ test.describe('SBH-3931 Admit Order: ผู้ป่วยรอเตียง 
     await openPatient(doc, visit);
     await trackVideo(doc, 'Doctor');
     const d = makeRunner(doc);
-    if (FROM <= 1) await doctorDraft(doc, visit, note);
+    const dr = FROM <= 1 ? await doctorDraft(doc, visit, note) : undefined;
     let ward = 'หออายุรกรรม ชาย';
-    if (FROM <= 2) ward = await nurseSend(browser, visit, note);
+    if (FROM <= 2 && dr?.code !== 'requested') ward = await nurseSend(browser, visit, note);
     if (FROM <= 3) {
       const an = await createAnNoBed(page, visit, auth);
       note('เตรียม — สร้าง AN', `AN ${an} จากคำขอ (ไม่เลือกเลขเตียง)`);
@@ -691,8 +768,8 @@ test.describe('SBH-3931 Admit Order: ผู้ป่วยรอเตียง 
     await openPatient(doc, visit);
     await trackVideo(doc, 'Doctor');
     const d = makeRunner(doc);
-    if (FROM <= 1) await doctorDraft(doc, visit, note);
-    if (FROM <= 2) await nurseSend(browser, visit, note);
+    const dr = FROM <= 1 ? await doctorDraft(doc, visit, note) : undefined;
+    if (FROM <= 2 && dr?.code !== 'requested') await nurseSend(browser, visit, note);
     if (FROM <= 3) await soft('TC-009 (SBH-4227) ขั้น 2 ปิด Visit ที่การเงิน (ยังไม่มี AN)', async () => {
       await startClip(page, 'TC-009-cashier');
       const c = await closeVisitAtCashier(page, visit.hn, visit.vn);

@@ -1,0 +1,104 @@
+{
+    "refer_out_no": "0094/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-23 16:05",
+    "refer_expire_date": "2026-12-23 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000094",
+            "cid": "1101700204944",
+            "title_name": "ด.ช.",
+            "first_name": "ณัฐพล",
+            "middle_name": "",
+            "last_name": "แก้วประภากุล",
+            "gender": "M",
+            "birthdate": "2022-05-19",
+            "mobile_no": "0812349078"
+        },
+        "address": {
+            "no": "114/29",
+            "village_no": "5",
+            "street": "ถนนรังสิต-นครนายก",
+            "subdistrict": "ประชาธิปัตย์",
+            "district": "ธัญบุรี",
+            "province": "ปทุมธานี",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "คลอดครบกำหนด พัฒนาการปกติ ฉีดวัคซีนครบ · ไม่เคยชักมาก่อน · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ไข้สูง น้ำมูก ไอ 1 วัน วันนี้ชักเกร็งกระตุกทั้งตัว 2 ครั้ง ครั้งละ 3-5 นาที ห่างกัน 1 ชั่วโมง หลังชักซึม",
+    "test_results": "DTX 96 mg/dL | Temp 39.6 องศา | ไม่มีคอแข็ง | คอแดง ต่อมทอนซิลโต",
+    "initial_diagnosis_free_text": "Complex febrile seizure (recurrent within 24 hours) with acute tonsillopharyngitis",
+    "initial_diagnosis": [
+        {
+            "icd10": "R56.0",
+            "dx_name": "Febrile convulsions",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "3893",
+            "datetime": "2026-11-23 15:20",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Venous catheterization, not elsewhere classified"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-23 15:15",
+            "end_time": "2026-11-23 15:15",
+            "code": "DZP10",
+            "name": "Diazepam 10 mg/2 ml",
+            "description": "3 mg IV (ชักครั้งที่ 2)"
+        },
+        {
+            "start_time": "2026-11-23 15:25",
+            "end_time": "2026-11-23 15:25",
+            "code": "PARA250",
+            "name": "Paracetamol syrup 250 mg/5 ml",
+            "description": "7 ml (15 mg/kg)"
+        }
+    ],
+    "treatment_provided": "Diazepam 3 mg IV หยุดชัก, เช็ดตัวลดไข้, Paracetamol syrup, O2 mask 5 LPM, จัดท่านอนตะแคง",
+    "reason_refer": "ส่งต่อกุมารแพทย์เพื่อเฝ้าระวังชักซ้ำ และพิจารณาเจาะน้ำไขสันหลัง (โรงพยาบาลต้นทางไม่มีกุมารแพทย์)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | มารดาติดตามมาด้วย · น้ำหนัก 14 กก.",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "96",
+        "diastolic_bp": "58",
+        "heart_rate": "148",
+        "oxygen_saturation": "97",
+        "pain_score": "0",
+        "respiratory_rate": "32",
+        "temperature": "39.6",
+        "e": "3",
+        "v": "4",
+        "m": "5",
+        "weight": "14",
+        "height": "95",
+        "entry_datetime": "2026-11-23 16:05"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": []
+}

@@ -9,7 +9,8 @@ import { newTestPatient } from '../../../helpers/functions/test-data';
 import { cacheAppAssets, expect, test } from '../../../mock-data/fixtures';
 import { recordMockPatient, registerAndOpenErVisit } from '../../../mock-data/uat-er';
 import { careMenu, gotoVisit, options } from '../../../mock-data/uat-play';
-import { authFile } from '../../../utils/env';
+import { closeVisitAtCashier } from '../../../helpers/functions/cashier';
+import { authFile, envName } from '../../../utils/env';
 
 // SBH-3610 [ER][PherPlus] หน้า UI แสดงข้อมูล PHER+ ที่ Prefill ก่อนส่ง — แผง "ข้อมูล PHER+" (PherPlusDataPanel · สิทธิ์ pher-plus:view · GET /cortex-api/pher-plus/by-vn/<VN>)
 // ชุด EXE SBH-3850 → HPY SBH-3853 (TC-001–014) · EDG SBH-3855 (TC-015) — เลข Issue ใน ISSUE ด้านล่าง
@@ -21,6 +22,8 @@ import { authFile } from '../../../utils/env';
 //   ไม่มี badge รหัส field (SBH-3972) · ช่องไม่มีต้นทาง (noSource) / required ว่าง = ช่องว่าง · optional ว่าง = "-" · ค่า "รหัส - ชื่อ" เฉพาะช่องที่ traumaDetail.labels มีชื่อ
 // หลังเทส: ไม่ปิด Visit (R11) · ทำต่อรายเดิม (ข้ามขั้นเตรียม): SBH3610_VISIT=<HN>,<VN>,<EN> (ค่าที่กรอกอ่านจาก .cache/3610/prep.json)
 // รัน (dev-x): npx playwright test --headed --grep "@SBH-3610( |$)"
+// SBH Prod (ผู้ใช้อนุญาต 16 พ.ย. 2026 "สร้าง 1 ราย แล้วปิด Visit" — R237): npx playwright test -c playwright.sbh-prod.cards.config.ts --headed --grep "@SBH-3610( |$)"
+//   แล้วปิด Visit: SBH3610_CLOSE=<HN>,<VN> … --grep "@SBH-3610-CLOSE" · ไฟล์ค่าที่กรอก / API / ค่าแผง แยกตามระบบ (.cache/3610/prep-sbh-prod.json)
 
 const linear = (id: string) => ({ type: 'issue', description: `https://linear.app/cortexcloud/issue/${id}` });
 const ISSUE: Record<number, string> = {
@@ -32,7 +35,8 @@ const tcId = (n: number) => `TC-${String(n).padStart(3, '0')}`;
 const TC = (n: number) => `${tcId(n)} (${ISSUE[n]})`;
 
 const MENU = 'ข้อมูล PHER+';
-const PREP_FILE = '.cache/3610/prep.json';
+const ENV_SUFFIX = envName() ? `-${envName()}` : '';
+const PREP_FILE = `.cache/3610/prep${ENV_SUFFIX}.json`;
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const show = (s: string) => (s === '' ? '(ว่าง)' : s);
@@ -149,6 +153,17 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
         visit = { hn: resume[0], vn: resume[1], en: resume[2] } as ErVisit;
         prep = JSON.parse(fs.readFileSync(PREP_FILE, 'utf8')) as Prep;
         setup.note('ผู้ป่วย (ทำต่อ)', `HN ${visit.hn} · ${visit.vn} · ${visit.en} — ไม่สร้างผู้ป่วยใหม่`);
+        if (process.env.SBH3610_REGSHOT) {
+          // ถ่ายหน้าทะเบียนหลังบันทึกซ้ำแบบอ่านอย่างเดียว (หลักฐาน TC-007 เมื่อรอบเตรียมตีกรอบไม่สำเร็จ)
+          const f = page.frameLocator('iframe[title="iframe"]');
+          await page.goto(`/cortex/next/patients/${visit.hn}?views=patientInfo`);
+          const occ = f.getByText(/คนขับรถรับจ้าง/).first();
+          await expect(occ).toBeVisible({ timeout: 120_000 });
+          await page.waitForTimeout(1_500);
+          await markEvidence(expected(f.getByText(/^ไทย$/).first(), 'สัญชาติ ไทย'), expected(occ, 'อาชีพ'), expected(f.getByText(/^36\/10( หมู่)? 3, ปากเพรียว/).first(), 'ที่อยู่'), expected(f.getByText('0812343610').first(), 'เบอร์มือถือ'));
+          await snapEvidence(page, 'ทะเบียนผู้ป่วย — หลังบันทึก');
+          await clearEvidenceMarks(page);
+        }
       } else {
         await startClip(page, 'setup');
         // ---------- เตรียม 1: ผู้ป่วย AUTO + Visit ER + คัดกรอง Trauma + ER Arrival EMS ----------
@@ -157,7 +172,7 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
           const patient = { ...newTestPatient('Pher3610'), birthDate: '15/01/2533' };
           const v = await registerAndOpenErVisit(page, patient);
           visit = v;
-          recordMockPatient('SBH-3610', patient, v, 'SBH-3610 · ผู้ป่วย AUTO · Visit ER + คัดกรอง Trauma ESI 3 + ER Arrival EMS + ทะเบียน + ฟอร์ม Trauma Detail (Nurse) · ไม่ปิด Visit (R11)');
+          recordMockPatient('SBH-3610', patient, v, 'SBH-3610 · ผู้ป่วย AUTO · Visit ER + คัดกรอง Trauma ESI 3 + ER Arrival EMS + ทะเบียน + ฟอร์ม Trauma Detail (Nurse)' + (envName() === 'sbh-prod' ? ' · ปิด Visit ที่การเงินท้ายงาน (R237)' : ' · ไม่ปิด Visit (R11)'));
           setup.note('ผู้ป่วย', `${patient.firstName} ${patient.familyName} · HN ${v.hn} · ${v.vn} · ${v.en}`);
           const panel = erTriagePanel(page);
           // dev-x 12 พ.ย. (หลัง deploy 12:37): ฟอร์มย่อยขึ้น "ไม่สามารถแสดงฟอร์มได้" → กด ดาวน์โหลดอีกครั้ง จนฟอร์มขึ้นครบ (R177)
@@ -232,7 +247,9 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
             await f.getByTestId('address-form-current').getByTestId('copy-address-form-button').click();
             await expect(f.getByTestId('address.currentAddressLine')).toHaveValue(prep.registry.houseNo);
           } else {
+            // SBH Prod 16 พ.ย.: ฟอร์มแยกช่อง บ้านเลขที่ / หมู่ → ทะเบียนแสดง "36/10 3, ปากเพรียว …" · API houseno "36/10" + moo "3"
             const address = { houseNo: '36/10', villageNo: '3', location: SARABURI_PAKPHRIAO };
+            prep.registry.houseNo = address.houseNo;
             await fillAddress(f, ADDRESS_BLOCKS.official, address);
             if (await textField(f, ADDRESS_BLOCKS.current, 'houseNo').isVisible().catch(() => false)) await fillAddress(f, ADDRESS_BLOCKS.current, address);
           }
@@ -256,7 +273,7 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
           const occ = f.getByText(/คนขับรถรับจ้าง/).first();
           await expect(occ).toBeVisible({ timeout: 60_000 });
           await page.waitForTimeout(1_500);
-          await markEvidence(expected(f.getByText(/^ไทย$/).first(), 'สัญชาติ ไทย'), expected(occ, 'อาชีพ'), expected(f.getByText(/^36\/10 หมู่ 3, ปากเพรียว/).first(), 'ที่อยู่'), expected(f.getByText('0812343610').first(), 'เบอร์มือถือ'));
+          await markEvidence(expected(f.getByText(/^ไทย$/).first(), 'สัญชาติ ไทย'), expected(occ, 'อาชีพ'), expected(f.getByText(/^36\/10( หมู่)? 3, ปากเพรียว/).first(), 'ที่อยู่'), expected(f.getByText('0812343610').first(), 'เบอร์มือถือ'));
           await snapEvidence(page, 'ทะเบียนผู้ป่วย — หลังบันทึก');
           await clearEvidenceMarks(page);
         });
@@ -391,17 +408,25 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
         note(`${TC(1)} API`, `GET /pher-plus/by-vn/${visit!.vn} → ${res?.status() ?? '-'}`);
         if (res) {
           api = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-          fs.writeFileSync('.cache/3610/api-run.json', JSON.stringify(api, null, 2));
+          fs.writeFileSync(`.cache/3610/api-run${ENV_SUFFIX}.json`, JSON.stringify(api, null, 2));
         }
         await expect(p.section('patient')).toBeVisible({ timeout: 30_000 });
         const tab = norm(await p.tab.innerText());
-        const header = await page.getByText(/สำหรับเจ้าหน้าที่ธุรการ/).count();
+        // หัวแผงเหนือส่วนที่ 1 (ตัวแก้ SBH-4078): Dev-X = <h4> ข้อความล้วน · SBH Prod = ป้ายสีฟ้ามีไอคอน → หาด้วยข้อความ · ไม่มี = แผงเริ่มที่ "1. ข้อมูลผู้ป่วย"
+        const headEl = page.getByText(/^\s*ตรวจสอบส่ง PHER\+/).filter({ visible: true }).first();
+        const headText = (await headEl.count()) ? norm(await headEl.innerText()) : '';
+        // Expected แก้ 16 พ.ย. 2026 (ผู้ใช้ตัดสิน Pass + แก้ Expected · R235) — เดิม แท็บ "ตรวจสอบส่ง PHER+" · หัว "… (สำหรับเจ้าหน้าที่ธุรการ)"
+        const TAB = 'ข้อมูล PHER+';
+        const HEAD = 'ตรวจสอบส่ง PHER+';
         const rows: CompareRow[] = [
-          { label: 'แท็บ', values: ['ตรวจสอบส่ง PHER+', tab], same: tab === 'ตรวจสอบส่ง PHER+' },
-          { label: 'หัวแถบ', values: ['ตรวจสอบส่ง PHER+ (สำหรับเจ้าหน้าที่ธุรการ)', header ? 'มี' : '(ไม่มีหัวแถบ — แผงเริ่มที่ "1. ข้อมูลผู้ป่วย")'], same: header > 0 },
+          { label: 'แท็บ', values: [TAB, tab], same: tab === TAB },
+          { label: 'หัวแผง', values: [HEAD, headText ? headText : '(ไม่มีหัวแผง — แผงเริ่มที่ "1. ข้อมูลผู้ป่วย")'], same: headText === HEAD },
         ];
-        await compare(1, rows);
-        await markEvidence(expected(p.tab, rows[0].same ? 'แท็บ ตรวจสอบส่ง PHER+' : `แท็บ ตรวจสอบส่ง PHER+ · จริง: ${tab}`), expected(p.title('patient'), 'หัวแรกของแผง'));
+        await compare(1, rows, ['Expected (แก้ 16 พ.ย.)', 'หน้าจอ']);
+        await markEvidence(
+          expected(p.tab, rows[0].same ? `แท็บ ${TAB}` : `แท็บ ${TAB} · จริง: ${tab}`),
+          headText ? expected(headEl, rows[1].same ? `หัวแผง ${HEAD}` : `หัวแผง ${HEAD} · จริง: ${headText}`) : expected(p.title('patient'), 'หัวแรกของแผง (ไม่มีหัวแผง)'),
+        );
         expect(bad(rows)).toEqual([]);
       });
       await hideCompareTable(page);
@@ -518,10 +543,14 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
           { label: 'ตำบล', values: [r.location.city, show(got.tambon)], same: has(got.tambon, r.location.city) || /^\d{2,6}$/.test(got.tambon) },
           { label: 'บ้านเลขที่', values: [r.houseNo, show(got.house)], same: got.house.includes(r.houseNo) },
         ];
+        // SBH Prod: ทะเบียนแยกช่องหมู่ (API moo) — แผงไม่มีช่องหมู่ → แสดงไว้ประกอบ ไม่นับผ่าน / ไม่ผ่าน
+        const moo = (api.address as Record<string, string> | undefined)?.moo ?? '';
+        if (moo && !new RegExp(`หมู่\\s*${esc(moo)}`).test(got.house)) rows.push({ label: 'หมู่ (API moo)', values: [moo, '(แผงไม่มีช่องหมู่)'], same: true, result: 'ดูประกอบ' });
         await p.section('patient').evaluate((el) => el.scrollIntoView({ block: 'start' }));
         await compare(7, rows, ['ทะเบียน (กรอกที่เวชระเบียน)', 'แผง PHER+'], 'bottom');
         const badRows = rows.filter((x) => !x.same).map((x) => `${x.label} ${x.values[0]} · จริง: ${x.values[1]}`).join(' / ');
         await markEvidence(expected(p.title('patient'), badRows || 'ตรงทะเบียนทุกช่อง'), ...['สัญชาติ', 'รหัสอาชีพ', 'ขยายอาชีพ', 'เบอร์โทรศัพท์', 'จังหวัด', 'อำเภอ', 'ตำบล', 'บ้านเลขที่'].map((n) => p.value('patient', n)));
+        await holdForClip(page, 3_000); // Sub Agent Prod 16 พ.ย.: คลิป TC-007 กรอบอยู่ 1.2 วินาที (P3)
         expect(bad(rows)).toEqual([]);
       });
       await hideCompareTable(page);
@@ -689,6 +718,7 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
         await p.section('patient').evaluate((el) => el.scrollIntoView({ block: 'start' }));
         await compare(15, rows, ['Expected (แก้ตาม SBH-3972)', 'หน้าจอ'], 'bottom');
         await markEvidence(expected(p.title('patient'), `สิทธิ 2 / 3 ว่าง แสดง "-" · จริง: ${show(v2)} / ${show(v3)}`), p.value('patient', 'สิทธิการรักษา 2'), p.value('patient', 'สิทธิการรักษา 3'));
+        await holdForClip(page, 3_000); // Sub Agent Prod 16 พ.ย.: กรอบ + ตารางอยู่พร้อมกันไม่ถึง 1.2 วินาที
         expect(bad(rows)).toEqual([]);
       });
       await hideCompareTable(page);
@@ -701,9 +731,16 @@ test.describe('SBH-3610 ข้อมูล PHER+', () => {
         const labels = (await p.section(id).locator('.ant-descriptions-item-label').allInnerTexts()).map(norm);
         for (const l of labels) all.push(`${id}.${l}=${await p.read(id, l)}`);
       }
-      fs.writeFileSync('.cache/3610/panel-run.txt', all.join('\n'));
+      fs.writeFileSync(`.cache/3610/panel-run${ENV_SUFFIX}.txt`, all.join('\n'));
       note('ค่าทุกช่องในแผง', all.join(' | ').slice(0, 3000));
       finish();
     },
   );
+
+  test('ปิด Visit ของผู้ป่วยใน SBH3610_CLOSE ที่การเงิน (SBH Prod ท้ายงาน)', { tag: ['@SBH-3610-CLOSE'] }, async ({ page }) => {
+    const [hn, vn] = (process.env.SBH3610_CLOSE ?? '').split(',');
+    test.skip(!hn || !vn, 'ต้องใส่ SBH3610_CLOSE=<HN>,<VN>');
+    const closed = await closeVisitAtCashier(page, hn, vn);
+    console.log(`    ปิด Visit HN ${hn} · ${vn}: ${closed.result}`);
+  });
 });

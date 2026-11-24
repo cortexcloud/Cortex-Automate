@@ -1,0 +1,111 @@
+{
+    "refer_out_no": "0095/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-23 18:30",
+    "refer_expire_date": "2026-12-23 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "2",
+    "emergency": "1",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "SSS",
+        "ref_name": "สิทธิประกันสังคม",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13471",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000095",
+            "cid": "1101700204952",
+            "title_name": "นาย",
+            "first_name": "อภิสิทธิ์",
+            "middle_name": "",
+            "last_name": "ศรีโสภาวงศ์",
+            "gender": "M",
+            "birthdate": "1996-10-02",
+            "mobile_no": "0812349115"
+        },
+        "address": {
+            "no": "115/36",
+            "village_no": "6",
+            "street": "ถนนพหลโยธิน",
+            "subdistrict": "สามเสนใน",
+            "district": "พญาไท",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "พนักงานโรงงาน · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ขับรถจักรยานยนต์ล้มศีรษะกระแทกพื้น ไม่สวมหมวกกันน็อก 17:20 น. สลบ 5 นาทีแล้วรู้สึกตัวดี ต่อมาซึมลง อาเจียน 2 ครั้ง",
+    "test_results": "GCS 15 → 11 (E3V3M5) ใน 1 ชั่วโมง | Rt pupil 4 mm sluggish, Lt 3 mm | Lucid interval | Scalp hematoma right temporal",
+    "initial_diagnosis_free_text": "Traumatic head injury with lucid interval, suspected right epidural hematoma",
+    "initial_diagnosis": [
+        {
+            "icd10": "S06.4",
+            "dx_name": "Epidural haemorrhage",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "9346",
+            "datetime": "2026-11-23 17:45",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Other skeletal traction and immobilization (C-collar)"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-23 17:50",
+            "end_time": "2026-11-23 18:25",
+            "code": "NSS1000",
+            "name": "0.9% NaCl 1,000 ml",
+            "description": "IV 80 ml/hr"
+        },
+        {
+            "start_time": "2026-11-23 18:05",
+            "end_time": "2026-11-23 18:05",
+            "code": "MANN20",
+            "name": "20% Mannitol 250 ml",
+            "description": "1 g/kg IV drip"
+        }
+    ],
+    "treatment_provided": "Hard collar, ยกหัวเตียง 30 องศา, O2 mask with bag 10 LPM, 20% Mannitol 1 g/kg IV, ประเมิน GCS / pupil ทุก 15 นาที",
+    "reason_refer": "ส่งต่อประสาทศัลยแพทย์เพื่อ CT brain และพิจารณาผ่าตัดเปิดกะโหลกด่วน (โรงพยาบาลต้นทางไม่มีประสาทศัลยแพทย์)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | เพื่อนร่วมงานติดตามมาด้วย · แจ้งนายจ้างแล้ว",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "152",
+        "diastolic_bp": "88",
+        "heart_rate": "62",
+        "oxygen_saturation": "97",
+        "pain_score": "6",
+        "respiratory_rate": "16",
+        "temperature": "36.8",
+        "e": "3",
+        "v": "3",
+        "m": "5",
+        "weight": "68",
+        "height": "174",
+        "entry_datetime": "2026-11-23 18:30"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAADICAIAAABZHvsFAAABj0lEQVR42u3SMQ0AAAgEsVfDwIx/bThAAGlSBZdL9cAbkQBDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQGFoFDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6ExtAoYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBpuCzk3s6HzVFpbAAAAAElFTkSuQmCC",
+            "file_name": "x-ray.png",
+            "file_type": "X-RAY"
+        }
+    ]
+}

@@ -88,7 +88,13 @@ export async function gotoErDashboard(page: Page): Promise<ErDashboardEncounter[
 /** ปุ่ม "+ คัดกรอง" บน Dashboard → หน้าคัดกรอง (ข้อมูลผู้ป่วย 3 แบบ + ฟอร์ม) */
 export async function openTriagePage(page: Page) {
   await page.getByRole('button', { name: 'plus คัดกรอง' }).click();
-  await expect(page).toHaveURL(/\/cortex\/er\/triage/);
+  // dev-x 19 พ.ย. 2026 (index-D4lj4a52.js · SBH-3931 Retest): กดปุ่มแล้วบางรอบไม่ไป /er/triage / ไปแล้วเด้งกลับ /er/dashboard เอง → เปิดหน้าคัดกรองด้วย URL ตรง
+  const form = page.getByRole('heading', { name: '1. ข้อมูลผู้ป่วย' });
+  if (!(await form.waitFor({ timeout: 20_000 }).then(() => true, () => false)) || !/\/cortex\/er\/triage/.test(page.url())) {
+    console.log(`    หน้าคัดกรอง ER ไม่ขึ้นหลังกด + คัดกรอง (อยู่ที่ ${page.url()}) — เปิด /cortex/er/triage ตรง`);
+    await page.goto('/cortex/er/triage');
+    await expect(form).toBeVisible({ timeout: 60_000 });
+  }
 }
 
 /** "ผู้ป่วยใหม่" → กรอกเฉพาะช่องบังคับ → ลงทะเบียน → ระบบเปิด modal "เปิด Visit ER" ให้เองพร้อม HN ใหม่ */
@@ -98,10 +104,17 @@ export async function registerNewPatient(page: Page, patient: NewPatient, before
   // ระบบที่ยังไม่มีช่องนี้ (รุ่นเก่า) ข้ามไป · ตัวเลือกอาจมีรหัสนำหน้า ("003 - นาย") → จับคำนำหน้าท้ายข้อความ
   const prefix = page.getByRole('combobox', { name: '* คำนำหน้าชื่อ', exact: true });
   if (await prefix.count()) {
-    const title = patient.gender === 'ชาย' ? 'นาย' : 'นางสาว';
+    // หญิง: dev-x "นางสาว" · SBH Prod (16 พ.ย. 2026) "น.ส." → ลองคำแรกก่อน ไม่เจอค่อยค้นคำที่สอง
+    const titles = patient.gender === 'ชาย' ? ['นาย'] : ['นางสาว', 'น.ส.'];
     await prefix.click();
-    await prefix.fill(title).catch(() => undefined);
-    await page.locator('.ant-select-item-option').filter({ visible: true }).filter({ hasText: new RegExp(`^(\\d+\\s*-\\s*)?${title}$`) }).first().click();
+    for (const [i, title] of titles.entries()) {
+      await prefix.fill(title).catch(() => undefined);
+      const option = page.locator('.ant-select-item-option').filter({ visible: true }).filter({ hasText: new RegExp(`^(\\d+\\s*-\\s*)?${title.replace(/\./g, '\\.')}$`) }).first();
+      const shown = await option.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false);
+      if (i < titles.length - 1 && !shown) continue;
+      await option.click();
+      break;
+    }
   }
   await page.getByRole('textbox', { name: '* เลขบัตรประชาชน', exact: true }).fill(patient.citizenId);
   await page.getByRole('textbox', { name: '* ชื่อ', exact: true }).fill(patient.firstName);

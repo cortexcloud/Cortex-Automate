@@ -30,6 +30,7 @@ import {
   type NurseTask,
 } from './uat-er';
 import { addMedicineToCart, careMenu, draftDischarge, gotoVisit, openPatientAs, requestConsult } from './uat-play';
+import { openWalkInVisit, preAssessmentFromWalkIn } from './bizsim-opd';
 import {
   GCS_COMA,
   GCS_FULL,
@@ -178,7 +179,7 @@ async function prepare(page: Page, plan: Plan) {
   const label = `TOR-M ${plan.key.replace('TORM-', '')}`;
   const resumed = RESUME ? lastRecorded(label) : undefined;
   await gotoErDashboard(page);
-  const fresh: NewPatient = resumed?.patient ?? (plan.prefix ? await nextPrefixedPatient(page, authorization(), plan.prefix) : await nextUatPatient(page, authorization(), plan.uatNo!));
+  const fresh: NewPatient = resumed?.patient ?? (plan.prefix ? await nextMockPatient(page, authorization(), plan.prefix) : await nextUatPatient(page, authorization(), plan.uatNo!));
   const name = `${fresh.firstName} ${fresh.familyName}`;
   let hn = resumed?.visit.hn ?? '';
   let visit: ErVisit | undefined = resumed?.visit;
@@ -449,7 +450,7 @@ async function prepareHistory(page: Page, browser: Browser) {
 
   const st: HxState = RESUME ? readHx() : { done: [], summary: [] };
   if (!RESUME && fs.existsSync(HX_FILE)) console.log(`  ไฟล์สถานะรอบก่อนถูกเขียนทับ (รายเดิม: ${JSON.stringify(readHx().patient?.familyName ?? '-')}) — รอบนี้ลงทะเบียนผู้ป่วยใหม่`);
-  st.patient ??= await nextPrefixedPatient(page, authorization(), 'HX-');
+  st.patient ??= await nextMockPatient(page, authorization(), 'HX-');
   const patient = st.patient;
   const name = `${patient.firstName} ${patient.familyName}`;
   if (RESUME) console.log(`  ทำต่อ ${name} HN ${st.hn ?? '-'} · ทำแล้ว: ${st.done.join(', ') || '-'}`);
@@ -788,6 +789,8 @@ interface RealProfile {
     retriage: TriageFull;
     consult: { clinic: string; problem: string };
     disposition: string;
+    /** ข้อความ S O A P ของ Doctor Progress Note หลัง CPR (ไม่ใส่ = ข้อความชุด UAT เดิม) */
+    soap?: [string, string, string, string];
   };
 }
 
@@ -830,6 +833,7 @@ const REAL_PROFILES: RealProfile[] = [
       { firstName: 'ธนากร', familyName: 'ศรีวงษ์ทอง', gender: 'ชาย', birthDate: '18/08/1981' },
       { firstName: 'วีรพงษ์', familyName: 'จันทร์หอมกุล', gender: 'ชาย', birthDate: '02/02/1979' },
       { firstName: 'ประเสริฐ', familyName: 'บุญมาวงศ์ทอง', gender: 'ชาย', birthDate: '27/06/1983' },
+      { firstName: 'อดิศักดิ์', familyName: 'คงสมบูรณ์ศรี', gender: 'ชาย', birthDate: '15/09/1985' },
     ],
     contact: {
       houseNo: '128/7',
@@ -866,6 +870,9 @@ const REAL_PROFILES: RealProfile[] = [
       { firstName: 'อนุชา', familyName: 'พรหมสุวรรณศรี', gender: 'ชาย', birthDate: '09/09/1986' },
       { firstName: 'กิตติพงษ์', familyName: 'ทองสุขเจริญวงศ์', gender: 'ชาย', birthDate: '14/01/1984' },
       { firstName: 'ณัฐวุฒิ', familyName: 'แสงอรุณรุ่งโรจน์', gender: 'ชาย', birthDate: '30/04/1990' },
+      { firstName: 'ภานุวัฒน์', familyName: 'ศรีสวัสดิ์มงคล', gender: 'ชาย', birthDate: '12/02/1992' },
+      { firstName: 'ศุภชัย', familyName: 'ทองแสงอรุณวงศ์', gender: 'ชาย', birthDate: '19/07/1987' },
+      { firstName: 'เอกชัย', familyName: 'บุญรอดสวัสดิ์กุล', gender: 'ชาย', birthDate: '08/03/1983' },
     ],
     contact: {
       houseNo: '77/15',
@@ -906,11 +913,140 @@ const REAL_PROFILES: RealProfile[] = [
         zone: /Resuscitation/,
         underlying: '',
       },
+      soap: [
+        'หลัง CPR ได้ ROSC ยังซึม ปลุกตื่นลืมตาเมื่อเรียก',
+        'BP 100/62 PR 112 SpO2 95% on O2 GCS E3V3M5 ขาขวาบวมผิดรูป ใส่เฝือกชั่วคราวแล้ว',
+        'Multiple trauma: Head injury (S06.0) + Closed fracture right leg s/p cardiac arrest ROSC',
+        'Monitor neuro signs ทุก 1 ชม. รอผล CT brain รอ Consult ศัลยแพทย์',
+      ],
       consult: { clinic: 'ศัลยกรรม', problem: 'ขอปรึกษาศัลยแพทย์: Multiple trauma จากอุบัติเหตุจักรยานยนต์ หลัง CPR ได้ ROSC สงสัย Head injury + Fracture femur ขวา' },
       disposition: 'With Approval',
     },
   },
+  // ผู้ใช้สั่ง 16 พ.ย. 2026 "คนไข้ Trauma / Non-Trauma ข้อมูลครบ ชื่อเสมือนจริง สั่ง Order และ Discharge แล้ว" → ผู้ใช้เลือก
+  // Trauma 1 + Non-Trauma 1 · จบที่ลงนาม Disposition ไม่ปิด Visit — Trauma ใช้ TORM-REAL-FULL · Non-Trauma = โปรไฟล์นี้ (ขั้นเดียวกัน)
+  {
+    key: 'TORM-REAL-FULL-NT',
+    title: 'คนไข้ชื่อเหมือนจริง Non-Trauma ครบทุกขั้น: คัดกรอง STEMI → Note → Order 4 ประเภท → รับงานพยาบาล → คัดกรองซ้ำ → CPR → Progress Note → Consult → ลงนาม Disposition (ค้าง Visit)',
+    names: [
+      { firstName: 'วิรัตน์', familyName: 'ชัยมงคลวัฒนา', gender: 'ชาย', birthDate: '23/06/1961' },
+      { firstName: 'ประยูร', familyName: 'แก้วประเสริฐศักดิ์', gender: 'ชาย', birthDate: '11/12/1958' },
+      { firstName: 'สุนทร', familyName: 'ศรีบุญเรืองชัย', gender: 'ชาย', birthDate: '04/04/1963' },
+    ],
+    contact: {
+      houseNo: '19/4',
+      subDistrict: 'ตลิ่งชัน',
+      extra: [
+        [/moo|villageNo/i, '4'],
+        [/village(Name)?$|building/i, 'หมู่บ้านเพชรสระบุรี'],
+        [/soi|alley|lane/i, 'ซอยสวนพริกไทย 3'],
+        [/road|street/i, 'ถนนสวนพริกไทย'],
+      ],
+    },
+    allergy: 'amoxicillin',
+    ud: ['Hypertension', 'Type 2 diabetes mellitus', 'Hyperlipidemia'],
+    triage: {
+      level: 2,
+      vitals: { systolic: '152', diastolic: '94', pr: '106', rr: '22', temp: '36.7', spo2: '95', painScore: '8' },
+      gcs: GCS_FULL,
+      fastTrack: /STEMI/i,
+      transporter: 'นางวันเพ็ญ (ภรรยา)',
+      illness: 'เจ็บแน่นหน้าอกด้านซ้ายร้าวไปแขนซ้ายและกราม เหงื่อออก ใจสั่น คลื่นไส้ 1 ชั่วโมงก่อนมา เป็นต่อเนื่องไม่หายเมื่อพัก สูบบุหรี่วันละ 10 มวน',
+      weight: '78',
+      height: '168',
+    },
+    full: {
+      dx: 'I21.0',
+      noteIllness: 'เจ็บแน่นหน้าอกซ้ายร้าวไปแขนซ้ายและกราม 1 ชั่วโมงก่อนมา เหงื่อออก EKG ST elevation V1-V4 สงสัย Acute anterior STEMI ให้ Aspirin 300 mg เคี้ยว Clopidogrel 600 mg แจ้งทีม Cardio',
+      retriage: {
+        level: 1,
+        vitals: TOR_VITALS_CRITICAL,
+        gcs: GCS_COMA,
+        chiefComplaint: false,
+        illness: 'ระหว่างรอทีม Cardio Monitor ขึ้น VF หมดสติ คลำชีพจร Carotid ไม่ได้ เริ่ม CPR',
+        zone: /Resuscitation/,
+        underlying: '',
+      },
+      consult: { clinic: 'อายุรกรรม', problem: 'ขอปรึกษาอายุรแพทย์หัวใจ: Acute anterior STEMI หลัง CPR (VF) ได้ ROSC พิจารณา Primary PCI / ยาละลายลิ่มเลือด' },
+      disposition: 'With Approval',
+      soap: [
+        'หลัง CPR ได้ ROSC ผู้ป่วยเริ่มรู้สึกตัว ยังเจ็บแน่นหน้าอก',
+        'BP 104/66 PR 98 SpO2 96% on O2 EKG ST elevation V1-V4 คงเดิม',
+        'Acute anterior STEMI s/p cardiac arrest (VF) ROSC',
+        'Monitor EKG ต่อเนื่อง รอ Consult อายุรแพทย์หัวใจ เตรียมส่ง Cath lab',
+      ],
+    },
+  },
 ];
+
+// ---------- ชื่อเสมือนจริง (ผู้ใช้สั่ง 16 พ.ย. 2026: ชุดเรียงคิว Q1–Q5 · HX · MC · OPD ใช้ชื่อเสมือนจริง) ----------
+// ชื่อสมมติทั้งหมด — ก่อนใช้ค้นในระบบก่อน ชื่อ-นามสกุลซ้ำ = ข้าม (R15) · หมดรายชื่อ = เพิ่มใน REALISTIC_NAMES
+/** TORM_REAL_NAMES=1 — ชุดเรียงคิว (Q1–Q5) / TORM-HX / TORM-MC ใช้ชื่อเสมือนจริงแทน "UAT <prefix>xx" */
+const REAL_NAMES_MODE = process.env.TORM_REAL_NAMES === '1';
+
+const REALISTIC_NAMES: Omit<NewPatient, 'citizenId'>[] = [
+  { firstName: 'ศักดิ์ชัย', familyName: 'พึ่งบุญประเสริฐ', gender: 'ชาย', birthDate: '17/02/1975' },
+  { firstName: 'อรอุมา', familyName: 'ทรัพย์สมบูรณ์ชัย', gender: 'หญิง', birthDate: '08/10/1982' },
+  { firstName: 'ธีรศักดิ์', familyName: 'มั่นคงวิริยกุล', gender: 'ชาย', birthDate: '29/05/1969' },
+  { firstName: 'จันทร์เพ็ญ', familyName: 'สุขเกษมวัฒนา', gender: 'หญิง', birthDate: '03/03/1958' },
+  { firstName: 'ปิยะพงษ์', familyName: 'ศรีเมืองแก้วกุล', gender: 'ชาย', birthDate: '12/07/1991' },
+  { firstName: 'กาญจนา', familyName: 'บุญยืนยงสกุล', gender: 'หญิง', birthDate: '25/11/1987' },
+  { firstName: 'สุรชัย', familyName: 'อ่อนน้อมวิเศษ', gender: 'ชาย', birthDate: '06/01/1966' },
+  { firstName: 'นงลักษณ์', familyName: 'เพชรรัตนโชติ', gender: 'หญิง', birthDate: '19/09/1973' },
+  { firstName: 'อำนาจ', familyName: 'ทองดีศรีสุข', gender: 'ชาย', birthDate: '14/04/1952' },
+  { firstName: 'รัชนี', familyName: 'แสงจันทร์วิไล', gender: 'หญิง', birthDate: '30/06/1995' },
+  { firstName: 'เกรียงไกร', familyName: 'ประเสริฐพงษ์วงศ์', gender: 'ชาย', birthDate: '21/08/1984' },
+  { firstName: 'สายสุนีย์', familyName: 'มีโชคชัยสกุล', gender: 'หญิง', birthDate: '02/12/1963' },
+  { firstName: 'ไพโรจน์', familyName: 'เรืองศรีวิไลกุล', gender: 'ชาย', birthDate: '10/03/1978' },
+  { firstName: 'วันวิสา', familyName: 'ชื่นบุญเจริญสุข', gender: 'หญิง', birthDate: '27/01/1999' },
+  { firstName: 'ชาตรี', familyName: 'นิลวงศ์ประเสริฐ', gender: 'ชาย', birthDate: '05/05/1971' },
+  { firstName: 'บุษบา', familyName: 'แก้วกาญจนวิไล', gender: 'หญิง', birthDate: '16/08/1980' },
+  { firstName: 'ณรงค์ศักดิ์', familyName: 'ศรีอุดมพันธุ์กุล', gender: 'ชาย', birthDate: '09/11/1960' },
+  { firstName: 'ปราณี', familyName: 'สุวรรณโชติกุล', gender: 'หญิง', birthDate: '22/04/1955' },
+  { firstName: 'ธนวัฒน์', familyName: 'จิตรมั่นคงชัย', gender: 'ชาย', birthDate: '18/10/1993' },
+  { firstName: 'เยาวลักษณ์', familyName: 'บุญเกิดรุ่งเรือง', gender: 'หญิง', birthDate: '07/07/1976' },
+  { firstName: 'สมชาย', familyName: 'พันธ์วิไลศักดิ์', gender: 'ชาย', birthDate: '13/02/1968' },
+  { firstName: 'ศิริพร', familyName: 'เจริญศรีวัฒนกุล', gender: 'หญิง', birthDate: '28/12/1989' },
+  // เพิ่ม 23 พ.ย. 2026 (Mock รอบ 2 — ชื่อชุดแรกใช้ไป 12 ชื่อ)
+  { firstName: 'วิชัย', familyName: 'บุญประเสริฐสุขกุล', gender: 'ชาย', birthDate: '03/09/1962' },
+  { firstName: 'ลำดวน', familyName: 'ศรีทองคำวงศ์', gender: 'หญิง', birthDate: '14/05/1959' },
+  { firstName: 'พงศกร', familyName: 'แสงทองประเสริฐ', gender: 'ชาย', birthDate: '21/02/1988' },
+  { firstName: 'สุนันทา', familyName: 'วงศ์ไพบูลย์สุข', gender: 'หญิง', birthDate: '09/10/1977' },
+  { firstName: 'ประวิทย์', familyName: 'มณีรัตน์ศรีกุล', gender: 'ชาย', birthDate: '30/07/1970' },
+  { firstName: 'อัญชลี', familyName: 'ทองสุขวิไลวงศ์', gender: 'หญิง', birthDate: '18/03/1994' },
+  { firstName: 'บรรจง', familyName: 'เพ็ชรสุวรรณกุล', gender: 'ชาย', birthDate: '11/11/1957' },
+  { firstName: 'จิราพร', familyName: 'ศรีเจริญพรวงศ์', gender: 'หญิง', birthDate: '05/06/1985' },
+  { firstName: 'ทวีศักดิ์', familyName: 'ขจรศรีวัฒนา', gender: 'ชาย', birthDate: '24/12/1974' },
+  { firstName: 'มยุรี', familyName: 'แก้วบุญเรืองกุล', gender: 'หญิง', birthDate: '16/01/1968' },
+  { firstName: 'กิตติศักดิ์', familyName: 'พึ่งทองวิไล', gender: 'ชาย', birthDate: '07/08/1990' },
+  { firstName: 'สมจิตร', familyName: 'นาคสุวรรณวงศ์', gender: 'หญิง', birthDate: '29/04/1953' },
+  { firstName: 'ชัยวัฒน์', familyName: 'ประเสริฐศรีโชติ', gender: 'ชาย', birthDate: '12/12/1981' },
+  { firstName: 'ปัณณิตา', familyName: 'สุขสวัสดิ์มงคล', gender: 'หญิง', birthDate: '22/09/1998' },
+  { firstName: 'สุพจน์', familyName: 'ทองดีวิริยะกุล', gender: 'ชาย', birthDate: '01/06/1966' },
+];
+
+/** ชื่อ-นามสกุลนี้มีในระบบแล้วหรือไม่ (ค้นด้วยชื่อต้น · อ่านอย่างเดียว) */
+async function nameTaken(page: Page, authorization: string, candidate: Pick<NewPatient, 'firstName' | 'familyName'>): Promise<boolean> {
+  const res = await page.request.get(`/new-demographic-api/patients?filter[name][startsWith]=${encodeURIComponent(candidate.firstName)}&perPage=1000`, { headers: { authorization } });
+  expect(res.ok(), `ค้นชื่อ ${candidate.firstName} ได้ ${res.status()}`).toBe(true);
+  const { data } = (await res.json()) as { data: { firstName?: string; familyName?: string }[] };
+  const dup = data.some((p) => p.firstName === candidate.firstName && p.familyName === candidate.familyName);
+  console.log(`  ค้นชื่อ ${candidate.firstName} ${candidate.familyName}: ${dup ? 'มีในระบบแล้ว — ข้าม' : 'ไม่ซ้ำ'} (ชื่อต้นนี้มี ${data.length} คน)`);
+  return dup;
+}
+
+/** ผู้ป่วยใหม่ชื่อเสมือนจริงตัวแรกใน REALISTIC_NAMES ที่ยังไม่มีในระบบ */
+async function nextRealisticPatient(page: Page, authorization: string): Promise<NewPatient> {
+  for (const candidate of REALISTIC_NAMES) {
+    if (!(await nameTaken(page, authorization, candidate))) return { ...candidate, citizenId: randomThaiId() };
+  }
+  throw new Error('ชื่อเสมือนจริงทุกชื่อมีในระบบแล้ว — เพิ่มชื่อใน REALISTIC_NAMES');
+}
+
+/** ชุดเรียงคิว / HX / MC: TORM_REAL_NAMES=1 → ชื่อเสมือนจริง · ไม่ตั้ง → "UAT <prefix>xx" แบบเดิม */
+async function nextMockPatient(page: Page, authorization: string, prefix: string): Promise<NewPatient> {
+  return REAL_NAMES_MODE ? nextRealisticPatient(page, authorization) : nextPrefixedPatient(page, authorization, prefix);
+}
 
 async function prepareRealPatient(page: Page, profile: RealProfile, browser?: Browser) {
   test.setTimeout(TEST_TIMEOUT);
@@ -934,12 +1070,7 @@ async function prepareRealPatient(page: Page, profile: RealProfile, browser?: Br
   if (!st.patient) {
     // ชื่อต้องไม่ซ้ำกับคนที่มีในระบบ (R15) — ค้นด้วยชื่อต้น (อ่านอย่างเดียว) แล้วเทียบชื่อ-สกุล
     for (const candidate of REAL_NAMES) {
-      const res = await page.request.get(`/new-demographic-api/patients?filter[name][startsWith]=${encodeURIComponent(candidate.firstName)}&perPage=1000`, { headers: { authorization: authorization() } });
-      expect(res.ok(), `ค้นชื่อ ${candidate.firstName} ได้ ${res.status()}`).toBe(true);
-      const { data } = (await res.json()) as { data: { firstName?: string; familyName?: string }[] };
-      const dup = data.some((p) => p.firstName === candidate.firstName && p.familyName === candidate.familyName);
-      console.log(`  ค้นชื่อ ${candidate.firstName} ${candidate.familyName}: ${dup ? 'มีในระบบแล้ว — ข้าม' : 'ไม่ซ้ำ'} (ชื่อต้นนี้มี ${data.length} คน)`);
-      if (!dup) {
+      if (!(await nameTaken(page, authorization(), candidate))) {
         st.patient = { ...candidate, citizenId: randomThaiId() };
         break;
       }
@@ -1080,7 +1211,7 @@ async function prepareRealPatient(page: Page, profile: RealProfile, browser?: Br
       await stage('cpr-stop', 'CPR: Stop CPR (ได้ ROSC)', async () => `Stop CPR ${await cprEvent(page, 'Stop CPR')}`);
       await stage('progress', 'Doctor Progress Note หลัง CPR (SOAP)', async () => {
         await gotoVisit(page, visit);
-        const r = await saveProgressNoteFull(page, 1);
+        const r = await saveProgressNoteFull(page, 1, undefined, full.soap);
         return `Progress Note${r.performTime ? ` (Perform time ${r.performTime})` : ''}`;
       });
       await stage('consult', `ขอ Consult คลินิก${full.consult.clinic} (หน้าต่างบัญชี Doctor · ไม่ตอบกลับ)`, async () => {
@@ -1271,7 +1402,7 @@ async function prepareMassCasualty(page: Page) {
     for (let i = st.people.length; i < MC_PLAN.length; i++) {
       const ok = await play.step(`ลงทะเบียนรายที่ ${i + 1} ครบทุกช่อง (ยังไม่เปิด Visit)`, async () => {
         await gotoErDashboard(page);
-        const fresh = await nextPrefixedPatient(page, authorization(), 'MC-');
+        const fresh = await nextMockPatient(page, authorization(), 'MC-');
         const reg = await registerFull(page, fresh, { withoutVisit: true });
         noteFilled(play, `ลงทะเบียนรายที่ ${i + 1} (${fresh.firstName} ${fresh.familyName} HN ${reg.hn})`, reg.filled, reg.skipped);
         st.people.push({ patient: fresh, hn: reg.hn });
@@ -1530,16 +1661,19 @@ async function fillPherForm(nurse: Page, c: PherCase, note: (t: string) => void)
   if (!(await root.isVisible().catch(() => false))) {
     await careMenu(nurse, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
     const formSelect = main.getByText('เลือกฟอร์ม', { exact: true }).first().locator('xpath=following::div[contains(concat(" ", @class, " "), " ant-select ")][1]');
-    await formSelect.click();
-    const option = mcOptions(nurse).filter({ hasText: /^Trauma Detail For Pher Plus$/ });
+    const option = mcOptions(nurse).filter({ hasText: /^Trauma Detail For Pher Plus$/ }).first();
     const holder = nurse.locator('.ant-select-dropdown:visible .rc-virtual-list-holder').first();
-    await expect.poll(() => holder.evaluate((el) => el.scrollHeight - el.clientHeight), { message: 'รายการฟอร์มต้องโหลดครบ', timeout: 45_000 }).toBeGreaterThan(400);
-    for (let i = 0; i < 80 && !(await option.first().isVisible().catch(() => false)); i++) {
-      await holder.evaluate((el) => { el.scrollTop += Math.max(60, el.clientHeight / 2); });
-      await nurse.waitForTimeout(350);
-    }
-    await expect(option.first(), 'ต้องมีฟอร์ม Trauma Detail For Pher Plus').toBeVisible();
-    await option.first().click();
+    // dropdown หุบเองระหว่างเลื่อน (รายการโหลดใหม่ — SBH Prod 16 พ.ย. 2026 · dev-x 12 พ.ย.) → เปิดใหม่ทุกครั้งที่หุบ (แบบ spec SBH-3610)
+    await expect(async () => {
+      if (!(await holder.isVisible().catch(() => false))) await formSelect.click();
+      await expect.poll(() => holder.evaluate((el) => el.scrollHeight - el.clientHeight), { message: 'รายการฟอร์มต้องโหลดครบ', timeout: 15_000 }).toBeGreaterThan(400);
+      for (let i = 0; i < 80 && !(await option.isVisible().catch(() => false)); i++) {
+        await holder.evaluate((el) => { el.scrollTop += Math.max(60, el.clientHeight / 2); }, undefined, { timeout: 3_000 });
+        await nurse.waitForTimeout(350);
+      }
+      await expect(option, 'ต้องมีฟอร์ม Trauma Detail For Pher Plus').toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 120_000 });
+    await option.click();
   }
   await expect(combo('ดูแลการหายใจ'), 'ฟอร์มต้องโหลดขึ้น').toBeVisible({ timeout: 60_000 });
   await nurse.waitForTimeout(5_000); // แถบ "กำลังรอการเชื่อมต่อตัวกรอกข้อมูล" ~4 วิ
@@ -1702,7 +1836,71 @@ async function preparePher(page: Page, browser: Browser) {
   expect(failed, `${key}: ฟอร์มที่บันทึกไม่สำเร็จ`).toEqual([]);
 }
 
+// ---------- TORM-OPD คนไข้ OPD ชื่อเสมือนจริง คัดกรองแล้ว (ผู้ใช้สั่ง 16 พ.ย. 2026 "คนไข้ OPD 1 คนสร้างทิ้งไว้ คัดกรองแล้ว") ----------
+// ลงทะเบียนครบ (ไม่เปิด Visit ER) → เปิด Visit Walk-in คลินิกอายุรกรรมโรคทั่วไป → แบบคัดกรอง (แท็บคำขอ Walk-in) → ลงตารางแพทย์ (= เช็คอิน รอตรวจ)
+// ไม่ลง OPD Note · ไม่ปิด Visit — ใช้ helper ชุดเดียวกับ BizSim OPD
+const OPD_ILLNESS = 'ปวดหลังส่วนล่างร้าวลงขาซ้าย 3 วัน หลังยกกระสอบข้าวสาร ปวดมากเวลาก้ม ไม่มีชา ไม่มีอ่อนแรง ปัสสาวะอุจจาระปกติ';
+
+async function prepareOpdPatient(page: Page) {
+  test.setTimeout(TEST_TIMEOUT);
+  const key = 'TORM-OPD';
+  const play = new TorPlay(page, key);
+  const authorization = trackAuthorization(page);
+  console.log(`\n===== ${key} (${SYSTEM}) — คนไข้ OPD ชื่อเสมือนจริง คัดกรองแล้ว · เริ่ม ${hhmm(new Date())} =====`);
+  await gotoErDashboard(page);
+  // TORM_RESUME=1 — ทำขั้นที่ค้างต่อกับคนไข้รายล่าสุด (สถานะใน .cache/torm-opd-<ระบบ>.json)
+  const OPD_FILE = path.join(__dirname, '..', '.cache', `torm-opd-${SYSTEM}.json`);
+  type OpdState = { patient: NewPatient; hn: string; visit: { vn?: string; en?: string }; done: string[]; summary: string[] };
+  const st: Partial<OpdState> & { done: string[]; summary: string[] } =
+    RESUME && fs.existsSync(OPD_FILE) ? JSON.parse(fs.readFileSync(OPD_FILE, 'utf8')) : { done: [], summary: [] };
+  st.patient ??= await nextRealisticPatient(page, authorization());
+  st.visit ??= {};
+  const patient = st.patient;
+  const name = `${patient.firstName} ${patient.familyName}`;
+  const save = () => {
+    fs.mkdirSync(path.dirname(OPD_FILE), { recursive: true });
+    fs.writeFileSync(OPD_FILE, JSON.stringify(st, null, 2));
+  };
+  save();
+  const must = async (id: string, title: string, body: () => Promise<string>) => {
+    if (st.done.includes(id)) return console.log(`  – ข้าม (ทำไว้แล้ว): ${title}`);
+    const result = await play.step(title, body);
+    if (result === undefined) throw new Error(`${key}: ขั้น "${title}" ไม่สำเร็จ — หยุด · ทำต่อด้วย TORM_RESUME=1`);
+    st.summary.push(result);
+    st.done.push(id);
+    save();
+  };
+  try {
+    await must('register', `ลงทะเบียน ${name} (${patient.gender} เกิด ${patient.birthDate}) ครบข้อมูล ไม่เปิด Visit`, async () => {
+      const r = await registerFull(page, patient, { withoutVisit: true });
+      st.hn = r.hn;
+      noteFilled(play, 'ลงทะเบียน', r.filled, r.skipped);
+      return `ลงทะเบียน HN ${r.hn}`;
+    });
+    const hn = st.hn!;
+    await must('open', 'เปิด Visit Walk-in คลินิกอายุรกรรมโรคทั่วไป', async () => {
+      const v = await openWalkInVisit(page, hn);
+      st.visit = { vn: v.vn, en: v.en };
+      return `Visit OPD ${v.vn} · ${v.en}`;
+    });
+    await must('screen', 'คัดกรอง (แบบคัดกรอง แท็บคำขอ Walk-in): การมาถึง · สัญญาณชีพ · น้ำหนัก / ส่วนสูง · อาการสำคัญ · ประวัติเจ็บป่วยปัจจุบัน', async () => {
+      await preAssessmentFromWalkIn(page, hn, OPD_ILLNESS);
+      return 'คัดกรองแล้ว';
+    });
+    await must('schedule', 'ลงตารางแพทย์ (= เช็คอิน รอตรวจ)', async () => {
+      const s = await scheduleWalkInRequest(page, hn);
+      return `ลงตาราง ${s.doctor} ช่วง ${s.slot} (รอตรวจ)`;
+    });
+  } finally {
+    if (st.hn) recordMockPatient('TOR-M OPD', patient, { hn: st.hn, ...st.visit }, `${RESUME ? '(ทำต่อ TORM_RESUME) ' : ''}คนไข้ OPD ชื่อเสมือนจริง: ${st.summary.join(' · ')} · ยังไม่ตรวจ ค้าง Visit OPD${play.notes.length ? ` ‖ ข้อสังเกต: ${play.notes.join(' ‖ ')}` : ''}`);
+    play.finish();
+  }
+  const failed = play.results.filter((r) => !r.ok);
+  expect(failed.map((f) => `${f.title} — ${f.detail ?? ''}`), `${key}: ขั้นที่เตรียมไม่สำเร็จ`).toEqual([]);
+}
+
 test.describe(`Mock Data ชุด TOR (${SYSTEM})`, () => {
+  test('TORM-OPD คนไข้ OPD ชื่อเสมือนจริง คัดกรองแล้ว รอตรวจ (ไม่ปิด Visit)', { tag: ['@TORM-OPD'] }, async ({ page }) => prepareOpdPatient(page));
   for (const plan of PLANS) {
     test(`${plan.key} ${plan.title}`, { tag: [`@${plan.key}`] }, async ({ page }) => prepare(page, plan));
   }

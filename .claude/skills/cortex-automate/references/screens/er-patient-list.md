@@ -35,3 +35,21 @@ dev-x 3 พ.ย. 2026 · ไฟล์แอป `index-BneIKgug.js` / `index-5sq_
 - อายุต่ำกว่า 1 ปีแสดง "-" และเรียงไปท้ายทั้ง 2 ทิศ (เหมือน dev-x · BA ยืนยันให้แสดงได้) · บอร์ดยังใช้ "Zone Isolate" · tooltip ชิป Lab ไม่มีชื่อ order
 - ชิป Order สีเขียว: บน Prod สร้างด้วย Consult ที่ตอบแล้วไม่ได้ (ดู screens/sbh-prod.md "Consult จาก ER")
 - **ชิปยา (Prod 6 พ.ย. ตรวจจากโค้ด + ข้อมูลจริง)**: ข้อมูลจาก graphql `GetVisitMedicationStatusSummaries(vns)` → `{ completedItemCount, items[{source PENDING_MEDICATION_ORDER|PRESCRIPTION, status WAITING_RECEIVE|WAITING_REVIEW, pharmacyRoom}] }` · มี item ค้าง = pending (ส้ม) · ไม่มีค้างและ completedItemCount > 0 = done (เขียว · tooltip "ยา: จ่ายแล้ว n ใบสั่งยา") · **สร้างใบยาแล้วยังไม่จ่าย = ส้ม** · ทำเขียวบน Prod: One Day Order MED0000619 + ส่งคำสั่ง → ห้องยาชั้น 1 `createPrescriptionAt` → `chargeItems` + ยอด 0 = `createInvoicesOnly` → จัดยาแล้ว / ยืนยันรอจ่าย / จ่ายยา (เทส `@P3181-med`) · ห้องยาบน Prod ช่องเลขที่ใบยาในแถวเป็น "01001" (ไม่มี " - ชื่อ") → `dispensePrescription()` ของ BizSim คลิกไม่เจอ ใช้ `td.nth(1)`
+
+## ความกว้างคอลัมน์รุ่นตัวแก้ SBH-4239 (Dev-X 18 พ.ย. 2026 · ไฟล์แอป `index-Y1441oyS.js` deploy 16:58 · chunk รายการ `index-Bg8K9aBL.js` — หาด้วยคำ `er-patient-list-prefs`)
+
+- ตาราง `tableLayout:"fixed"` + `scroll:{x:<ผลรวม width ของคอลัมน์ที่แสดง>}` · width ในโค้ด: คิว **136** (เดิม 76 · Flex `wrap` ให้ปุ่มจบคิวขึ้นบรรทัดใหม่) · ESI 56 · ชื่อ-สกุล 160 · HN 80 · AN 100 · VN 120 · อายุ 60 · เพศ 84 · โซน 108 · CC 180 · Diagnosis 200 · Trauma 130 · MEWS 60 · GCS 76 · **Order = 5×24 + 4×4 + 4×2 = 144** (เดิม 200) · ชำระเงิน 64 · สิทธิ 160 · แพทย์ 120 · สถานะ 96 → 13 คอลัมน์ default รวม 1,244 px
+- ช่องคิว: จบคิวแล้ว = 2 บรรทัด "<เลข>" / "จบคิวแล้ว" (ไม่มีปุ่ม) · ปุ่มเรียกคิวต้อง `canCall` + สิทธิ์ · ปุ่มจบคิว `queue-exam:complete` + `canComplete` (มีหลังเรียกคิวแล้ว)
+- วัด "ปุ่มอยู่ในช่อง": `getBoundingClientRect` ของปุ่มเทียบ td + `elementFromPoint` จุดกลางปุ่ม (คอลัมน์คิวตรึงซ้าย ปุ่มที่ล้นจะถูกคอลัมน์ถัดไปบัง) — `measureCell()` ในสเปก `SBH-4239-er-list-column-width.spec.ts`
+
+## คอลัมน์ LOS รุ่น SBH-4244 (Dev-X 19 พ.ย. 2026 · ไฟล์แอป `index-D4lj4a52.js` → deploy 17:48 `index-GvixjhdE.js` · chunk รายการ `index-FPjiTKvy.js` / `index-UfZsA2qG.js` — หาด้วยคำ `erDepartureAt`)
+
+- API `GET /er/dashboard/encounters` มี `erDepartureAt` (+ `visitClosed` · `departedAt` · `admitRequestedAt` · `startedTreatmentAt` · `treatmentStage`) · คอลัมน์ key `los` width 110 อยู่ก่อน "สถานะ" เป็นค่าเริ่มต้น
+- LOS (วินาที): ยกเลิก / ไม่มี arrivedAt → "-" · ไม่มี erDepartureAt + สถานะ ส่งคลินิก / รับเป็นผู้ป่วยใน / จำหน่าย / เสร็จสิ้น → "-" · ไม่มี erDepartureAt อื่นๆ → นับถึงตอนนี้ · มี → erDepartureAt − arrivedAt · ข้อมูลจริงวันที่ทดสอบ "-" มีเฉพาะแท็บยกเลิก (ไม่มีแท็บที่ "-" ปนกับค่า)
+- รูปแบบ (locale er `duration.*`): "< 1 นาที" · "Y นาที" · "X ชม." (นาที = 0) · "X ชม. Y นาที" · เกิน 24 ชม. ยังเป็นชั่วโมง (79 ชม. 1 นาที) · บอร์ดใช้ `waitTriageTimeLabel` "รอคัดกรอง …" · `waitTimeLabel` "รอ …" · `bedWaitTimeLabel` "รอเตียงมาแล้ว …" · `waitTimeOverdue` "เกินเป้าหมาย …"
+- เรียง: sorter `["descend","ascend"]` (คลิกแรก = มาก→น้อย) · null ท้ายทั้ง 2 ทิศ · ไม่มีหัวไหนอยู่ในสถานะเรียงตอนเปิดหน้า (ESI → คิว)
+- erDepartureAt จริง: ลงเตียง IPD (putToBed) = เวลาลงเตียง · ยืนยันจำหน่ายจากแท็บรอจำหน่าย · ส่งคลินิก (opd-referral) · ปิด Visit ที่การเงิน (ไม่มี Admission / มี AN ไม่มีเตียง = SSB) · รอเตียง + ปิด Visit = null (LOS เดินต่อ)
+- **แผงคอลัมน์ = ปุ่ม `ตั้งค่าตาราง` (⋮)** ไม่ใช่ปุ่ม "คอลัมน์" ของ SBH-3181 แล้ว · ปุ่มตา `ซ่อน LOS` / `แสดง LOS` · ลากเรียง · ปักหมุด · "ไม่กำหนดการเรียง / น้อยไปมาก" · `คืนค่าเริ่มต้นปัจจุบัน` · **ห้ามกด `แก้ไขค่าเริ่มต้นของโรงพยาบาล`** · แผงขึ้น "บันทึกแล้ว" = เก็บในบัญชี (localStorage ไม่มี key `er-patient-list-prefs` แล้ว) → ซ่อนแล้วต้องแสดงคืน · ปิดแผง: คลิกที่ว่าง
+- เป้าเวลารอ ESI 3 บน Dev-X = `waitTimeLimitSeconds` 3600 (60 นาที) ไม่ใช่ 30 นาทีตามการ์ด
+- อ่านตารางทันทีหลังเปิดหน้า / กดแท็บ ได้ 0 แถว (ตารางขึ้น "ว่าง" ชั่วครู่ก่อนข้อมูลมา) → รอ `tr.ant-table-row` แถวแรกก่อนอ่าน (spec SBH-4244 `tableRows`)
+- ขั้นเตรียมผู้ป่วยทุกสถานะอยู่ใน spec `tests/modules/er/SBH-4244-er-list-los.spec.ts` (PREP-A…K: รอคัดกรอง · ESI 3 · กำลังตรวจ · รอจำหน่าย · รอเตียง · Admit+เตียง · จำหน่าย · ส่งคลินิก · ปิด Visit · ยกเลิก · SSB)

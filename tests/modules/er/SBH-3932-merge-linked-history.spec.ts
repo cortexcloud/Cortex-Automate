@@ -258,11 +258,15 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const ens = await historyEns(doc);
         const api = [...(await histApi(P1.hn)), ...(await histApi(S1.hn))];
         const date = (en: string) => api.find((d) => d.en === en)?.createdAt ?? '-';
-        await showCompareTable(doc, 'ลำดับรายการ (บนลงล่าง)', ['ลำดับบนจอ', 'เวลาเปิด Visit'], [
-          { label: `S1 ${S1.en}`, values: [ens.includes(S1.en!) ? String(ens.indexOf(S1.en!) + 1) : 'ไม่มีในรายการ', date(S1.en!)], same: ens.indexOf(S1.en!) === 0 },
-          { label: `P1 ${P1.en}`, values: [String(ens.indexOf(P1.en!) + 1), date(P1.en!)], same: ens.indexOf(P1.en!) > ens.indexOf(S1.en!) },
-        ], { side: 'right', width: '640px' });
-        await markEvidence(expected(p1Row(), ens.includes(S1.en!) ? 'ลำดับใหม่ → เก่า' : `ต้องมี S1 อยู่บน P1 · จริง: ไม่มี S1`));
+        // Retest 16 พ.ย.: นับทุกรายการบนจอ (รวม Visit OPD ใหม่ของ P1 จาก TC-028) — เทียบว่าเวลาเปิด Visit เรียงใหม่ → เก่า ทีละแถว
+        const owner = (en: string) => (en === S1.en ? `S1 (จาก HN ${S1.hn})` : 'P1');
+        const bkk = (iso: string) => (iso === '-' ? '-' : new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' }));
+        await showCompareTable(doc, 'ลำดับรายการ (บนลงล่าง) — ต้องใหม่ → เก่า', ['ลำดับบนจอ', 'เวลาเปิด Visit'], ens.map((en, i) => ({
+          label: `${owner(en)} ${en}`,
+          values: [String(i + 1), bkk(date(en))],
+          same: i === 0 || date(ens[i - 1]) >= date(en),
+        })), { side: 'right', width: '640px' });
+        await markEvidence(...(ens.includes(S1.en!) ? [expected(s1Row(), 'S1 ใหม่กว่า อยู่บน'), expected(p1Row(), 'P1 เก่ากว่า อยู่ล่าง')] : [expected(p1Row(), `ต้องมี S1 อยู่บน P1 · จริง: ไม่มี S1`)]));
         expect(ens.includes(S1.en!), `ต้องมี ${S1.en} ในรายการก่อนตรวจลำดับ`).toBeTruthy();
         expect(ens.indexOf(S1.en!), 'Visit ของ S1 (ใหม่กว่า) ต้องอยู่บน Visit ของ P1').toBeLessThan(ens.indexOf(P1.en!));
       });
@@ -305,9 +309,15 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         await s1Row().click();
         await doc.waitForTimeout(6_000);
         const found = await findTokens(doc, tokens);
-        await markEvidence(clicked(s1Row()), ...found.map((t) => expected(tokenLoc(doc, t), what)));
+        if (found.length < tokens.length) {
+          // Retest 16 พ.ย.: มีบางค่าไม่แสดง (TC-009 Nurse Note) → ตารางเทียบทุกค่า + ล้อมแถบแท็บของ Encounter ว่าไม่มีค่านั้น
+          await showCompareTable(doc, `${what} ของ S1 (Encounter ${S1.en})`, ['Expected', 'หน้าจอ'], tokens.map((t) => ({ label: t, values: ['แสดง', found.includes(t) ? 'แสดง' : 'ไม่แสดง (ทุกแท็บ)'], same: found.includes(t) })), { side: 'right', width: '640px' });
+          const tabs = doc.getByRole('main').getByText('ER Summary', { exact: true }).filter({ visible: true }).first().locator('xpath=../..');
+          await markEvidence(clicked(s1Row()), ...found.map((t) => expected(tokenLoc(doc, t), 'แสดง')), expected(tabs, `ไม่มี ${tokens.filter((t) => !found.includes(t)).join(', ')}`));
+        } else await markEvidence(clicked(s1Row()), ...found.map((t) => expected(tokenLoc(doc, t), what)));
         expect(found, `${what} ของ S1 ต้องแสดง: ${tokens.join(', ')}`).toEqual(tokens);
       });
+      await hideCompareTable(doc);
     }
 
     // ── เมนูข้อ G: TC-011–024 ──
@@ -371,7 +381,15 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const marks = [];
         for (const t of found) marks.push(expected((await tokenLocAsync(gv, t))!, `ข้อมูลของ S1`));
         if (marks.length) await markEvidence(...marks);
-        else await markEvidence(expected(gv.locator('[data-testid="patient-dockview-tab"]').first(), `ต้องแสดง ${ref.join(', ')} ของ S1 · จริง: ไม่พบ`));
+        else {
+          // Retest 16 พ.ย.: ล้อมข้อความว่างของตาราง (+ ข้อความแจ้งของระบบถ้ามี) แทนชื่อแท็บ
+          const empty = gv.getByRole('main').getByText(/^(ไม่มีข้อมูล|ไม่พบ.*|No data)$/).filter({ visible: true }).first();
+          const info = gv.getByRole('main').getByText(/ข้อมูล.*จาก HN \d+ ที่ผูกไว้/).filter({ visible: true }).first();
+          const m = [];
+          if (await empty.isVisible().catch(() => false)) m.push(expected(empty, `ต้องแสดง ${ref.join(', ')} ของ S1 · จริง: ว่าง`));
+          if (await info.isVisible().catch(() => false)) m.push(expected(info, 'ข้อความของระบบ'));
+          await markEvidence(...(m.length ? m : [expected(gv.locator('[data-testid="patient-dockview-tab"]').first(), `ต้องแสดง ${ref.join(', ')} ของ S1 · จริง: ไม่พบ`)]));
+        }
         expect(found, `${menu} ของ P1 ต้องแสดงข้อมูลของ S1`).toEqual(expect.arrayContaining(ref));
       });
       await hideCompareTable(gv);
@@ -406,9 +424,15 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const loc = doc.getByText(want, { exact: false }).filter({ visible: true }).first();
         const ok = await loc.isVisible({ timeout: 10_000 }).catch(() => false);
         if (ok) await markEvidence(expected(loc, 'High Alert ของ S1'));
-        else await markEvidence(expected(doc.getByText(`HN ${P1.hn}`, { exact: true }).first(), `ต้องแสดง High Alert "${want}" ของ S1 · จริง: ไม่พบ${where ? '' : ' (ที่ S1 เองก็ไม่เห็น)'}`));
+        else {
+          // Retest 16 พ.ย.: ล้อมแถวไอคอนใต้ชื่อ (ที่ S1 แสดง Flag) + ตารางเทียบ แทนกรอบที่ HN
+          await showCompareTable(doc, `High Alert ของ S1 ที่ banner ของ P1 ${P1.hn}`, ['Expected', 'หน้าจอ'], [{ label: want, values: ['แสดง (ที่ S1 แสดงใต้ชื่อ)', 'ไม่แสดง'], same: false }], { side: 'right', width: '600px' });
+          const iconRow = doc.getByRole('button', { name: 'ผู้ป่วยที่เชื่อมโยง' }).first().locator('xpath=..');
+          await markEvidence(expected(iconRow, 'ไม่มี High Alert ของ S1'));
+        }
         expect(ok, `banner / หน้าผู้ป่วยของ P1 ต้องแสดง High Alert "${want}"`).toBeTruthy();
       });
+      await hideCompareTable(doc);
     }
     if (run('TC-029')) {
       await gotoEmr(doc, P1.hn);
@@ -445,7 +469,13 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         await doc.waitForTimeout(6_000);
         const editButtons = doc.getByRole('main').getByRole('button', { name: /แก้ไข|ลบ|edit|delete/i }).filter({ visible: true });
         r.note('TC-040 ปุ่มแก้ไข / ลบ', `${await editButtons.count()} ปุ่ม: ${(await editButtons.allInnerTexts()).join(' | ')}`);
-        await markEvidence(expected(s1Row(), 'Encounter ของ S1 (ดูอย่างเดียว)'));
+        // Retest 16 พ.ย.: ล้อมข้อความ "ดูได้อย่างเดียว" + ส่วน Diagnosis (ไม่มีปุ่มแก้ไข / ลบ) ไม่ใช่แค่ EN
+        const readOnly = doc.getByRole('main').getByText(/ดูได้อย่างเดียว/).filter({ visible: true }).first();
+        const dx = doc.getByRole('main').getByText('Diagnosis / Order & Note to nurse', { exact: true }).filter({ visible: true }).first().locator('xpath=..');
+        const marks = [clicked(s1Row())];
+        if (await readOnly.isVisible().catch(() => false)) marks.push(expected(readOnly, 'ดูได้อย่างเดียว'));
+        if (await dx.isVisible().catch(() => false)) marks.push(expected(dx, `ไม่มีปุ่มแก้ไข / ลบ (${await editButtons.count()} ปุ่ม)`));
+        await markEvidence(...marks);
         await expect(editButtons, 'ต้องไม่มีปุ่มแก้ไข / ลบ').toHaveCount(0);
       });
     }
@@ -604,6 +634,22 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         await markEvidence(filled(search), clicked(option, allergy));
         await snapEvidence(doc, 'ก่อนกด — เลือกยา med0000006');
         await option.click();
+        // Retest 16 พ.ย. 20:20 (flag linked_hn_history เปิด): CDSS เตือนแพ้ยาที่ปุ่ม "การแพ้ยา" ในแถบไอคอนของรายละเอียดการสั่งยา (ตัวเลขแดง) → กดแล้วขึ้นรายการแพ้
+        const cdss = doc.getByRole('button', { name: 'การแพ้ยา', exact: true }).first();
+        await doc.waitForTimeout(6_000);
+        rd.note('TC-027 ปุ่ม การแพ้ยา', `${await cdss.count()} ปุ่ม · เห็น ${await cdss.isVisible().catch(() => false)}`);
+        if (await cdss.isVisible().catch(() => false)) {
+          await cdss.click();
+          await doc.waitForTimeout(2_000);
+          const overlays = doc.locator('.ant-popover:visible, .ant-tooltip:visible, [role="tooltip"]:visible, [role="dialog"]:visible');
+          rd.note('TC-027 หลังกด การแพ้ยา', JSON.stringify(await overlays.allInnerTexts()).slice(0, 400));
+          const pop = overlays.filter({ hasText: new RegExp(allergy, 'i') }).last();
+          if (await pop.isVisible({ timeout: 10_000 }).catch(() => false)) {
+            rd.note('TC-027 CDSS การแพ้ยา', norm(await pop.innerText()));
+            await markEvidence(clicked(cdss, 'การแพ้ยา (1)'), alerted(pop, `แพ้ ${allergy} (จาก S1)`));
+            return;
+          }
+        }
         const alertBox = doc.getByRole('dialog').filter({ hasText: new RegExp(`แพ้|Allergy|${allergy}`, 'i') }).or(doc.locator('.ant-alert, [role="alert"]').filter({ hasText: new RegExp(`แพ้|Allergy|${allergy}`, 'i') })).first();
         let seen = await alertBox.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
         if (!seen) {
@@ -657,7 +703,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
           const chip = receptionFrameOf(page).getByTestId('link-banner-secondary');
           await expect(chip).toBeVisible({ timeout: 30_000 });
           await showCompareTable(page, `${tc} ผลการเชื่อมโยง`, ['Expected', 'จริง'], [
-            { label: 'POST /patient/merge', values: ['ไม่สำเร็จ + ข้อความบัญชีค้าง', '200 เชื่อมโยงสำเร็จ (รอบแรก)'], same: false },
+            { label: 'POST /patient/merge', values: ['ไม่สำเร็จ + ข้อความบัญชีค้าง', '200 เชื่อมโยงสำเร็จแล้ว'], same: false },
             { label: `${c.key} ถูกล็อก`, values: ['ไม่ล็อก', `ล็อก → HN หลัก ${before.primary?.hn ?? '-'}`], same: false },
           ], { side: 'right', width: '640px' });
           await markEvidence(expected(chip, `ต้องเชื่อมโยงไม่ได้ (บัญชีค้าง) · จริง: เชื่อมโยงแล้ว ถูกล็อก`));
@@ -834,6 +880,15 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         expect(text, 'ต้องระบุแหล่งที่มา (HN ของ S3)').toContain(st.S3.hn);
       });
       await hideCompareTable(page);
+      // Retest 16 พ.ย. 20:10 (flag linked_hn_history เปิด): แหล่งที่มาอยู่ที่ tooltip ของชิปแพ้ยาบน banner ("จาก HN <S3>")
+      await r.soft('TC-043 (SBH-4177) ขั้น 2 ชี้ชิปแพ้ยา paracetamol บน banner ของ P3 → tooltip ระบุแหล่งที่มา (HN ของ S3)', async () => {
+        const chip = bannerAllergy(page).getByText(/paracetamol/i).first();
+        await chip.hover();
+        const tip = page.locator('.ant-tooltip:visible, .ant-popover:visible, [role="tooltip"]:visible').filter({ hasText: st.S3.hn }).first();
+        await expect(tip, `tooltip ต้องมี "จาก HN ${st.S3.hn}"`).toBeVisible({ timeout: 10_000 });
+        r.note('TC-043 tooltip', norm(await tip.innerText()));
+        await markEvidence(expected(chip, 'ยาที่แพ้ 1 รายการ'), expected(tip, `แหล่งที่มา HN ${st.S3.hn}`));
+      });
     }
 
     if ((run('TC-044') || run('TC-045') || run('TC-046')) && st.P4 && st.S4) {
@@ -863,7 +918,9 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const after = await fetchLinks(page, auth(), P4.hn);
         r.note('TC-044 links P4 หลัง', JSON.stringify(after));
         await page.waitForTimeout(2_000);
-        await markEvidence(expected(fr.getByText(/ข้อมูลผู้ป่วย/).first(), `ยกเลิกแล้ว · P4 role ${after.role}`));
+        // Retest 16 พ.ย.: ล้อมข้อความในหน้าต่างหลังยกเลิก (ไม่ใช่หัวข้อหลังฉากมืด)
+        const done = fr.getByText(/ไม่มีผู้ป่วยที่เชื่อมโยง|ยกเลิกการเชื่อมโยงผู้ป่วยสำเร็จ/).filter({ visible: true }).first();
+        await markEvidence(expected((await done.isVisible().catch(() => false)) ? done : fr.getByText(/ข้อมูลผู้ป่วย/).first(), `ยกเลิกแล้ว · P4 role ${after.role}`));
       });
       await rd.soft('TC-044 (SBH-4178) ขั้น 3 user แพทย์ ER → HN หลัก P4 → ประวัติการรักษา → เฉพาะ Visit ของ P4 ไม่มี Visit ของ S4', async () => {
         await startClip(doc, 'TC-044-doctor');

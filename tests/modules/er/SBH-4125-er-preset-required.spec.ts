@@ -15,7 +15,7 @@ import { newTestPatient } from '../../../helpers/functions/test-data';
 import { cacheAppAssets, expect, test } from '../../../mock-data/fixtures';
 import { registerAndOpenErVisit } from '../../../mock-data/uat-er';
 import { VITALS_NORMAL } from '../../../mock-data/uat-play';
-import { authFile } from '../../../utils/env';
+import { authFile, envName } from '../../../utils/env';
 
 // SBH-4125 [ER] [ Form ] ช่อง "จำเป็น" ใน preset ไม่ล้อกับ required field ของฟอร์ม ER — Dev-X (ผู้ใช้สั่ง 14 พ.ย. 2026 "ทดสอบการ์ด … บน Dev-X … ลงผล + ปรับสถานะ")
 // EXE SBH-4195 → HPY SBH-4196 (TC 001–010) · UHP SBH-4197 (TC 011–014) · EDG SBH-4198 (TC 015–016)
@@ -31,6 +31,9 @@ import { authFile } from '../../../utils/env';
 //   D  @SBH-4125-D  ติ๊ก Chief Complaint ใน preset ER physician note → ผู้ป่วย P3 TC-015 / 016 → เอาติ๊กออกคืน (finally)
 //   CLOSE @SBH-4125-CLOSE ปิด Visit ผู้ป่วยทุกรายในไฟล์ state
 // ทำต่อ: SBH4125_<P1|P2|P3>=HN,VN,EN ใช้ผู้ป่วยเดิม · SBH4125_ONLY=TC-007,TC-009 เล่นเฉพาะ TC
+// SBH Prod (Retest 19 พ.ย. 2026 · ผู้ใช้สั่ง "Retest … บน Prod … สร้างคนไข้ตามที่ต้องใช้งานได้เลย" · ไฟล์แอป index-CabIpYdY.js deploy 17 พ.ย. มีตัวแก้):
+//   npx playwright test -c playwright.sbh-prod.cards.config.ts --headed --grep "@SBH-4125-B( |$)" → C → D → CLOSE (state แยก .cache/4125/state-sbh-prod.json)
+//   preset Prod ตั้งตามการ์ดไว้แล้ว (B ไม่ต้องบันทึก) · ข้าม A / E / E2 · TC-010 / 012 / 013 Canceled ไม่เล่น · D ติ๊ก CC ชั่วคราวแล้วคืนค่า (ผู้ใช้เลือก "ทำ แล้วคืนค่าทันที")
 
 const linear = (id: string) => ({ type: 'issue', description: `https://linear.app/cortexcloud/issue/${id}` });
 const ISSUE: Record<number, string> = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, `SBH-${4199 + i}`]));
@@ -38,7 +41,7 @@ const tcId = (n: number) => `TC-${String(n).padStart(3, '0')}`;
 const TC = (n: number) => `${tcId(n)} (${ISSUE[n]})`;
 const meta = (key: string, ...tcs: number[]) => ({ tag: ['@SBH-4125', `@SBH-4125-${key}`, ...tcs.map((n) => `@${ISSUE[n]}`)], annotation: [linear('SBH-4125'), ...tcs.map((n) => linear(ISSUE[n]))] });
 const only = () => process.env.SBH4125_ONLY?.split(',').map((s) => s.trim()).filter(Boolean) ?? null;
-const runs = (n: number) => !only() || only()!.includes(tcId(n));
+const runs = (n: number) => !(PROD && [10, 12, 13].includes(n)) && (!only() || only()!.includes(tcId(n))); // Prod: TC-010 / 012 / 013 เป็น Canceled ใน Linear — ไม่เล่น
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const bad = (rows: CompareRow[]) => rows.filter((r) => !r.same).map((r) => `${r.label}: ${r.values[1]} (Expected ${r.values[0]})`);
 type Box = { x: number; y: number; width: number; height: number };
@@ -48,7 +51,9 @@ const SAVES = /clinical-form-groups\/[^/]+\/saves$/;
 const TRIAGE_SAVED = 'กรอกข้อมูล คัดกรอง ER สำเร็จ';
 const DX1 = { code: 'S52.5', search: 'S525' };
 
-const STATE_FILE = path.resolve('.cache/4125/state.json');
+const PROD = envName() === 'sbh-prod';
+const ENV_LABEL = PROD ? 'SBH Prod' : 'Dev-X';
+const STATE_FILE = path.resolve(PROD ? '.cache/4125/state-sbh-prod.json' : '.cache/4125/state.json'); // แยกต่อระบบ — CLOSE ปิดเฉพาะผู้ป่วยของระบบที่รัน
 const readState = (): Record<string, ErVisit> => { try { return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { return {}; } };
 function remember(key: string, v: ErVisit) {
   fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
@@ -99,14 +104,22 @@ const fieldLabel = (root: Locator, k: FieldKey) => root.locator(FIELD[k].label).
 const fieldStar = (root: Locator, k: FieldKey) => root.locator(FIELD[k].star).filter({ visible: true });
 
 /** การ์ดส่วน (ant-collapse) ตามชื่อหัว — ชั้นในสุด */
-const sectionCard = (root: Locator, title: string) => root.locator('.ant-collapse-item').filter({ has: root.page().locator('.ant-collapse-title strong').getByText(title, { exact: true }) }).last();
+const sectionCard = (root: Locator, title: string | RegExp) => root.locator('.ant-collapse-item').filter({ has: root.page().locator('.ant-collapse-title strong').getByText(title, { exact: true }) }).last();
+// ชื่อส่วน Chief Complaint: Dev-X "Chief Complaint - General" · SBH Prod "Chief complaint general" (สำรวจ 19 พ.ย.)
+const CC_SLOT = PROD ? 'Chief complaint general' : 'Chief Complaint - General';
+const CC_TITLE = /^Chief Complaint(\s*-\s*|\s+)General$/i;
 const sectionHead = (card: Locator) => card.locator('.ant-collapse-header').first();
 const headStar = (card: Locator) => sectionHead(card).getByRole('img', { name: 'จำเป็น' });
 
 // ------------------------------------------------------------------------------------------------
 // หน้าตั้งค่าชุดแบบฟอร์ม (Super_User)
-const PRESET = { triage: { code: 'er-triage', id: '26' }, phys: { code: 'er-physician-note', id: '27' }, opd: { code: 'general-opd-note', id: '11' } } as const;
-const CID = { cc: '1', vitals: '3', gcs: '11', fastTrack: '270', triage: '20', trauma: '271', dx: '288', pe: '5' } as const;
+// เลข preset / concept ต่างตาม env (SBH Prod อ่านจาก API 19 พ.ย. 2026: er-triage id 1 · er-physician-note id 2 · general-opd-note id 4)
+const PRESET = PROD
+  ? ({ triage: { code: 'er-triage', id: '1' }, phys: { code: 'er-physician-note', id: '2' }, opd: { code: 'general-opd-note', id: '4' } } as const)
+  : ({ triage: { code: 'er-triage', id: '26' }, phys: { code: 'er-physician-note', id: '27' }, opd: { code: 'general-opd-note', id: '11' } } as const);
+const CID = PROD
+  ? ({ cc: '1', vitals: '3', gcs: '7', fastTrack: '12', triage: '9', trauma: '13', dx: '84', pe: '5' } as const)
+  : ({ cc: '1', vitals: '3', gcs: '11', fastTrack: '270', triage: '20', trauma: '271', dx: '288', pe: '5' } as const);
 const slotRow = (page: Page, name: string) => page.locator('div[class*="_slot_"]').filter({ has: page.getByText(new RegExp(`^\\d+\\. ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)) }).first();
 const requiredBox = (row: Locator) => row.locator('label.ant-checkbox-wrapper').filter({ hasText: 'จำเป็น' }).first();
 const requiredInput = (row: Locator) => requiredBox(row).locator('input[type="checkbox"]');
@@ -124,7 +137,7 @@ async function openPreset(page: Page, which: keyof typeof PRESET, first = false)
   await clearEvidenceMarks(page);
   await row.getByRole('button', { name: 'เปิด' }).click();
   await expect(page.getByText('ตัวอย่างการจัดแบบฟอร์ม').first(), 'ต้องเปิดรายละเอียดชุดแบบฟอร์ม').toBeVisible({ timeout: 90_000 });
-  await expect(slotRow(page, 'Chief Complaint - General')).toBeVisible({ timeout: 60_000 });
+  await expect(slotRow(page, CC_SLOT)).toBeVisible({ timeout: 60_000 });
   await expect(previewSec(page, CID.cc), 'Preview ต้องโหลด').toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(6_000);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -352,6 +365,7 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
 
   // ----------------------------------------------------------------------------------------------
   test('A: สภาพ preset เดิมบน Dev-X (ก่อน QA ติ๊ก) — TC-001 Preview ER triage + TC-004 ฟอร์มคัดกรอง (ผู้ป่วย P1)', meta('A', 1, 4), async ({ page }) => {
+    test.skip(PROD, 'สภาพ preset ก่อน QA ติ๊ก — เฉพาะ Dev-X (Prod ตั้ง preset ตามการ์ดไว้แล้ว)');
     const { note, soft, finish } = makeRunner(page);
     await page.context().addInitScript(recordNotices);
     await startClip(page, 'A-TC-001');
@@ -848,7 +862,12 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
         await test.step('เตรียมข้อมูล: คัดกรองผู้ป่วย P3 (ESI 4 · Not Suspect Fast Track · Non-Trauma)', async () => {
           await waitTriageForm(page);
           await fillErTriageForm(page, { level: 4, vitals: VITALS_NORMAL, chiefComplaint: false });
+          // Prod 19 พ.ย.: ออกจากหน้าก่อนแอปส่ง PATCH triage-result → ผู้ป่วยค้าง "รอคัดกรอง" แพทย์ไม่เห็น ER Physician Note → รอคำสั่งย้ายโซนก่อนแตะ preset
+          const zoned = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/er/encounters/${visit.en}/triage-result`), { timeout: 150_000 });
           await saveErTriageForm(page, `บันทึกคัดกรอง ${visit.en}`);
+          const z = await zoned;
+          note('คัดกรอง P3', `triage-result ${z.status()}`);
+          expect(z.ok(), `ส่งผู้ป่วย P3 เข้าโซน → ${z.status()}`).toBe(true);
           await dismissToast(page, TRIAGE_SAVED).catch(() => undefined);
         });
       }
@@ -856,9 +875,9 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
       await startClip(page, `${tcId(15)}-preset`); // ชื่อต้องไม่ชนคลิปหน้าต่าง Doctor (TC-015) — โฟลเดอร์เดียวกัน
       await soft(`${TC(15)} ขั้น 1-2 Super_User > ตั้งค่าแบบฟอร์ม > ER physician note > ติ๊ก "จำเป็น" ให้ Chief Complaint - General > บันทึก preset`, async () => {
         await openPreset(page, 'phys', true);
-        ticked = await setRequired(page, 'Chief Complaint - General', true, note);
-        await slotRow(page, 'Chief Complaint - General').scrollIntoViewIfNeeded();
-        await markEvidence(filled(requiredBox(slotRow(page, 'Chief Complaint - General')), 'ติ๊ก จำเป็น'));
+        ticked = await setRequired(page, CC_SLOT, true, note);
+        await slotRow(page, CC_SLOT).scrollIntoViewIfNeeded();
+        await markEvidence(filled(requiredBox(slotRow(page, CC_SLOT)), 'ติ๊ก จำเป็น'));
         await snapEvidence(page, 'ติ๊ก จำเป็น Chief Complaint');
         await clearEvidenceMarks(page);
         if (ticked) await savePreset(page, 'phys', note);
@@ -872,7 +891,7 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
       await d.soft(`${TC(15)} ขั้น 3-5 แพทย์ > Patient Card ผู้ป่วย P3 (HN ${visit.hn}) > ER Physician Note: แสดง * ที่ Chief Complaint`, async () => {
         await clickPatientCard(doc, visit.hn);
         await showPhysicianNote(doc);
-        const card = sectionCard(pn(doc), 'Chief Complaint - General');
+        const card = sectionCard(pn(doc), CC_TITLE);
         await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await doc.waitForTimeout(1_200);
         const labels = await starLabels(card);
@@ -880,7 +899,7 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
         d.note(`${TC(15)} * ทั้ง ER Physician Note`, (await starLabels(pn(doc))).join(' · '));
         const rows: CompareRow[] = [
           { label: 'หัวส่วน Chief Complaint', values: ['มี *', head ? 'มี *' : 'ไม่มี *'], same: head > 0 },
-          { label: 'ช่องในส่วน Chief Complaint — ข้อมูลประกอบ', values: ['-', labels.filter((l) => !/^Chief Complaint - General$/.test(l)).join(', ') || 'ไม่มี * (มีที่หัวส่วน)'], same: true },
+          { label: 'ช่องในส่วน Chief Complaint — ข้อมูลประกอบ', values: ['-', labels.filter((l) => !CC_TITLE.test(l)).join(', ') || 'ไม่มี * (มีที่หัวส่วน)'], same: true },
         ];
         await showCompareTable(doc, `${ISSUE[15]} ${tcId(15)} ER Physician Note หลังติ๊ก Chief Complaint`, ['Expected', 'หน้าจอ'], rows, { side: 'left', width: '560px' });
         await markEvidence(expected(sectionHead(card), head ? '* Chief Complaint' : '* · จริง: ไม่มี'), { target: ccEl(doc) });
@@ -897,7 +916,7 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
         await snapEvidence(doc, 'ก่อนกด — บันทึก (ไม่กรอก Chief Complaint)');
         await clearEvidenceMarks(doc);
         const { res, notice } = await clickPhysicianSave(doc, 10_000);
-        const card = sectionCard(pn(doc), 'Chief Complaint - General');
+        const card = sectionCard(pn(doc), CC_TITLE);
         await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await doc.waitForTimeout(800);
         const errEl = pn(doc).getByText(/^กรุณาระบุ/).filter({ visible: true }).first();
@@ -928,9 +947,9 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
         await startClip(page, `${tcId(16)}-restore`).catch(() => undefined);
         await test.step(`${TC(16)} ขั้น 5 หลังเทส: Super_User เอาติ๊ก "จำเป็น" ของ Chief Complaint ออก > บันทึก preset > Preview ไม่มี * ที่ Chief Complaint`, async () => {
           await openPreset(page, 'phys', true);
-          if (await setRequired(page, 'Chief Complaint - General', false, note)) await savePreset(page, 'phys', note);
+          if (await setRequired(page, CC_SLOT, false, note)) await savePreset(page, 'phys', note);
           await openPreset(page, 'phys');
-          const rows = await requiredRows(page, [['Chief Complaint - General', false], ['ER diagnosis', true]]);
+          const rows = await requiredRows(page, [[CC_SLOT, false], ['ER diagnosis', true]]);
           const sec = await showPreview(page, CID.cc);
           const head = await headStar(sec).count();
           rows.push({ label: 'Preview หัวส่วน Chief Complaint', values: ['ไม่มี *', head ? 'มี *' : 'ไม่มี *'], same: head === 0 });
@@ -966,7 +985,7 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
   });
 
   test('E: TC-010 OPD Note ยังบังคับกรอก / แสดง * เหมือนก่อนแก้ (ผู้ป่วย OPD O1 · Doctor) — Dev-X', meta('E', 10), async ({ page, browser }) => {
-    test.skip(process.env.CORTEX_ENV === 'sbh-dev', 'ส่วน Dev-X');
+    test.skip(process.env.CORTEX_ENV === 'sbh-dev' || PROD, 'ส่วน Dev-X (Prod: TC-010 ถูกปรับเป็น Canceled 16 พ.ย. — ไม่เล่น)');
     const { note, soft, finish } = makeRunner(page);
     const windows: Page[] = [];
     let base: { stars?: string[]; required?: string[]; preset?: string } = {};
@@ -1115,7 +1134,7 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
   // TC-010 รอบ 2 (ผู้ใช้สั่ง 14 พ.ย. 2569 ~18:00): "ปรับ Preset ให้ตรงกับ Test Case แล้วลองเล่นอีกครั้ง ถ้ามี Require Field แต่ Save ได้ให้ถือเป็นบัค
   //   แต่ถ้า Save ไม่ได้ตรวจสอบว่าตรงกับ Expect ไหม ถ้าตรงก็ให้ Pass" → ติ๊ก "จำเป็น" Chief Complaint - General ใน general-opd-note (id 11) → ผู้ป่วย OPD O2 → คืนค่า preset ท้ายเทส
   test('E2: TC-010 ติ๊ก "จำเป็น" ให้ Chief Complaint ใน preset OPD Note แล้วเล่นใหม่ (ผู้ป่วย OPD O2 · Doctor) — Dev-X', meta('E2', 10), async ({ page, browser }) => {
-    test.skip(process.env.CORTEX_ENV === 'sbh-dev', 'ส่วน Dev-X');
+    test.skip(process.env.CORTEX_ENV === 'sbh-dev' || PROD, 'ส่วน Dev-X (Prod: TC-010 Canceled)');
     const { note, soft, finish } = makeRunner(page);
     await page.context().addInitScript(recordNotices);
     const windows: Page[] = [];
@@ -1171,8 +1190,10 @@ test.describe('SBH-4125 ช่อง "จำเป็น" ใน preset ล้�
       // OPD Note (Dev-X 14 พ.ย.): หัวส่วนไม่ได้อยู่ใน .ant-collapse-title แบบหน้าตั้งค่า → จับด้วยข้อความ + placeholder ของช่อง CC
       const ccTitle = main.locator('.ant-collapse-title').getByText(CC, { exact: true }).first();
       const ccCard = ccTitle;
-      const ccHost = main.locator('sl-textarea[placeholder="สรุปอาการและอื่น ๆ"]').first();
-      const ccText = ccHost.locator('textarea').first(); // getByPlaceholder ได้ตัวห่อ sl-textarea ที่ fill ไม่ได้
+      // Dev-X deploy 19 พ.ย. 16:21 (index-D4lj4a52.js): ช่อง CC ไม่มี placeholder "สรุปอาการและอื่น ๆ" แล้ว (ปุ่มอาการ + ช่องพิมพ์เปล่า) → จับ textarea ตัวแรกในส่วน CC
+      const ccItem = ccTitle.locator('xpath=ancestor::*[contains(@class,"ant-collapse-item")][1]');
+      const ccHost = ccItem.locator('sl-textarea, textarea').first();
+      const ccText = ccItem.locator('textarea').first(); // getByPlaceholder ได้ตัวห่อ sl-textarea ที่ fill ไม่ได้
       const headStarOpd = async () => (await headStar(ccTitle.locator('xpath=ancestor::*[contains(@class,"ant-collapse-item")][1]')).count()) > 0;
       await startClip(doc, tcId(10));
       let labels: string[] = [];

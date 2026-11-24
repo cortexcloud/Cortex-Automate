@@ -574,7 +574,7 @@ export async function saveTriageFull(page: Page, visit: ErVisit, what = 'บั�
  */
 export async function savePhysicianNoteFull(
   page: Page,
-  opts: { dx?: string; chip?: boolean; illness?: string } = {},
+  opts: { dx?: string; chip?: boolean; illness?: string; diagnosisNote?: string } = {},
 ): Promise<{ filled: string[]; skipped: string[]; chip?: string; chipShownIn?: string; dx: string }> {
   const filled: string[] = [];
   const skipped: string[] = [];
@@ -589,6 +589,9 @@ export async function savePhysicianNoteFull(
       if (!(await group.isVisible().catch(() => false))) return false;
       const button = group.getByRole('button').first();
       chip = ((await button.innerText()) ?? '').trim();
+      // ทำต่อ (TORM_RESUME) กับร่างเดิม: อาการนี้อยู่ในช่องแล้ว → ไม่กดซ้ำ (กดแต่ละครั้งต่อข้อความเพิ่ม)
+      const already = await panel.locator('textarea').evaluateAll((els, c) => els.some((el) => (el as HTMLTextAreaElement).value.includes(c)), chip).catch(() => false);
+      if (chip && already) return `${chip} (มีค่าเดิม)`;
       await button.click();
       await page.waitForTimeout(1_000);
       // หาว่าอาการที่กดไปแสดงที่ไหน: ปุ่มเปลี่ยนสถานะ / ข้อความในช่องใด
@@ -634,9 +637,35 @@ export async function savePhysicianNoteFull(
   });
 
   const code = opts.dx ?? 'K30';
+  let dx = `${code} (ร่างเดิม)`;
+  // SBH Prod 16 พ.ย. 2026 (deploy ใหม่): ส่วน Diagnosis เป็น <er-diagnosis-v1> — ช่องค้น "Search ICD-10" ในแถว [data-dx-index="0"]
+  // + ช่องบังคับ Doctor diagnosis note (แบบ spec SBH-4234) · ไม่มี element นี้ = ฟอร์มรุ่นเดิม ใช้ทางเดิมด้านล่าง
+  const erDx = panel.locator('er-diagnosis-v1').first();
+  if (await erDx.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false)) {
+    const row = erDx.locator('[data-dx-index="0"]').first();
+    await expect(row, 'ส่วน ER diagnosis ต้องโหลดแถวรายการ').toBeVisible({ timeout: 150_000 });
+    await erDx.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const escaped = code.replace(/\./g, '\\.');
+    if (!new RegExp(`\\b${escaped}\\b`).test(await row.innerText().catch(() => ''))) {
+      await row.getByRole('combobox', { name: 'Search ICD-10' }).first().click();
+      await page.keyboard.type(code, { delay: 60 });
+      const option = page.getByRole('option').filter({ visible: true }).filter({ hasText: new RegExp(`^\\s*${escaped}\\b`) }).first();
+      await expect(option, `ค้น ICD ${code} ต้องเจอ`).toBeVisible({ timeout: 20_000 });
+      dx = ((await option.innerText()) ?? code).replace(/\s+/g, ' ').trim();
+      await option.click();
+      await page.waitForTimeout(1_200);
+    }
+    const note = erDx.locator('mb-input[path$="doctor_diagnosis_note/synopsis"] textarea').first();
+    if (await note.isVisible().catch(() => false) && !(await note.inputValue())) {
+      const text = opts.diagnosisNote ?? `${dx} — ${opts.illness?.slice(0, 80) ?? 'ตามประวัติและการตรวจร่างกาย'}`;
+      await note.fill(text);
+      filled.push(`Doctor diagnosis note: ${text}`);
+    }
+    filled.push(`Diagnosis ${dx}`);
+    return finishPhysicianNote(page, { filled, skipped, chip, chipShownIn, dx });
+  }
   const diagnosis = physicianNoteDiagnosis(page);
   await diagnosis.scrollIntoViewIfNeeded();
-  let dx = `${code} (ร่างเดิม)`;
   if (!(await diagnosis.getByText(new RegExp(`\\b${code}\\b`)).count())) {
     const search = diagnosis.getByRole('combobox').or(diagnosis.getByPlaceholder(/ค้นหา/)).first();
     await search.click();
@@ -647,7 +676,11 @@ export async function savePhysicianNoteFull(
     await option.click();
   }
   filled.push(`Diagnosis ${dx}`);
+  return finishPhysicianNote(page, { filled, skipped, chip, chipShownIn, dx });
+}
 
+/** ปลดล็อกร่าง → กดบันทึก ER Physician Note (ลองได้ 3 ครั้ง) → ต้องได้ HTTP 200 */
+async function finishPhysicianNote<T>(page: Page, result: T): Promise<T> {
   await unlockDraft(page);
   const save = physicianNoteSaveButton(page);
   let status = 0;
@@ -659,7 +692,7 @@ export async function savePhysicianNoteFull(
     if (status !== 200) await page.waitForTimeout(10_000);
   }
   expect(status, 'บันทึก ER Physician Note ต้องสำเร็จ (HTTP 200)').toBe(200);
-  return { filled, skipped, chip, chipShownIn, dx };
+  return result;
 }
 
 // ---------- Doctor Progress Note — S O A P + Perform time ----------
@@ -668,7 +701,13 @@ export async function savePhysicianNoteFull(
  * เมนูขวา "สร้างฟอร์ม" → Doctor Progress Note → Perform time (ถ้าหาช่องได้) + S O A P → บันทึก
  * คืนว่ากรอก Perform time ได้ไหม (ชีตแถว 178 — saveProgressNote เดิมยังหาช่องไม่ได้)
  */
-export async function saveProgressNoteFull(page: Page, round: number, performAt?: Date): Promise<{ performTime: string | false; text: string }> {
+export async function saveProgressNoteFull(
+  page: Page,
+  round: number,
+  performAt?: Date,
+  /** ข้อความ S O A P ของเคส (ไม่ใส่ = ข้อความชุด UAT ปวดท้องเดิม) — ท้ายแต่ละช่องต่อ "รอบที่ n (เวลา)" */
+  soapText?: [string, string, string, string],
+): Promise<{ performTime: string | false; text: string }> {
   const main = page.getByRole('main');
   const heading = main.getByRole('heading', { name: 'Doctor Progress Note' });
   if (round > 1) {
@@ -680,13 +719,25 @@ export async function saveProgressNoteFull(page: Page, round: number, performAt?
   }
   await careMenu(page, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
   // SBH Prod 14 พ.ย. 2026: รอบที่ 2 ขึ้นไป แท็บ "สร้างฟอร์ม" เดิมยังซ่อนอยู่ → .last() ได้ช่องที่มองไม่เห็น คลิกไม่ได้ (ผู้ใช้อนุมัติแก้)
-  await pick(main.locator('.ant-select').filter({ hasText: /^(เลือก|Doctor Progress Note)$/ }).filter({ visible: true }).last());
-  await page.keyboard.type('Doctor Progress');
-  await pick(options(page).filter({ hasText: /^Doctor Progress Note$/ }).first());
-  await expect(heading).toBeVisible();
+  // SBH Prod 16 พ.ย. 2026: dropdown "เลือกฟอร์ม" หุบเองตอนหน้าบันทึกร่างอัตโนมัติ (PUT …/draft) และหลังเลือกแล้วช่องเด้งกลับเป็นว่าง ฟอร์มหาย
+  // → วนเปิด dropdown ใหม่ → เลือก → รอหัวฟอร์ม + ช่อง S O A P ขึ้นจริง (ช่องนี้พิมพ์ค้นไม่ได้ ต้องคลิกจากรายการ)
   // SBH Prod 14 พ.ย. 2026: หัวฟอร์มขึ้นก่อน แล้วฟอร์มวาดใหม่อีกรอบ (โหลดร่าง) → กรอกทันทีแล้ว fill หมดเวลา · รอให้นิ่งก่อน
-  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
-  await page.waitForTimeout(5_000);
+  const editors = main.locator('[contenteditable="true"]');
+  const formSelect = main.locator('.ant-select').filter({ hasText: /^(เลือก|Doctor Progress Note)$/ }).filter({ visible: true }).last();
+  const formOption = options(page).filter({ hasText: /^Doctor Progress Note$/ }).first();
+  let tries = 0;
+  await expect(async () => {
+    if (!(await editors.nth(3).isVisible().catch(() => false))) {
+      if (++tries > 1) console.log(`    Progress Note: ฟอร์มยังไม่ขึ้น → เลือกใหม่ครั้งที่ ${tries}`);
+      if (!(await formOption.isVisible().catch(() => false))) await formSelect.click({ timeout: 5_000 });
+      await expect(formOption).toBeVisible({ timeout: 5_000 });
+      await formOption.click({ timeout: 4_000 });
+      await expect(heading).toBeVisible({ timeout: 15_000 });
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+      await page.waitForTimeout(5_000);
+    }
+    await expect(editors.nth(3)).toBeVisible({ timeout: 10_000 });
+  }, 'ช่อง S O A P ของ Doctor Progress Note ต้องขึ้น').toPass({ timeout: 180_000 });
 
   let performTime: string | false = false;
   const at = performAt ?? new Date();
@@ -701,15 +752,9 @@ export async function saveProgressNoteFull(page: Page, round: number, performAt?
   }
 
   const text = `รอบที่ ${round} (${stamp})`;
-  const editors = main.locator('[contenteditable="true"]');
-  await expect(editors.nth(3)).toBeVisible();
   const count = await editors.count();
-  const soap: [string, string][] = [
-    ['S', `ผู้ป่วยบอกปวดท้องลดลง ${text}`],
-    ['O', `BP 120/80 PR 82 ท้องนุ่ม กดเจ็บลดลง ${text}`],
-    ['A', `Dyspepsia อาการดีขึ้น ${text}`],
-    ['P', `ให้ยาต่อ สังเกตอาการ 2 ชม. ${text}`],
-  ];
+  const base = soapText ?? ['ผู้ป่วยบอกปวดท้องลดลง', 'BP 120/80 PR 82 ท้องนุ่ม กดเจ็บลดลง', 'Dyspepsia อาการดีขึ้น', 'ให้ยาต่อ สังเกตอาการ 2 ชม.'];
+  const soap: [string, string][] = (['S', 'O', 'A', 'P'] as const).map((k, i) => [k, `${base[i]} ${text}`]);
   for (const [i, [, value]] of soap.entries()) await editors.nth(count - 4 + i).fill(value);
   const save = main.getByRole('button', { name: 'save บันทึก' }).filter({ visible: true }).last();
   await expect(save, 'กรอก S O A P แล้วปุ่มบันทึกต้องกดได้').toBeEnabled();

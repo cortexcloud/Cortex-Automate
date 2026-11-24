@@ -284,16 +284,37 @@ async function allHeaderRows(scope: Locator, mews: HeaderStyle): Promise<Compare
   return rows;
 }
 
-/** กล่อง RTS (นอกรายการในการ์ด) — อ่านสีพื้นแถบหัว เก็บเป็นข้อสังเกต */
-async function rtsNote(scope: Locator): Promise<{ box: Locator; text: string } | null> {
+/** กล่อง RTS (การ์ดบั๊ก SBH-4230) — Retest 16 พ.ย. 2026 Dev-X: ตัวแก้ทำ RTS เป็นหัว collapse "Revised Trauma Score (RTS)" แบบ MEWS
+ *  (er-rts-card เหลือเป็นกล่องด้านใน GCS / SBP / RR) → อ่านหัว collapse ก่อนด้วย styleOf · ไม่เจอค่อยอ่านแบบเดิม (`_title_` ใน er-rts-card)
+ *  เทียบกับหัว MEWS — ต้องไม่ขาว · สีพื้น + น้ำหนัก font เท่าหัว MEWS */
+const RTS_TITLE = 'Revised Trauma Score (RTS)';
+async function rtsNote(scope: Locator): Promise<{ box: Locator; text: string; bg: string; style?: HeaderStyle } | null> {
+  const h = headerExact(scope, RTS_TITLE);
+  if (await h.isVisible().catch(() => false)) {
+    const style = await styleOf(h);
+    return { box: h, text: `หัว collapse "${style.text}" ${look(style)}`, bg: style.bg, style };
+  }
   const box = scope.locator('[data-testid="er-rts-card"]').first();
   if (!(await box.count())) return null;
   const s = await box.evaluate((el) => {
+    const bgOf = (e: Element | null) => (e ? getComputedStyle(e as HTMLElement).backgroundColor : '-');
+    const clear = (c: string) => /^(rgba\(0, 0, 0, 0\)|transparent|rgb\(255, 255, 255\)|rgba\(255, 255, 255)/.test(c);
     const title = el.querySelector('[class*="_title_"]') as HTMLElement | null;
-    const pick = (e: HTMLElement | null) => (e ? getComputedStyle(e).backgroundColor : '-');
-    return `หัว "${title?.innerText ?? ''}" พื้นแถบหัว ${pick(title)} · พื้นกล่อง ${pick(el as HTMLElement)} · ${title ? getComputedStyle(title).fontSize + ' / ' + getComputedStyle(title).fontWeight : ''}`;
+    const cands = [title, el.querySelector('.ant-collapse-header'), el.querySelector('[class*="_header_"]'), el.firstElementChild, title?.parentElement ?? null].filter(Boolean) as HTMLElement[];
+    const head = cands.find((c) => !clear(bgOf(c))) ?? title ?? (el.firstElementChild as HTMLElement | null);
+    const bg = bgOf(head);
+    const cs = head ? getComputedStyle(head) : null;
+    return { bg, text: `หัว "${(title ?? head)?.innerText?.split('\n')[0] ?? ''}" พื้นแถบหัว ${bg} · พื้นกล่อง ${bgOf(el)} · ${cs ? cs.fontSize + ' / ' + cs.fontWeight : ''}` };
   });
-  return { box, text: s };
+  return { box, text: s.text, bg: s.bg };
+}
+/** แถวเทียบ RTS กับ MEWS (SBH-4230) */
+function rtsRow(rts: { bg: string; text: string; style?: HeaderStyle }, mews: HeaderStyle | null): CompareRow {
+  const label = 'หัวกล่อง RTS — SBH-4230';
+  if (rts.style && mews?.bg) return styleRow(label, rts.style, mews);
+  const mewsBg = mews?.bg || null;
+  const same = !WHITE.test(rts.bg) && (!mewsBg || rts.bg === mewsBg);
+  return { label, values: [`พื้นเทาเหมือน MEWS (${mewsBg ?? '-'})`, `${WHITE.test(rts.bg) ? 'ขาว ' : ''}${rts.text}`], same };
 }
 
 test.describe(`SBH-4127 หัว section ER Triage / Physician Note สไตล์เดียวกับ MEWS + ชื่อฟอร์มตาม preset (${SYSTEM})`, () => {
@@ -426,10 +447,14 @@ test.describe(`SBH-4127 หัว section ER Triage / Physician Note สไต�
       const rts = await rtsNote(panel());
       if (rts) {
         await startClip(nurse, 'RTS-triage');
-        await n.soft('ข้อสังเกต (นอก TC) กล่อง Revised Trauma Score (RTS) ในฟอร์มคัดกรอง', async () => {
-          n.note('ข้อสังเกต RTS ฟอร์มคัดกรอง', rts.text);
-          await markInView({ target: rts.box, label: 'Expected', note: 'RTS (นอกรายการการ์ด)' }, plain(headerExact(panel(), 'MEWS')));
+        await n.soft('SBH-4230 กล่อง Revised Trauma Score (RTS) ในฟอร์มคัดกรอง หัวพื้นเทาเหมือน MEWS', async () => {
+          n.note('RTS ฟอร์มคัดกรอง', rts.text);
+          const row = rtsRow(rts, mews);
+          await markInView({ target: rts.box, label: 'Expected', note: 'หัว RTS พื้นเทาเหมือน MEWS' }, plain(headerExact(panel(), 'MEWS')));
+          await showCompareTable(nurse, 'SBH-4230 หัวกล่อง RTS ฟอร์มคัดกรอง เทียบ MEWS', ['Expected', 'หน้าจอ'], [row], { side: 'left', width: '900px' });
+          expect(row.same, `Expected: หัวกล่อง RTS พื้นเทาเหมือน MEWS · จริง: ${rts.text}`).toBe(true);
         });
+        await hideCompareTable(nurse);
       }
       await startClip(nurse, 'after');
       n.finish();
@@ -546,10 +571,14 @@ test.describe(`SBH-4127 หัว section ER Triage / Physician Note สไต�
       const rts = await rtsNote(pn());
       if (rts) {
         await startClip(doc, 'RTS-physician');
-        await d.soft('ข้อสังเกต (นอก TC) กล่อง Revised Trauma Score (RTS) ในฟอร์มแพทย์', async () => {
-          d.note('ข้อสังเกต RTS ฟอร์มแพทย์', rts.text);
-          await markInView({ target: rts.box, label: 'Expected', note: 'RTS (นอกรายการการ์ด)' }, plain(headerExact(pn(), SEC.tps.name)));
+        await d.soft('SBH-4230 กล่อง Revised Trauma Score (RTS) ในฟอร์มแพทย์ หัวพื้นเทาเหมือน MEWS', async () => {
+          d.note('RTS ฟอร์มแพทย์', rts.text);
+          const row = rtsRow(rts, mews);
+          await markInView({ target: rts.box, label: 'Expected', note: 'หัว RTS พื้นเทาเหมือน MEWS' }, plain(headerExact(pn(), SEC.tps.name)));
+          await showCompareTable(doc, 'SBH-4230 หัวกล่อง RTS ฟอร์มแพทย์ (Trauma) เทียบ MEWS', ['Expected', 'หน้าจอ'], [row], { side: 'left', width: '900px' });
+          expect(row.same, `Expected: หัวกล่อง RTS พื้นเทาเหมือน MEWS · จริง: ${rts.text}`).toBe(true);
         });
+        await hideCompareTable(doc);
       }
 
       // ─── TC-011 เส้นใต้หัว หุบ → เปิด → หุบ (กดหัว = แพทย์เริ่มการรักษา · ผู้ป่วย AUTO)

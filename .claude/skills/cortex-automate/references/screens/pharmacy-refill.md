@@ -8,6 +8,7 @@
 - สิทธิ UC ของยา / เอกสาร "ข้อมูลใบยา" (dev-x 20 ต.ค. 2026 · ไฟล์แอป `index-CfOfhmKm.js` · ก
 - ห้องยา: สร้าง / ย้อนกลับ / ยกเลิก ใบยา (dev-x 21 ต.ค. 2026 · ไฟล์แอป `index-Dq4SviXG.js` ·
 - ยานอกบัญชีเหตุผล F / Co-pay / ยอดเบิก (dev-x 23 ต.ค. 2026 · ไฟล์แอป `index-lxAFBBM4.js` → 
+- ยาที่ต้องขอ PA / DUE — ตั้งค่าที่ไหน · เช็กอย่างไร · รายการยาติด PA บน dev-x (20 พ.ย. 2026 · ไฟล์แอป `index-BKBBEtXY.js`)
 
 ---
 
@@ -131,3 +132,24 @@
 
 - แท็บจัดรายการสั่งยา: `Order รอยืนยัน` · `ใบยารอจัด` · `ใบยาจัดแล้ว` · **`ใบยารอจ่าย`** (เดิม `ใบรอจ่าย`) · **`ใบยาจ่ายแล้ว`** (เดิม `จ่ายยาแล้ว`) · `ยกเลิกใบยา` · `ยาไปรษณีย์` · `Order เติมยา`
 - `dispensePrescription()` ใน bizsim-opd.ts ยังใช้ชื่อเดิม → บน SBH Dev หาแท็บไม่เจอ (คำสั่ง pack / verify / dispense ยังสำเร็จ 204) · `SBH-Dev-OPD-flow.spec.ts` ใช้ `/ใบ(ยา)?รอจ่าย/` + `/จ่าย(ยา)?แล้ว/` รับทั้ง 2 แบบ
+
+### ยาที่ต้องขอ PA / DUE — ตั้งค่าที่ไหน · เช็กอย่างไร (dev-x 20 พ.ย. 2026 · ไฟล์แอป `index-BKBBEtXY.js` · ผู้ใช้ถาม "ยาตัวไหนต้องใช้สิทธิ PA" + "อยากเพิ่มยาให้ติด PA ตั้งที่ไหน")
+
+- **ตัวตัดสินว่าติด PA = ทะเบียนยา `medicationData.requireApproval = true`** (สวิตช์ **Require approval**) — เปิดสวิตช์อย่างเดียวก็ติด PA แล้ว ไม่ต้องผูกฟอร์ม (`resolve` → `pa {required:true, blocking:true, status:'missing', assignments:[]}` = ปุ่มเพิ่มยาลงตะกร้า disabled)
+  - **ไม่ใช่** `product.medication.orderAuthorizationPolicy` (`enabled/mode:'POST'/opd/ipd` — เป็นสิทธิ์ผู้สั่ง ยาติด PA บางตัวค่านี้เป็น `null`) · DUE = `medicationData.requireDue` + `duePolicyId` (ช่อง "ต้องมี DUE" / "นโยบาย DUE" แท็บผลิตภัณฑ์ · `resolve` บอก `legacyFallbackSources:['medication_data.require_due']`)
+- **ตั้งให้ยาติด PA (หน้าจอ)**: ทะเบียนยา `/cortex/setting/pharmacy/medication-master` → แก้ไข (`/cortex/setting/pharmacy/medication-master/<productId>/edit` · productId จาก graphql `getProductByCodes(codes:[…]) { id code }`) → แท็บ **Prescription / Workflow** → **Require approval** → บันทึก
+  - ผูกฟอร์ม PA (ไม่บังคับ): สร้าง / เผยแพร่ฟอร์มประเภท **PA** ที่ **ฟอร์ม DUE/PA** `/cortex/setting/pharmacy/medication-authorization-forms` (`…/create` · `…/<templateId>/edit` → บันทึกร่างเวอร์ชัน → เผยแพร่) แล้วกลับมาแท็บเดิม ช่อง **"การกำหนดฟอร์มขออนุมัติ PA"** → เลือกเวอร์ชันเทมเพลต PA ที่เผยแพร่ → **กำหนด** → บันทึก · ช่อง "Approval form IDs" = legacy (หน้าจอเขียนว่าใช้เฉพาะ migration)
+  - คำขอ PA ไปที่ห้องยา `/cortex/pharmacy/medication-pa-requests` (ต้องเลือกห้องยาก่อน) · DUE `/cortex/pharmacy/medication-due-requests`
+  - ทะเบียนยา dev-x ใช้ร่วมทั้งทีม — แก้ตั้งค่ายาต้องถามผู้ใช้ก่อน (ยาชุด R25 ด้วย)
+- **API อ่านอย่างเดียว** (REST / graphql ต้องใช้ header `Authorization` ที่แอปส่ง — ดักจาก request ของหน้าเว็บ ไม่ใช่ cookie · ห้ามพิมพ์ token):
+  - รายการยาทั้งหมด: `GET /cortex-api/medications?page=N&perPage=100&sort=updatedAt.desc&categoryOrderType=MEDICATION` → `{data:[{id, code, name, active, info, medicationData{requireApproval, approvalFormIds, requireDue, duePolicyId, …}}], _metadata{totalCount, totalPage}}` — dev-x 2,762 ตัว = 28 คำขอ · หน้ารายการแสดงป้าย **"Approval"** ในคอลัมน์ Safety / workflow
+  - ยารายตัว: `GET /cortex-api/medications/<productId>`
+  - ฟอร์มที่ผูกกับยา: `GET /cortex-api/medication-authorization-form-assignments` (`?medicationCode=…&active=true`) → `workflowType` `MEDICATION_DUE` / `MEDICATION_PA` / `MEDICATION_ORDER_ATTACHMENT` · เทมเพลต `GET /cortex-api/medication-authorization-form-templates`
+  - ผลต่อผู้ป่วย: `POST /cortex-api/medication-authorization/resolve` (**ต้องมี `patientHn`** — ไม่ใส่ได้ 422) body ตามหัวข้อ "สิทธิ UC ของยา" ด้านบน
+  - **อย่าใช้** graphql `searchOrderItems` ไล่รายการยา: `perPage` สูงสุด 50 · `page` 2 ขึ้นไปได้ว่าง · `keyword` ห้ามว่าง — เคยแตกคำค้น ~6,700 ครั้งแล้ว dev-x ตอบ "no available server" · `searchProduct` ต้องมี `type` เฉพาะค่าที่ยังไม่รู้
+- **ยาติด PA บน dev-x (20 พ.ย. 2026 · OPD สิทธิ UC · ยืนยันด้วย resolve)**: 3 / 2,762 ตัว ไม่มีตัวไหนผูกฟอร์ม PA (assignments ไม่มี `MEDICATION_PA` เลย)
+  - `med0000005` BETAMED SOLUTION — **เปิด 20 พ.ย. 14:02** (ยาชุด R25)
+  - `med0000007` GPO-L-ONE deferiprone 500 mg — **เปิด 20 พ.ย. 13:56** (ยาชุด R25 · มี assignment DUE `QA-R2-DUE-001` แต่ `requireDue` false จึงไม่ติด DUE)
+  - `317110911260228901` GPO MOX 500 mg — ตั้งแต่ 27 ต.ค. (system) · GPO MOX 250 mg `318052210332810601` / `med0000023` ไม่ติด
+  - med0000006 / med0000008 ไม่ติด PA · **ก่อนใช้ยาชุด R25 สั่งยาให้สำเร็จ เช็ก PA ใหม่** (med0000005 / 007 ถูกเปิดระหว่างวัน — ยังไม่รู้ว่าตั้งใจไหม)
+  - DUE ที่รู้: AUXIB `321042413424788201` (duePolicyId 16)

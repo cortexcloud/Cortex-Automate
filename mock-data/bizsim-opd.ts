@@ -828,7 +828,7 @@ export async function savePreAssessment(page: Page) {
  * คอลัมน์ "คัดกรอง" ปุ่ม `แบบคัดกรอง` (มีเฉพาะแท็บนี้) → Drawer "แบบคัดกรอง" = ฟอร์มเดียวกับแท็บฟอร์มคัดกรองของ EMR → ปุ่ม `บันทึก`
  * → contribution 201 + แจ้งเตือน "กรอกข้อมูลฟอร์มคัดกรองสำเร็จ" · ลงตารางแล้วแท็บเช็คอินคอลัมน์ TRI เป็นวงสีเขียว
  */
-export async function preAssessmentFromWalkIn(page: Page, hn: string) {
+export async function preAssessmentFromWalkIn(page: Page, hn: string, illness?: string) {
   await selectOpdUnit(page, OPD.unit, 'ก่อนตรวจ');
   const main = page.getByRole('main');
   await main.getByPlaceholder('ค้นหา HN').waitFor({ timeout: 120_000 });
@@ -844,7 +844,11 @@ export async function preAssessmentFromWalkIn(page: Page, hn: string) {
   await button.click();
   const drawer = page.getByRole('dialog').filter({ hasText: 'แบบคัดกรอง' }).first();
   const form = drawer.locator('sbh-general-opd-pre-assessment-v2');
-  await fillPreAssessment(form);
+  // SBH Prod 16 พ.ย. 2026: แบบคัดกรองเปลี่ยนเป็นฟอร์มรุ่นใหม่ "General OPD pre-assessment" (หลายส่วน · บันทึก POST …/saves)
+  const v2 = drawer.getByText('Vital signs general').first();
+  await expect(form.or(v2).first(), 'แบบคัดกรองต้องโหลด').toBeVisible({ timeout: 60_000 });
+  if (!(await form.isVisible().catch(() => false))) return saveClinicalPreAssessment(page, drawer, illness);
+  await fillPreAssessment(form, illness);
   const saved = contribution(page, 'sbh_general_opd_pre_assessment_v2');
   await drawer.getByRole('button', { name: /บันทึก/ }).first().click();
   await expectOk(await saved, 'บันทึกฟอร์มคัดกรอง (คำขอ Walk-in)');
@@ -853,8 +857,49 @@ export async function preAssessmentFromWalkIn(page: Page, hn: string) {
   await markEvidence(expected(notice));
 }
 
+/**
+ * แบบคัดกรองรุ่นใหม่ "General OPD pre-assessment" (SBH Prod 16 พ.ย. 2026 · ฟอร์มหลายส่วนแบบเดียวกับฟอร์มแพทย์ ER)
+ * บังคับ: Arrival care needs (mb-select 3 ช่อง path …arrival/arrival · care_needs · accompaniment) · กรอกเพิ่ม: สัญญาณชีพ · น้ำหนัก / ส่วนสูง ·
+ * สรุปอาการ (Chief complaint) · ประวัติเจ็บป่วยปัจจุบัน → ปุ่ม "บันทึก" ในหน้าต่าง → POST …/clinical-form-groups/<id>/saves 2xx
+ */
+async function saveClinicalPreAssessment(page: Page, drawer: Locator, illness = 'ปวดหลังส่วนล่าง 3 วัน (BizSim automate)') {
+  for (const [name, value] of [['arrival', 'walk'], ['care_needs', 'no-assistance-needed'], ['accompaniment', 'alone']] as const) {
+    const select = drawer.locator(`mb-select[path$="arrival/${name}"]`).first();
+    const preferred = select.locator(`mb-option[value="${value}"]`).first();
+    const label = ((await preferred.count()) ? await preferred.getAttribute('label') : await select.locator('mb-option').first().getAttribute('label')) ?? '';
+    expect(label, `ตัวเลือกของช่อง ${name} ต้องมี`).toBeTruthy();
+    if ((await select.innerText().catch(() => '')).includes(label)) continue;
+    await expect(async () => {
+      await select.locator('[role="combobox"]').filter({ visible: true }).first().click({ force: true, timeout: 5_000 });
+      await drawer.getByText(label, { exact: true }).filter({ visible: true }).first().click({ timeout: 5_000 });
+      await expect(select).toContainText(label, { timeout: 3_000 });
+    }, `เลือก ${name} = ${label}`).toPass({ timeout: 60_000 });
+  }
+  // getByPlaceholder ได้ element ห่อชั้นนอก (mb-input มี attribute placeholder ด้วย) → จับเฉพาะ input / textarea จริง
+  for (const [placeholder, value] of Object.entries(VITALS)) {
+    const box = drawer.locator(`input[placeholder="${placeholder}"]`).filter({ visible: true }).first();
+    if (await box.isVisible().catch(() => false)) await box.fill(value);
+  }
+  await drawer.locator('select').filter({ hasText: 'Pain score' }).first().selectOption('2').catch(() => undefined);
+  const cc = drawer.locator('textarea[placeholder="สรุปอาการและอื่น ๆ"]').filter({ visible: true }).first();
+  if (await cc.isVisible().catch(() => false)) await cc.fill(illness.split(/\s+/).slice(0, 2).join(' '));
+  await drawer.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').filter({ visible: true }).first().fill(illness);
+  const save = drawer.getByRole('button', { name: 'บันทึก', exact: true }).first();
+  await markEvidence(expected(save));
+  // SBH Prod 16 พ.ย. 2026: ได้ 503 "Save state unavailable" (อาการแบบ SBH-4234) → ลองกดซ้ำได้ 3 ครั้ง เว้น 10 วินาที
+  let res: Response | undefined;
+  for (let i = 1; i <= 3 && !res?.ok(); i++) {
+    if (i > 1) console.log(`    แบบคัดกรอง OPD: บันทึกได้ ${res?.status()} → ลองครั้งที่ ${i}`);
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/clinical-form-groups\/[^/]+\/saves$/.test(new URL(r.url()).pathname), { timeout: 60_000 });
+    await save.click();
+    res = await saved;
+    if (!res.ok()) await page.waitForTimeout(10_000);
+  }
+  await expectOk(res!, 'บันทึกแบบคัดกรอง OPD (General OPD pre-assessment)');
+}
+
 /** กรอกฟอร์มคัดกรอง (sbh-general-opd-pre-assessment-v2) ให้ครบช่องบังคับ — ไม่กดบันทึก */
-async function fillPreAssessment(form: Locator) {
+async function fillPreAssessment(form: Locator, illness = 'ปวดหลังส่วนล่าง 3 วัน (BizSim automate)') {
   await expect(form.getByPlaceholder('Systolic', { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   const combos = form.locator('[role=combobox].select__control');
   for (const [i, value] of (['walk', 'no-assistance-needed', 'alone'] as const).entries()) {
@@ -869,7 +914,7 @@ async function fillPreAssessment(form: Locator) {
   await form.getByText('(5) ไม่เร่งด่วน', { exact: true }).click();
   const cc = form.getByRole('button', { name: 'ปวดหลัง', exact: true });
   if (!(await form.locator('textarea').filter({ hasText: 'ปวดหลัง' }).count())) await cc.click();
-  await form.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').fill('ปวดหลังส่วนล่าง 3 วัน (BizSim automate)');
+  await form.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').fill(illness);
 }
 
 /**

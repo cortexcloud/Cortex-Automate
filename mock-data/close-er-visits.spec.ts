@@ -40,6 +40,8 @@ const PAY_UNINVOICED = process.env.ER_CLOSE_PAY_UNINVOICED === '1';
 /** รายที่อยู่คอลัมน์ "รอเตียง" ของบอร์ด */
 const isBedWaiting = (e: Encounter) => e.patientStatus === 'bed_waiting' || Boolean(e.admitRequestStatus);
 const DATE = process.env.ER_CLOSE_DATE;
+/** --hn=<HN,HN> (ER_CLOSE_HNS) — ปิดเฉพาะ HN ที่ระบุ (ยังต้องอยู่ในกลุ่มที่เลือก) · ผู้ใช้สั่ง 16 พ.ย. 2026 ปิด Visit รายเดียว */
+const HNS = (process.env.ER_CLOSE_HNS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const QUERY = DATE ? `date=${DATE}` : 'scope=current_queue';
 const SOURCE = DATE ? `ที่มาถึงวันที่ ${DATE}` : 'ที่บอร์ดแสดงอยู่ (รวมค้างข้ามวัน)';
 
@@ -78,7 +80,7 @@ test.describe(`ปิด Visit ที่ค้างบนหน้า ER (${SYS
     await gotoErDashboard(page);
     const pending = await readPending();
     // กลุ่ม all รวมรายที่ API ไม่ส่งข้อมูลผู้ป่วยมาด้วย (การ์ดไม่มีชื่อบนบอร์ด)
-    const targets = pending.filter((e) => (GROUP === 'all' || (e.patient && group.match(e.patient))) && !(SKIP_BED_WAITING && isBedWaiting(e)));
+    const targets = pending.filter((e) => (GROUP === 'all' || (e.patient && group.match(e.patient))) && !(SKIP_BED_WAITING && isBedWaiting(e)) && (!HNS.length || HNS.includes(e.hn)));
     const skipped = pending.filter((e) => !targets.includes(e));
 
     const lines = [

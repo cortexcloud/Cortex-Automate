@@ -26,6 +26,9 @@ export const test = base.extend({
 
 /** ดักไฟล์ของแอปใน context นี้ (โหลดไม่ผ่านลองใหม่ + เก็บลงเครื่อง) — context ที่เทสสร้างเอง (หน้าต่างของอีกบัญชี) ต้องเรียกเอง */
 export async function cacheAppAssets(context: BrowserContext) {
+  // NO_ASSET_CACHE=1 → ไม่ดักไฟล์แอป (SBH-4232 Retest 19 พ.ย. 2026: หลัง Dev-X deploy 16:21 ไฟล์ chunk ที่ส่งจาก cache ใน OneDrive ได้ ERR_FAILED
+  //   → หน้าผู้ป่วย "Unexpected Application Error" ทั้งที่ไฟล์บนเซิร์ฟเวอร์ 200 · เปิดตรงไม่ผ่าน cache ปกติ)
+  if (process.env.NO_ASSET_CACHE === '1') return;
   fs.mkdirSync(CACHE_DIR, { recursive: true });
   // + ไฟล์แอปเวชระเบียน (iframe /reception/embedded/*) `/reception/assets/index-<hash>.js` 8 MB `no-store` โหลดใหม่ทุกครั้งที่เปลี่ยนหน้า (dev-x 14 ต.ค. 2026)
   //   ไฟล์ในโฟลเดอร์ย่อยที่ชื่อไม่มี hash (เช่น `reception/assets/better/form-renderer.js`) ไม่ cache — deploy ใหม่แล้วชื่อเดิม
