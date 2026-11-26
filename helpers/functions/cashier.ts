@@ -159,7 +159,8 @@ export async function addChargeItems(page: Page, codes: string[]) {
   for (const code of codes) {
     const search = dialog.getByRole('combobox', { name: 'ค้นหาด้วยชื่อหรือรหัสรายการ' }).or(dialog.getByRole('combobox', { name: /^[A-Z]{3}\d+ - / })).first();
     await search.fill(code);
-    await options.filter({ hasText: `${code} - ` }).first().click();
+    // LAB / IMG / ACT = "<รหัส> - <ชื่อ>" · ยา (dev-x 26 พ.ย. 2026) = "[<รหัส>] <ชื่อ>"
+    await options.filter({ hasText: new RegExp(String.raw`(^|\[)${code}(\]| - )`) }).first().click();
     await expect(dialog.getByRole('spinbutton', { name: '* ราคาต่อหน่วย' }), `ราคาของ ${code} ต้องเติมมาให้`).not.toHaveValue('');
     const saved = waitForApi(page, 'POST', '/cortex-api/account-charge-items', 60_000);
     await dialog.getByRole('button', { name: 'ยืนยัน' }).click();

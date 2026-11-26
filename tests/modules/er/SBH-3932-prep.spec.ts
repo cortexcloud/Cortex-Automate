@@ -1,8 +1,8 @@
 import { type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { closeVisitAtCashier, gotoCashierAccount, payAllInCash } from '../../../helpers/functions/cashier';
-import { confirmOpenErVisit, dismissToast, gotoErDashboard, type ErVisit } from '../../../helpers/functions/er';
+import { addChargeItems, closeVisitAtCashier, gotoCashierAccount, payAllInCash } from '../../../helpers/functions/cashier';
+import { confirmOpenErVisit, dismissToast, expectOk, gotoErDashboard, waitForApi, type ErVisit } from '../../../helpers/functions/er';
 import { trackAuthorization } from '../../../helpers/functions/er-report';
 import { physicianNotePanel } from '../../../helpers/functions/er-physician-note';
 import { erTriagePanel, fillErTriageForm, saveErTriageForm } from '../../../helpers/functions/er-triage';
@@ -275,6 +275,48 @@ test.describe('SBH-3932 เตรียมข้อมูล (Dev-X)', () => {
     await prepareSecondary(page, state, 'S6', 'S6M3932'); // TC-034
     await steps(page, state, 'S6', ['triage', 'admit'], auth);
     console.log(JSON.stringify(readState(), null, 2));
+  });
+
+  // Retest 26 พ.ย. 2569: TC-035 แก้ Pre-condition 25 พ.ย. ตามคำตอบ BA → บัญชีต้องปิดแบบค้างชำระ (`closed-with-debt` ยอดค้าง > 0) แล้วกด ปลดล็อค
+  // (S7 เดิมชำระครบ = `closed` ไม่ตรง Pre-condition ใหม่) → S7d: เพิ่มรายการ med0000005 → สร้างใบแจ้งหนี้ ไม่ชำระ → ปิด Visit (ยืนยันยอดค้าง) → ปลดล็อค
+  test('ชุด S7d: HN รองบัญชีปิดแบบค้างชำระ + ปลดล็อค (TC-035 Pre-condition 25 พ.ย.)', { tag: ['@SBH-3932-PREP-S7D'] }, async ({ page }) => {
+    const auth = trackAuthorization(page);
+    const state = readState();
+    await prepareSecondary(page, state, 'S7d', 'S7dM3932');
+    const p = state.S7d;
+    if (!done(p, 'debt')) {
+      await gotoCashierAccount(page, p.hn, p.vn!);
+      await addChargeItems(page, ['med0000005']);
+      await page.waitForTimeout(3_000);
+      const invoiced = waitForApi(page, 'POST', '/cortex-api/patient-invoices', 60_000);
+      await page.getByRole('button', { name: /สร้างใบแจ้งหนี้ทั้งหมด/ }).click();
+      const confirm = page.getByRole('dialog', { name: /ยืนยันการสร้างใบแจ้งหนี้/ });
+      await expect(confirm).toBeVisible();
+      await confirm.getByRole('button', { name: 'ยืนยัน' }).click();
+      await expectOk(await invoiced, 'สร้างใบแจ้งหนี้ (ไม่ชำระ)');
+      // ระบบเปิดหน้าต่าง ชำระเงิน เอง → ปิดโดยไม่จ่าย
+      const pay = page.getByRole('dialog', { name: /^ชำระเงิน/ });
+      if (await pay.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false)) {
+        await pay.getByRole('button', { name: 'Close' }).or(pay.locator('.ant-modal-close')).first().click();
+        await expect(pay).toBeHidden({ timeout: 15_000 });
+      }
+      mark(state, 'S7d', 'debt');
+    }
+    if (!done(p, 'closed')) {
+      const r = await closeVisitAtCashier(page, p.hn, p.vn!);
+      console.log(`  S7d ปิด Visit: ${r.result} (คงเหลือ ${r.outstanding ?? '-'})`);
+      expect(r.outstanding, 'ปิด Visit ต้องแจ้งยอดค้างชำระ').toBeTruthy();
+      mark(state, 'S7d', 'closed');
+    }
+    await steps(page, state, 'S7d', ['unlock'], auth);
+    console.log(`  S7d หน้าบัญชี: ${(await page.getByRole('main').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`);
+  });
+
+  // Retest 26 พ.ย. 2569: Visit ER ของ S5 เดิม (เปิดค้าง 16 พ.ย.) ถูกปิดไปแล้ว (encounter completed) → TC-033 ใช้ S5n ที่เปิด Visit ER ค้างใหม่
+  test('ชุด S5n: HN รองมี Visit ER ที่ยังไม่ปิด (TC-033)', { tag: ['@SBH-3932-PREP-S5N'] }, async ({ page }) => {
+    const state = readState();
+    await prepareSecondary(page, state, 'S5n', 'S5nM3932');
+    console.log(`  S5n ${JSON.stringify(readState().S5n)}`);
   });
 
   test('ชุด M4: P4 (มีชื่อ · Visit ER ปิด) + S4 (ไม่ระบุตัวตน · Diagnosis · ปิด Visit) → เชื่อมโยง', { tag: ['@SBH-3932-PREP-M4'] }, async ({ page }) => {

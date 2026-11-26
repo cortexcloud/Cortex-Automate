@@ -347,7 +347,7 @@ ZZEND…`) → `replace_range` จากหัวถึงเครื่อง�
 - **SBH-4125 (R223 · R249)**: preset จำเป็น (traps-full)
 - **SBH-3182 Prod (R218)**: Admit ของแพทย์ = drafted ต้องให้ Nurse ส่ง (traps-full)
 - **SBH-4127 (R220)**: font วัดที่ text node · step มี "/" ภาพหาย (traps-full)
-- **SBH-3932 (R229 · R230)**: เทียบเมนูกับ HN รองก่อน · กรองใต้ banner · `?views=` สำรอง (traps-full)- **SBH-4235 Prod (R234)**: ผู้ป่วยยังไม่คัดกรอง → Doctor เปิดแผงคัดกรองก่อน + `physicianNotePanel` จับไม่ได้ · เทสแก้ master data Prod ต้องคืนค่าเมื่อล้ม (traps-full)- **SBH-4236 (R240)**: ไม่มี TC · spec ใช้ร่วม session · ฟอร์มย่อยโหลดไม่ขึ้น (traps-full)
+- **SBH-3932 (R229 · R230 · R270)**: เทียบเมนูกับ HN รองก่อน · กรองใต้ banner · `?views=` สำรอง (traps-full)- **SBH-4235 Prod (R234)**: ผู้ป่วยยังไม่คัดกรอง → Doctor เปิดแผงคัดกรองก่อน + `physicianNotePanel` จับไม่ได้ · เทสแก้ master data Prod ต้องคืนค่าเมื่อล้ม (traps-full)- **SBH-4236 (R240)**: ไม่มี TC · spec ใช้ร่วม session · ฟอร์มย่อยโหลดไม่ขึ้น (traps-full)
 - **SBH-4239 (R246 · Prod R248)**: วัดคอลัมน์จาก colgroup · คลิปจอ 1366 ครอป · Prod ภาพผ่านอัตโนมัติถ่ายผู้ป่วยจริง (traps-full)
 - **SBH-4244 (R252)**: DNS dev-x · ค่าเดินตามนาฬิกา (traps-full)
 - **SBH-4251 (R254)**: คลิปชื่อซ้ำข้ามหน้าต่าง · กรอบเยื้อง (traps-full)

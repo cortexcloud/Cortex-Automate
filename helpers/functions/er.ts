@@ -105,7 +105,7 @@ export async function registerNewPatient(page: Page, patient: NewPatient, before
   const prefix = page.getByRole('combobox', { name: '* คำนำหน้าชื่อ', exact: true });
   if (await prefix.count()) {
     // หญิง: dev-x "นางสาว" · SBH Prod (16 พ.ย. 2026) "น.ส." → ลองคำแรกก่อน ไม่เจอค่อยค้นคำที่สอง
-    const titles = patient.gender === 'ชาย' ? ['นาย'] : ['นางสาว', 'น.ส.'];
+    const titles = patient.prefix ? (patient.prefix === 'นางสาว' ? ['นางสาว', 'น.ส.'] : [patient.prefix]) : patient.gender === 'ชาย' ? ['นาย'] : ['นางสาว', 'น.ส.'];
     await prefix.click();
     for (const [i, title] of titles.entries()) {
       await prefix.fill(title).catch(() => undefined);

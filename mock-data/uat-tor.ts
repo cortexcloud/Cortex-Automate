@@ -192,7 +192,7 @@ export async function uploadPatientPhoto(page: Page): Promise<string | false> {
 /** กรอกช่องไม่บังคับของฟอร์มลงทะเบียน (หน้าคัดกรอง ER) ให้ครบที่สุด — เรียกก่อนกด "ลงทะเบียนผู้ป่วย" */
 export async function fillRegistrationExtras(
   page: Page,
-  opts: { photo?: boolean; mobile?: boolean; address?: boolean; /** ที่อยู่อื่นแทน TOR_CONTACT (เช่น คนไข้ชื่อเหมือนจริง ไม่มีคำว่า UAT) */ contact?: typeof TOR_CONTACT } = {},
+  opts: { photo?: boolean; mobile?: boolean; address?: boolean; /** ที่อยู่อื่นแทน TOR_CONTACT (เช่น คนไข้ชื่อเหมือนจริง ไม่มีคำว่า UAT) */ contact?: typeof TOR_CONTACT & { /** อำเภอ/เขต ที่ต้องอยู่ในตัวเลือกตำบล (ตำบลชื่อซ้ำ เช่น บางกระสอ / บางกระสอบ) */ district?: string } } = {},
 ): Promise<{ filled: string[]; skipped: string[] }> {
   const TOR_CONTACT_ = opts.contact ?? TOR_CONTACT;
   const filled: string[] = [];
@@ -220,7 +220,8 @@ export async function fillRegistrationExtras(
       if (!(await location.isVisible().catch(() => false))) return false;
       await location.click();
       await location.pressSequentially(TOR_CONTACT_.subDistrict, { delay: 60 });
-      const option = page.locator(`.ant-select-item-option[title^="${TOR_CONTACT_.subDistrict}"]`).filter({ visible: true }).first();
+      const district = (opts.contact as { district?: string } | undefined)?.district;
+      const option = page.locator(`.ant-select-item-option[title^="${TOR_CONTACT_.subDistrict} "]${district ? `[title*="${district}"]` : ''}`).filter({ visible: true }).first();
       await option.waitFor({ state: 'visible', timeout: 20_000 });
       const title = (await option.getAttribute('title')) ?? TOR_CONTACT_.subDistrict;
       await option.click();
@@ -574,7 +575,16 @@ export async function saveTriageFull(page: Page, visit: ErVisit, what = 'บั�
  */
 export async function savePhysicianNoteFull(
   page: Page,
-  opts: { dx?: string; chip?: boolean; illness?: string; diagnosisNote?: string } = {},
+  opts: {
+    dx?: string;
+    chip?: boolean;
+    illness?: string;
+    diagnosisNote?: string;
+    /** ข้อความช่องอื่นตามป้าย (placeholder / aria-label) — Mock ER 8 ราย: PE ตามไฟล์ */
+    texts?: [RegExp, string][];
+    /** ช่องว่างอื่นที่ไม่ตรง texts (ตั้งต้น "<ป้าย>: ปกติ (UAT)") · '' = ไม่กรอก */
+    otherText?: string;
+  } = {},
 ): Promise<{ filled: string[]; skipped: string[]; chip?: string; chipShownIn?: string; dx: string }> {
   const filled: string[] = [];
   const skipped: string[] = [];
@@ -623,7 +633,9 @@ export async function savePhysicianNoteFull(
       const box = boxes.nth(i);
       if ((await box.inputValue()) || !(await box.isEditable())) continue;
       const label = (await box.getAttribute('placeholder')) || (await box.getAttribute('aria-label')) || `ช่องที่ ${i + 1}`;
-      await box.fill(`${label}: ปกติ (UAT)`);
+      const text = opts.texts?.find(([re]) => re.test(label))?.[1] ?? (opts.otherText === undefined ? `${label}: ปกติ (UAT)` : opts.otherText);
+      if (!text) continue;
+      await box.fill(text);
       done.push(label);
     }
     return done.length ? done.join(', ') : false;
@@ -715,7 +727,9 @@ export async function saveProgressNoteFull(
     // (8 พ.ย. ทำต่อในแท็บเดิมได้) → เปิดหน้าใหม่ก่อนสร้างฉบับถัดไป
     console.log(`    Progress Note รอบที่ ${round}: เปิดหน้าผู้ป่วยใหม่ก่อน (แท็บเดิมสร้างฉบับที่ 2 ไม่ได้)`);
     await page.reload();
-    await expect(main.getByText(/^HN \d+$/).first()).toBeVisible({ timeout: 90_000 });
+    // SBH Prod 24 พ.ย. 2026 (Mock ER8-2): หน้าขึ้น HN แล้วแต่ getByText(/^HN \d+$/) ไม่เจอ (รุ่นนี้) → รอแถบเมนูขวาที่ขั้นถัดไปใช้แทน
+    await expect(page.getByRole('navigation', { name: 'การดำเนินการดูแลผู้ป่วย' }).getByRole('menuitem', { name: /สร้างฟอร์ม$/ }).first()).toBeAttached({ timeout: 90_000 });
+    await page.waitForTimeout(5_000);
   }
   await careMenu(page, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
   // SBH Prod 14 พ.ย. 2026: รอบที่ 2 ขึ้นไป แท็บ "สร้างฟอร์ม" เดิมยังซ่อนอยู่ → .last() ได้ช่องที่มองไม่เห็น คลิกไม่ได้ (ผู้ใช้อนุมัติแก้)

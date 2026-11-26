@@ -138,7 +138,11 @@ function selectAfter(scope: Locator, label: RegExp): Locator {
  * SBH Prod 14 พ.ย. 2026: ส่งแล้วได้ `drafted` → Nurse ส่งคำขอต่อให้ (nurseSubmitAdmitDraft) · ผู้ป่วยที่มีร่างอยู่แล้ว (รันซ้ำ) → ส่งร่างนั้น ไม่สร้างใหม่
  * `opts.visit` ไม่ใส่ = อ่าน HN / VN / EN จาก URL หน้าผู้ป่วย · `opts.auth` (trackAuthorization) ใส่ได้ = เช็คสถานะผ่าน graphql (ไม่ใส่ = ดูป้ายสถานะในแผง + response)
  */
-export async function createAdmitRequest(page: Page, chiefComplaint: string, opts: { visit?: ErVisit; auth?: () => string } = {}): Promise<AdmitRequest> {
+export async function createAdmitRequest(
+  page: Page,
+  chiefComplaint: string,
+  opts: { visit?: ErVisit; auth?: () => string; /** หอที่ต้องการ (ไม่เจอ = ตัวแรก) */ ward?: RegExp; /** คำค้นในช่องหอก่อนเลือก (รายการหอเป็น virtual list — หอท้ายรายการไม่ถูกวาด) */ wardSearch?: string; /** ข้อความการวินิจฉัยเบื้องต้น (ช่องข้อความ) */ diagnosis?: string } = {},
+): Promise<AdmitRequest> {
   const main = page.getByRole('main');
   const visit = opts.visit ?? visitFromUrl(page);
   const sendDraft = async (): Promise<AdmitRequest> => {
@@ -156,7 +160,7 @@ export async function createAdmitRequest(page: Page, chiefComplaint: string, opt
   }
 
   // dev-x 12 ต.ค. 2026: การวินิจฉัยเบื้องต้น เป็นช่องข้อความ (textbox) · รุ่นก่อนเป็น select ค้นหา ICD10
-  let diagnosis = 'K30 Dyspepsia';
+  let diagnosis = opts.diagnosis ?? 'K30 Dyspepsia';
   const diagnosisText = main.getByRole('textbox', { name: 'การวินิจฉัยเบื้องต้น' });
   if (await diagnosisText.isVisible().catch(() => false)) {
     await diagnosisText.fill(diagnosis);
@@ -172,7 +176,14 @@ export async function createAdmitRequest(page: Page, chiefComplaint: string, opt
   const expand = main.getByRole('button', { name: 'plus แบบฟอร์ม' });
   if (await expand.isVisible()) await expand.click();
   await selectAfter(main, /หอผู้ป่วย :/).click();
-  const ward = await pick(options(page).first());
+  if (opts.wardSearch) {
+    await page.keyboard.type(opts.wardSearch, { delay: 60 });
+    await page.waitForTimeout(1_500);
+  }
+  await expect(options(page).first()).toBeVisible();
+  console.log(`    หอที่เลือกได้${opts.wardSearch ? ` (ค้น "${opts.wardSearch}")` : ''}: ${(await options(page).allInnerTexts()).map((t) => t.trim()).slice(0, 12).join(' | ')}`);
+  const preferred = opts.ward ? options(page).filter({ hasText: opts.ward }).first() : undefined;
+  const ward = await pick(preferred && (await preferred.count()) ? preferred : options(page).first());
   await selectAfter(main, /จากแผนก :/).click();
   await expect(options(page).first()).toBeVisible();
   const emergency = options(page).filter({ hasText: /ฉุกเฉิน|ER|Emergency/i }).first();

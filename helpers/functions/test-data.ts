@@ -6,6 +6,8 @@ export interface NewPatient {
   gender: 'ชาย' | 'หญิง';
   /** DD/MM/YYYY เป็น ค.ศ. — พิมพ์ลงช่องวันเกิดได้เลย ไม่ต้องเปิดปฏิทิน */
   birthDate: string;
+  /** คำนำหน้าชื่อ (ไม่ใส่ = ตามเพศ: นาย / นางสาว) — Mock ER 8 ราย ใช้ "นาง" ตามไฟล์ */
+  prefix?: string;
 }
 
 /**

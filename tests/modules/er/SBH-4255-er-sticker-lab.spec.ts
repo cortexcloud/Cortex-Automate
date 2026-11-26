@@ -12,7 +12,7 @@ import { newTestPatient } from '../../../helpers/functions/test-data';
 import { cacheAppAssets, expect, test } from '../../../mock-data/fixtures';
 import { registerAndOpenErVisit } from '../../../mock-data/uat-er';
 import { gotoVisit } from '../../../mock-data/uat-play';
-import { authFile } from '../../../utils/env';
+import { authFile, envName } from '../../../utils/env';
 
 // SBH-4255 [ER][Sticker] Lab — Dev-X (ผู้ใช้สั่ง 21–24 พ.ย. 2026 "ทดสอบการ์ด SBH-4255 บน Dev-X ลงผล + ปรับสถานะ")
 // EXE SBH-4284 → HPY SBH-4285 → TC-001 SBH-4286 (เมนู) · TC-002 SBH-4287 (ขนาด) · TC-003 SBH-4288 (ข้อมูลอยู่ในกรอบ)
@@ -23,6 +23,7 @@ import { authFile } from '../../../utils/env';
 // ผู้ใช้ตัดสินแล้ว: TC-002 "13×75 mm 40 mm" ตีความ 13×75 = ขนาด tube · 40 มม. = ความกว้างสติ๊กเกอร์ → ผ่าน + ข้อสังเกตรอ BA ยืนยัน
 // 1 เทส = 1 flow (R9): Super_User ลงทะเบียนผู้ป่วย AUTO + เปิด Visit ER → หน้าต่าง Nurse (บัญชี Nurse) ทำ TC ทั้ง 3 · คลิป 1 ไฟล์ต่อ TC (R61)
 // ทำต่อรายเดิม: SBH4255_VISIT=HN,VN,EN · SBH4255_KEEP=1 ไม่ปิด Visit ท้ายเทส
+// SBH Prod (26 พ.ย. 2026 ผู้ใช้สั่ง "ทดสอบการ์ด SBH-4255 บน Prod ลงผล + ปรับสถานะ สร้างคนไข้ตามที่ต้องใช้งานได้เลย"): npm run card:prod -- --headed --grep "@SBH-4255( |$)" (รอบแรก SBH4255_KEEP=1)
 // รัน: npx playwright test --headed --grep "@SBH-4255( |$)" (NO_ASSET_CACHE=1 ถ้า Dev-X เพิ่ง deploy · DNS หลุด → -c playwright.dnsfix.config.ts)
 
 const linear = (id: string) => ({ type: 'issue', description: `https://linear.app/cortexcloud/issue/${id}` });
@@ -54,7 +55,8 @@ async function readPdf(pdf: Buffer): Promise<{ width: number; height: number; it
 const overlaps = (a: PdfItem, b: PdfItem) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 const mm = (pt: number) => (pt / 72) * 25.4;
 
-const STATE_FILE = path.resolve('.cache/4255/state.json');
+const SYSTEM = envName() ?? 'dev-x';
+const STATE_FILE = path.resolve(`.cache/4255/state-${SYSTEM}.json`);
 function reuse(): ErVisit | undefined {
   const [hn, vn, en] = (process.env.SBH4255_VISIT ?? '').split(',').map((s) => s.trim());
   return hn && vn && en ? ({ hn, vn, en } as ErVisit) : undefined;
@@ -69,7 +71,7 @@ async function openNurse(browser: Browser): Promise<Page> {
   return page;
 }
 
-test.describe('SBH-4255 ER Sticker Lab: เมนูพิมพ์ · ขนาด · ข้อมูลอยู่ในกรอบ (Dev-X)', () => {
+test.describe(`SBH-4255 ER Sticker Lab: เมนูพิมพ์ · ขนาด · ข้อมูลอยู่ในกรอบ (${SYSTEM})`, () => {
   test.describe.configure({ timeout: 900_000 });
 
   test(

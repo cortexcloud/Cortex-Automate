@@ -275,7 +275,8 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
       await r.soft('TC-004 (SBH-4138) ขั้น 1-3 รายการของ HN รองมีป้าย HN ต้นทาง (จาก HN S1) · รายการของ P1 ไม่มีป้าย', async () => {
         await openHistory();
         const has = await s1Row().isVisible().catch(() => false);
-        const badge = doc.getByRole('main').getByText(new RegExp(`HN\\s*${S1.hn}`)).filter({ visible: true }).first();
+        // Retest 26 พ.ย.: banner มีชิป "จาก HN <S1>" ของ Flag ด้วย (หลังแก้ TC-026) → หาป้ายใต้ banner ในรายการ Visit เท่านั้น
+        const badge = (await tokenLocAsync(doc, `จาก HN ${S1.hn}`)) ?? doc.getByRole('main').getByText(new RegExp(`HN\\s*${S1.hn}`)).filter({ visible: true }).last();
         if (!has) {
           await markEvidence(expected(p1Row(), `ต้องมีรายการของ S1 พร้อมป้าย "จาก HN ${S1.hn}" · จริง: ไม่มีรายการของ S1`));
           throw new Error(`ไม่มีรายการ Encounter ของ S1 (${S1.en}) ให้ตรวจป้าย`);
@@ -291,7 +292,8 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
       [6, 'SBH-4140', 'Order ยา', data.medication ?? []],
       [7, 'SBH-4141', 'Lab', data.lab ?? []],
       [8, 'SBH-4142', 'Imaging', data.imaging ?? []],
-      [9, 'SBH-4143', 'Clinical notes (ER Physician Note / Nurse Note)', data.notes ?? []],
+      // TC-009 แก้ Expected 25 พ.ย. 2569 ตามคำตอบ BA: เหลือ ER Physician Note อย่างเดียว (Nurse Note แยกไป SBH-4408) → ไม่ตรวจข้อความของ Nurse Note ("I: …")
+      [9, 'SBH-4143', 'ER Physician Note', (data.notes ?? []).filter((t) => !/\bI:/.test(t))],
       [10, 'SBH-4144', 'Vital signs', data.vitals ?? ['120/80']],
     ];
     for (const [n, id, what, tokens] of detail) {
@@ -308,7 +310,21 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         }
         await s1Row().click();
         await doc.waitForTimeout(6_000);
+        // Retest 26 พ.ย.: ตาราง Vital signs อยู่ท้าย ER Summary (นอกจอ) กรอบไปตกที่ว่าง → เลื่อนหัว Vital signs ขึ้นบนสุดก่อนอ่าน / ตีกรอบ
+        let vitalRow: Locator | undefined;
+        if (n === 10) {
+          const head = doc.getByRole('main').getByText('Vital signs', { exact: true }).filter({ visible: true }).first();
+          await head.evaluate((el) => el.scrollIntoView({ block: 'start' })).catch(() => undefined);
+          await doc.waitForTimeout(2_000);
+          vitalRow = head.locator('xpath=following::tr[td][1]');
+          r.note('TC-010 แถว Vital signs', norm(await vitalRow.innerText().catch(() => '')).slice(0, 200));
+        }
         const found = await findTokens(doc, tokens);
+        if (vitalRow && found.length === tokens.length && (await vitalRow.count())) {
+          await markEvidence(clicked(s1Row()), expected(vitalRow, `Vital signs ของ S1 (${tokens.join(', ')})`));
+          expect(norm(await vitalRow.innerText()), 'แถว Vital signs ต้องมีค่า BP ของ S1').toMatch(/120\s*\/\s*80|120.*80/);
+          return;
+        }
         if (found.length < tokens.length) {
           // Retest 16 พ.ย.: มีบางค่าไม่แสดง (TC-009 Nurse Note) → ตารางเทียบทุกค่า + ล้อมแถบแท็บของ Encounter ว่าไม่มีค่านั้น
           await showCompareTable(doc, `${what} ของ S1 (Encounter ${S1.en})`, ['Expected', 'หน้าจอ'], tokens.map((t) => ({ label: t, values: ['แสดง', found.includes(t) ? 'แสดง' : 'ไม่แสดง (ทุกแท็บ)'], same: found.includes(t) })), { side: 'right', width: '640px' });
@@ -359,6 +375,25 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
           await gv.getByRole('main').getByText('เก็บแล้ว', { exact: true }).first().click();
           await gv.waitForTimeout(4_000);
         }
+        // Retest 26 พ.ย.: Drug profile ตั้งต้นกรองสถานะ "ยังรับประทานอยู่ / ไม่ทราบ" — ยาของ S1 (จ่าย 16 พ.ย.) พ้นช่วงใช้แล้วไม่อยู่ในตัวกรอง → ลบตัวกรองสถานะให้แสดงทุกสถานะ
+        if (menu === 'Drug profile') {
+          // เปิด dropdown สถานะแล้วติ๊กตัวเลือกที่ยังไม่ได้เลือกให้ครบ (ลบ tag ออกหมดแล้วระบบคืนค่าตั้งต้น)
+          await gv.getByRole('main').locator('.ant-select').filter({ hasText: /ไม่ทราบ|ยังรับประทานอยู่/ }).first().click();
+          const opts = gv.locator('.ant-select-dropdown:visible .ant-select-item-option');
+          await opts.first().waitFor({ timeout: 10_000 });
+          const all: string[] = [];
+          for (let i = 0; i < (await opts.count()); i++) {
+            const o = opts.nth(i);
+            all.push(norm(await o.innerText()));
+            if (!/selected/.test((await o.getAttribute('class')) ?? '')) await o.click();
+            await gv.waitForTimeout(500);
+          }
+          await gv.keyboard.press('Escape');
+          test.info().annotations.push({ type: 'Drug profile', description: `ตัวกรองสถานะเลือกครบทุกสถานะ: ${all.join(', ')} (ค่าตั้งต้น ยังรับประทานอยู่ / ไม่ทราบ)` });
+          console.log(`    Drug profile ตัวกรองสถานะ: ${all.join(', ')}`);
+          await gv.mouse.move(1150, 720);
+          await gv.waitForTimeout(4_000);
+        }
       };
       await rg.soft(`${tc} (${id}) ขั้นอ้างอิง HN รอง S1 → ${menu} (ข้อมูลของ S1 เอง)`, async () => {
         await openMenu();
@@ -404,6 +439,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const text = norm(await box.innerText());
         const want = data.allergy![0];
         await markEvidence(expected(box, text.toLowerCase().includes(want.toLowerCase()) ? `แพ้ ${want} (จาก S1)` : `ต้องแสดง ${want} · จริง: ${text}`));
+        await holdForClip(doc, 2_500); // Retest 26 พ.ย.: คลิปกรอบอยู่บนจอสั้น (evidence-checker)
         expect(text.toLowerCase(), `banner แพ้ยาของ P1 ต้องมี ${want}`).toContain(want.toLowerCase());
       });
     }
@@ -420,11 +456,31 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         } else await markEvidence(expected(doc.getByText(`HN ${S1.hn}`, { exact: true }).first(), `High Alert "${want}" · จริง: ไม่เห็นบนหน้าผู้ป่วยของ S1 เอง`));
       });
       await gotoEmr(doc, P1.hn);
-      await r.soft('TC-026 (SBH-4160) ขั้น 1-2 HN หลัก P1 → banner แสดง High Alert ของ HN รอง S1', async () => {
+      await r.soft('TC-026 (SBH-4160) ขั้น 1-2 HN หลัก P1 → banner แสดง High Alert ของ HN รอง S1 + ป้าย "จาก HN <S1>"', async () => {
         const loc = doc.getByText(want, { exact: false }).filter({ visible: true }).first();
         const ok = await loc.isVisible({ timeout: 10_000 }).catch(() => false);
-        if (ok) await markEvidence(expected(loc, 'High Alert ของ S1'));
-        else {
+        if (ok) {
+          // Expected แก้ 25 พ.ย. 2569 (คำตอบ BA): ต้องมีป้าย "จาก HN <HN รอง>" ต่อจาก Flag — หาป้ายในแถวเดียวกับ Flag (y ใกล้กัน · อยู่บน banner)
+          const fromLabel = `จาก HN ${S1.hn}`;
+          const flagBox = await loc.boundingBox();
+          const labels = doc.getByText(fromLabel, { exact: false }).filter({ visible: true });
+          let label: Locator | undefined;
+          for (let i = 0; i < Math.min(await labels.count(), 20); i++) {
+            const b = await labels.nth(i).boundingBox().catch(() => null);
+            if (b && flagBox && Math.abs(b.y + b.height / 2 - (flagBox.y + flagBox.height / 2)) < 24 && b.y < 260) { label = labels.nth(i); break; }
+          }
+          const rowText = norm(await loc.locator('xpath=..').innerText().catch(() => ''));
+          r.note('TC-026 แถว Flag', rowText.slice(0, 200));
+          // ตีกรอบก่อนขึ้นตารางเทียบ — ตารางมีทั้งคำ High Alert และ "จาก HN …" ทำให้ container ร่วมไปจับตารางแทน banner (Retest 26 พ.ย. รอบแรก)
+          const both = label ? doc.locator('div, span').filter({ has: loc }).filter({ has: label }).last() : undefined;
+          if (both && (await both.count())) await markEvidence(expected(both, `High Alert ของ S1 + ป้าย "${fromLabel}"`));
+          else await markEvidence(expected(loc, label ? 'High Alert ของ S1' : `High Alert ของ S1 · ต้องมีป้าย "${fromLabel}" · จริง: ไม่มี`));
+          await showCompareTable(doc, `High Alert ของ S1 ที่ banner ของ P1 ${P1.hn}`, ['Expected', 'หน้าจอ'], [
+            { label: want, values: ['แสดง', 'แสดง'], same: true },
+            { label: 'ป้ายแหล่งที่มา', values: [fromLabel, label ? fromLabel : 'ไม่มี'], same: !!label },
+          ], { side: 'right', width: '600px' });
+          expect(label, `ต้องมีป้าย "${fromLabel}" ต่อจาก High Alert`).toBeTruthy();
+        } else {
           // Retest 16 พ.ย.: ล้อมแถวไอคอนใต้ชื่อ (ที่ S1 แสดง Flag) + ตารางเทียบ แทนกรอบที่ HN
           await showCompareTable(doc, `High Alert ของ S1 ที่ banner ของ P1 ${P1.hn}`, ['Expected', 'หน้าจอ'], [{ label: want, values: ['แสดง (ที่ S1 แสดงใต้ชื่อ)', 'ไม่แสดง'], same: false }], { side: 'right', width: '600px' });
           const iconRow = doc.getByRole('button', { name: 'ผู้ป่วยที่เชื่อมโยง' }).first().locator('xpath=..');
@@ -452,6 +508,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const view = pop.getByText('ดูเวชระเบียน').first();
         r.note('TC-029 popover', norm(await pop.innerText()));
         await markEvidence(clicked(icon), expected(pop, `HN รอง ${S1.hn}`), expected(view, 'ปุ่ม ดูเวชระเบียน'));
+        await holdForClip(doc, 2_500); // Retest 26 พ.ย.: คลิปกรอบอยู่บนจอสั้น
         await expect(view).toBeVisible();
       });
       await doc.keyboard.press('Escape');
@@ -539,12 +596,29 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         const seenP = msg.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
         if (await option.isVisible({ timeout: 3_000 }).catch(() => false)) await option.click();
         const seen = await seenP;
-        if (seen) await msg.hover().catch(() => undefined);
+        // Retest 26 พ.ย.: แจ้งเตือนหายก่อนตีกรอบ (ภาพผ่านกรอบลอยทับ banner) → ถ่ายทันทีที่เห็น + ตีกรอบใน try ก่อน แล้วค่อย hover
+        if (seen) {
+          // แจ้งเตือนเข้าจอแบบ fade-in (ภาพแรกถ่ายตอนยังโปร่งใส) → รอความทึบของแจ้งเตือน + ancestor ≥ 0.9 ก่อน (สูงสุด 2 วิ)
+          await expect
+            .poll(() => msg.evaluate((el) => { let o = 1; for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; }).catch(() => 0), { timeout: 800, intervals: [100] })
+            .toBeGreaterThan(0.9)
+            .catch(() => undefined);
+          // ant-message ไม่หยุดนับเวลาเมื่อชี้เมาส์ (~3 วิ) · markEvidence ค้างจอ 1.2 วิหลังวาดกรอบ → ถ่ายระหว่างค้างจอ ไม่รอให้จบ
+          await Promise.all([
+            markEvidence(alerted(msg, `ผูกกับ HN หลัก ${P1.hn}`)).catch(() => undefined),
+            doc.waitForTimeout(350).then(() => snapEvidence(doc, 'หลังพิมพ์ — แจ้ง HN ถูกผูกกับ HN หลัก')),
+          ]);
+          await msg.hover().catch(() => undefined);
+        }
         rd.note('TC-031 พาไปหน้า HN หลัก', `${await moved} · ${doc.url()}`);
         shown = await notes(doc);
         rd.note('TC-031 แจ้งเตือนที่จับได้', shown.join(' | ') || '-');
-        if (seen) await markEvidence(alerted(msg, `ผูกกับ HN หลัก ${P1.hn}`));
-        else await markEvidence(expected(doc.getByText(/^HN \d+$/).first(), `ต้องแจ้ง "${LINK_TEXT.redirected(P1.hn)}" · จริง: ${shown.join(' | ') || 'ไม่มีข้อความ'}`));
+        if (seen) {
+          await clearEvidenceMarks(doc);
+          // ภาพท้าย step: ถ้าแจ้งเตือนยังอยู่ตีกรอบที่แจ้งเตือน · หายแล้วตีกรอบ HN หลักบน banner (แจ้งเตือนอยู่ในภาพ "หลังพิมพ์")
+          if (await msg.isVisible().catch(() => false)) await markEvidence(alerted(msg, `ผูกกับ HN หลัก ${P1.hn}`)).catch(() => undefined);
+          else await markEvidence(expected(doc.getByText(`HN ${P1.hn}`, { exact: true }).first(), `พามาหน้า HN หลัก ${P1.hn}`));
+        } else await markEvidence(expected(doc.getByText(/^HN \d+$/).first(), `ต้องแจ้ง "${LINK_TEXT.redirected(P1.hn)}" · จริง: ${shown.join(' | ') || 'ไม่มีข้อความ'}`));
         expect(seen || shown.some((t) => t.includes(LINK_TEXT.redirected(P1.hn))), `ต้องแจ้ง "${LINK_TEXT.redirected(P1.hn)}"`).toBeTruthy();
       });
       await startClip(doc, 'TC-032');
@@ -557,6 +631,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
           { label: `S1 ${S1.hn} ถูกล็อก`, values: ['locked', `${lock.locked ? 'locked' : 'ไม่ล็อก'} → ${lock.primaryHn ?? '-'}`], same: !!lock.locked },
         ], { side: 'right', width: '600px' });
         await markEvidence(expected(hnTag, `หน้า HN หลัก ${P1.hn}`));
+        await holdForClip(doc, 2_500); // Retest 26 พ.ย.: คลิปกรอบอยู่บนจอสั้น
         expect(lock.locked).toBeTruthy();
       });
       await startClip(doc, 'after');
@@ -679,9 +754,11 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
     await gotoEmr(page, readState().P1.hn); // หน้าแอปยิง cortex-api → trackAuthorization ได้ token
     const r = makeRunner(page);
     const cases: { n: number; key: string; what: string; texts: (s: Person) => string[] }[] = [
-      { n: 33, key: 'S5', what: 'HN รองมี Visit ที่ยังไม่ปิด', texts: (s) => [LINK_TEXT.blockerHeading, LINK_TEXT.openVisit(s.vn!)] },
+      // Retest 26 พ.ย.: Visit ของ S5 เดิมถูกปิดไปแล้ว → ใช้ S5n (SBH-3932-prep @SBH-3932-PREP-S5N) ถ้ามี
+      { n: 33, key: st.S5n ? 'S5n' : 'S5', what: 'HN รองมี Visit ที่ยังไม่ปิด', texts: (s) => [LINK_TEXT.blockerHeading, LINK_TEXT.openVisit(s.vn!)] },
       { n: 34, key: 'S6', what: 'HN รองมี Admission ที่ยังไม่จำหน่าย', texts: () => [LINK_TEXT.blockerHeading, 'Admission ที่ยังไม่จำหน่าย (AN:'] },
-      { n: 35, key: 'S7', what: 'HN รองมีบัญชีค่าใช้จ่ายที่ยังไม่ปิด', texts: () => [LINK_TEXT.blockerHeading, LINK_TEXT.openAccount] },
+      // TC-035 Pre-condition แก้ 25 พ.ย. 2569 (คำตอบ BA): บัญชีปิดแบบค้างชำระ (closed-with-debt) + ปลดล็อค → ใช้ S7d (SBH-3932-prep @SBH-3932-PREP-S7D) · ไม่มี S7d ใช้ S7 เดิม
+      { n: 35, key: st.S7d ? 'S7d' : 'S7', what: 'HN รองมีบัญชีค่าใช้จ่ายที่ยังไม่ปิด (ปิดแบบค้างชำระ + ปลดล็อค)', texts: () => [LINK_TEXT.blockerHeading, LINK_TEXT.openAccount] },
       { n: 36, key: 'S8', what: 'เลขบัตรประชาชนไม่ตรงกัน', texts: () => [LINK_TEXT.differentCid] },
       { n: 37, key: 'S9', what: 'ต่างสาขา', texts: () => [LINK_TEXT.crossBranch] },
       { n: 38, key: 'P1', what: 'HN ที่เลือกเป็นรองเป็น HN หลักของ S1 อยู่แล้ว (chain)', texts: () => [LINK_TEXT.chainNotAllowed] },

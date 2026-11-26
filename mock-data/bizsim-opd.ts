@@ -884,6 +884,13 @@ async function saveClinicalPreAssessment(page: Page, drawer: Locator, illness = 
   const cc = drawer.locator('textarea[placeholder="สรุปอาการและอื่น ๆ"]').filter({ visible: true }).first();
   if (await cc.isVisible().catch(() => false)) await cc.fill(illness.split(/\s+/).slice(0, 2).join(' '));
   await drawer.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').filter({ visible: true }).first().fill(illness);
+  // SBH Prod 24 พ.ย. 2026 (Mock ER8): แถบ "ร่างถูกแก้ไขจากที่อื่น" ล็อกปุ่มบันทึก (กดแล้วไม่ส่ง /saves) → กด ลองเก็บร่างอีกครั้ง ก่อน (สูงสุด 3 ครั้ง)
+  const locked = drawer.getByText('ร่างถูกแก้ไขจากที่อื่น', { exact: false }).first();
+  await page.waitForTimeout(3_000);
+  for (let i = 0; i < 3 && (await locked.isVisible().catch(() => false)); i++) {
+    await drawer.getByRole('button', { name: 'ลองเก็บร่างอีกครั้ง' }).first().click();
+    await page.waitForTimeout(5_000);
+  }
   const save = drawer.getByRole('button', { name: 'บันทึก', exact: true }).first();
   await markEvidence(expected(save));
   // SBH Prod 16 พ.ย. 2026: ได้ 503 "Save state unavailable" (อาการแบบ SBH-4234) → ลองกดซ้ำได้ 3 ครั้ง เว้น 10 วินาที
@@ -891,7 +898,9 @@ async function saveClinicalPreAssessment(page: Page, drawer: Locator, illness = 
   for (let i = 1; i <= 3 && !res?.ok(); i++) {
     if (i > 1) console.log(`    แบบคัดกรอง OPD: บันทึกได้ ${res?.status()} → ลองครั้งที่ ${i}`);
     const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/clinical-form-groups\/[^/]+\/saves$/.test(new URL(r.url()).pathname), { timeout: 60_000 });
-    await save.click();
+    // SBH Prod 24 พ.ย. 2026 (Mock ER8-3): หลัง 503 ปุ่มบันทึกหาย → กดรอบถัดไปไม่ได้ แล้ว promise ที่ค้างทำเทสล้มทั้งไฟล์ → กันไว้ แล้วหยุดลอง
+    saved.catch(() => undefined);
+    if (!(await save.click({ timeout: 10_000 }).then(() => true, () => false))) break;
     res = await saved;
     if (!res.ok()) await page.waitForTimeout(10_000);
   }
