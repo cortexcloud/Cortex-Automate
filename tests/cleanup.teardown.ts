@@ -12,6 +12,11 @@ teardown('ปิด Visit ที่เทสเปิดในรอบนี้
   const ctx = loadRunCtx();
   const open = ctx.visitsToClose.filter((v) => !v.closed);
   if (!open.length) return;
+  // debug: เก็บ Visit ไว้รันซ้ำกับข้อมูลชุดเดิม (`CORTEX_RUN_ID=<รอบเดิม> KEEP_VISITS=1`) — รอบสุดท้ายต้องรันโดยไม่ใส่ เพื่อปิด Visit
+  if (process.env.KEEP_VISITS) {
+    console.log(`    หลังรอบ (${runId()}): KEEP_VISITS — ยังไม่ปิด ${open.length} Visit: ${open.map((v) => v.vn).join(', ')}`);
+    return;
+  }
   teardown.setTimeout(open.length * CLOSE_VISIT_BUDGET_MS);
 
   for (const visit of open) {
