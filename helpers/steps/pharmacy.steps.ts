@@ -17,8 +17,9 @@ import {
   waitForRx,
 } from '../functions/pharmacy';
 import { prep, saveRunCtx, sourceTitle, type PrescriptionRef, type RunCtx } from '../support/run-context';
+import { newPatient } from './patient.steps';
 import { orderDrugs } from './order.steps';
-import { ensureOpdVisit, type OpdVisitParams } from './opd-visit.steps';
+import { ensureOpdVisit, openOpdVisit, type OpdVisitParams } from './opd-visit.steps';
 
 // Domain step: ห้องยา — (page, ctx, params, from?) → ctx
 
@@ -80,10 +81,11 @@ export async function prepareWaitingPrescription(
 }
 
 /**
- * ใบยาที่อยู่ "ใบรอจ่าย" สำหรับ TC นี้ → คืน ctx (ใบที่ได้ = `ctx.prescriptions.at(-1)` หลังเรียก หรือดูจากค่าที่คืนด้วย `currentRx`)
- * - ไม่ระบุ `reserveFor` = ใช้ใบกลางร่วมกับ TC อื่น (TC ที่ไม่กดจ่ายยา)
- * - ระบุ `reserveFor` = ใบของ TC นั้นคนเดียว (TC ที่กดจ่ายยาจริง — จ่ายแล้วใบยาย้ายแท็บ ใช้ซ้ำไม่ได้)
- * ทุกใบที่จะใช้ต่อ เช็คกับแท็บ "ใบรอจ่าย" จริงก่อน · ไม่อยู่แล้ว = ติดป้าย "ใช้ต่อไม่ได้" แล้วสร้างใหม่
+ * ใบยาที่อยู่ "ใบยารอจ่าย" สำหรับ TC นี้ → คืนใบยาที่ได้
+ * - ไม่ระบุ `reserveFor` = ใบกลางร่วมกับ TC อื่น (TC ที่ไม่กดจ่ายยา) บนผู้ป่วย / Visit กลางของรอบ
+ * - ระบุ `reserveFor` = ใบของ TC นั้นคนเดียว (TC ที่กดจ่ายยาจริง) บน**ผู้ป่วย + Visit ใหม่ของ TC เอง**
+ *   (ผู้ใช้เลือก 17 พ.ย. 2026: สั่งยาซ้ำใน Visit เดิมแล้วใบยารวมรายการเก่า + ติด popup Drug Duplication)
+ * ใบที่จะใช้ต่อต้องอยู่ใน Visit ที่ยังไม่ปิด และเช็คกับแท็บ "ใบยารอจ่าย" จริงก่อน · ไม่อยู่แล้ว = ติดป้าย "ใช้ต่อไม่ได้" แล้วสร้างใหม่
  */
 export async function ensureWaitingPrescription(
   page: Page,
@@ -91,21 +93,32 @@ export async function ensureWaitingPrescription(
   params: OpdVisitParams & { label: string; reserveFor?: string; room?: string; drugs?: DrugOrder[] },
 ): Promise<PrescriptionRef> {
   const room = params.room ?? PHARMACY_ROOM;
+  const visitOpen = (vn: string) => ctx.visitsToClose.some((v) => v.vn === vn && !v.closed);
   const candidate = [...ctx.prescriptions].reverse().find(
-    (rx) => rx.status === 'ใบรอจ่าย' && rx.room === room && rx.reservedBy === params.reserveFor && rx.vn === ctx.visit?.vn && !ctx.visit?.closed,
+    (rx) => rx.status === 'ใบรอจ่าย' && rx.room === room && rx.reservedBy === params.reserveFor && visitOpen(rx.vn),
   );
   if (candidate) {
-    const stillWaiting = await test.step(prep(`เช็คว่าใบยา ${candidate.id} ยังอยู่แท็บ "ใบรอจ่าย"`), async () => {
+    const stillWaiting = await test.step(prep(`เช็คว่าใบยา ${candidate.id} ยังอยู่แท็บ "ใบยารอจ่าย"`), async () => {
       await gotoPharmacy(page, room);
-      return isInPharmacyTab(page, 'ใบรอจ่าย', candidate.hn, candidate.id);
+      return isInPharmacyTab(page, 'ใบยารอจ่าย', candidate.hn, candidate.id);
     });
     if (stillWaiting) return candidate;
     candidate.status = 'ใช้ต่อไม่ได้';
     saveRunCtx(ctx);
   }
+  if (params.reserveFor) {
+    // ผู้ป่วย / Visit ของ TC นี้แยกจากของกลาง — ใช้รายการใบยา / Visit ที่ต้องปิดร่วมกับ ctx หลัก
+    const own: RunCtx = { prescriptions: ctx.prescriptions, visitsToClose: ctx.visitsToClose };
+    await newPatient(page, own, params);
+    await openOpdVisit(page, own, params);
+    await orderDrugs(page, own, { drugs: params.drugs });
+    await prepareWaitingPrescription(page, own, { room, drugs: params.drugs, reserveFor: params.reserveFor });
+    saveRunCtx(ctx);
+    return ctx.prescriptions.at(-1)!;
+  }
   await ensureOpdVisit(page, ctx, params);
   await orderDrugs(page, ctx, { drugs: params.drugs });
-  await prepareWaitingPrescription(page, ctx, { room, drugs: params.drugs, reserveFor: params.reserveFor });
+  await prepareWaitingPrescription(page, ctx, { room, drugs: params.drugs });
   return ctx.prescriptions.at(-1)!;
 }
 
@@ -113,7 +126,7 @@ export async function ensureWaitingPrescription(
 export async function openWaitingPrescription(page: Page, rx: PrescriptionRef, from?: string) {
   await test.step(from ? sourceTitle(`เปิดใบรอจ่าย ${rx.id}`, from) : prep(`เปิดใบรอจ่าย ${rx.id}`), async () => {
     await gotoPharmacy(page, rx.room);
-    await openPharmacyRow(page, 'ใบรอจ่าย', rx.hn, rx.id);
+    await openPharmacyRow(page, 'ใบยารอจ่าย', rx.hn, rx.id);
     await waitForRx(page);
     expect(prescriptionIdOf(page), 'เปิดใบยาถูกใบ').toBe(rx.id);
   });

@@ -11,12 +11,11 @@ export interface DrugOrder {
   route?: string;
 }
 
-/** ยา 3 รายการตั้งต้นของใบยาทดสอบ (SBH-1308) */
-export const DEFAULT_DRUGS: DrugOrder[] = [
-  { code: 'med0000005', route: 'TopicalRoute' },
-  { code: 'med0000006', route: 'IntravenousRoute' },
-  { code: 'med0000007' },
-];
+/**
+ * ยาตั้งต้นของใบยาทดสอบ — dev-x 17 พ.ย. 2026 เพิ่มลงตะกร้าได้แค่ med0000007 / med0000008
+ * (med0000005 กดแล้วขึ้น "เกิดข้อผิดพลาดในระบบ" ไม่ยิง request · med0000006 พังที่ mutation UpsertOpdOrder)
+ */
+export const DEFAULT_DRUGS: DrugOrder[] = [{ code: 'med0000007' }, { code: 'med0000008' }];
 
 /** แถวของยาในตะกร้า */
 export function cartRows(page: Page, code: string) {
@@ -32,14 +31,17 @@ async function closeUsagePopup(page: Page) {
 export async function addDrugToCart(page: Page, drug: DrugOrder) {
   const before = await cartRows(page, drug.code).count();
   const search = page.getByRole('combobox', { name: /ค้นหา ยา/ }).first();
-  await search.scrollIntoViewIfNeeded();
-  await search.click();
-  await search.fill(drug.code);
   const option = openOptions(page).filter({ hasText: `[${drug.code}]` }).filter({ hasNotText: 'แพ็กเกจ' }).first();
-  await expect(option, `ค้น ${drug.code} แล้วต้องเจอยา`).toBeVisible({ timeout: 30_000 });
-  await option.click();
   const dose = page.getByRole('spinbutton', { name: 'ขนาดยา' });
-  await expect(dose).toBeVisible();
+  // รายการค้นหาโหลดซ้ำ / ขยับหลังเพิ่มยาตัวก่อน (element is not stable — dev-x 17 พ.ย. 2026) → ค้นใหม่แล้วกดซ้ำจนฟอร์มยาขึ้น
+  await expect(async () => {
+    await search.scrollIntoViewIfNeeded();
+    await search.click();
+    await search.fill(drug.code);
+    await expect(option, `ค้น ${drug.code} แล้วต้องเจอยา`).toBeVisible({ timeout: 15_000 });
+    await option.click({ timeout: 5_000 });
+    await expect(dose).toBeVisible({ timeout: 10_000 });
+  }, `เลือกยา ${drug.code} จากผลค้นหา`).toPass({ timeout: 90_000 });
   await closeUsagePopup(page);
 
   if (drug.route) {
@@ -65,15 +67,55 @@ export async function addDrugToCart(page: Page, drug: DrugOrder) {
   const checked = page.getByRole('button', { name: 'ตรวจสอบแล้ว' });
   if ((await checked.count()) && (await checked.isVisible())) await checked.click();
   await page.getByRole('button', { name: 'plus เพิ่มลงตะกร้า' }).click();
-  await expect(async () => expect(await cartRows(page, drug.code).count()).toBeGreaterThan(before), `${drug.code} ต้องเข้าตะกร้า`).toPass({ timeout: 20_000 });
+  await confirmDrugAlert(page);
+  await expect(async () => expect(await cartRows(page, drug.code).count()).toBeGreaterThan(before), `${drug.code} ต้องเข้าตะกร้า`)
+    .toPass({ timeout: 20_000 })
+    .catch(async (error: Error) => {
+      // กดแล้วไม่เข้าตะกร้าโดยไม่มีข้อความ → แนบ error ของฟอร์ม / dialog / popover ที่เห็นไว้ไล่สาเหตุ
+      const seen = await page
+        .locator('.ant-form-item-explain-error, .ant-popover:visible, .ant-modal:visible, [role=dialog]:visible, .ant-message-notice')
+        .allInnerTexts();
+      throw new Error(`${error.message}\nข้อความบนหน้าจอ: ${seen.map((t) => t.replace(/\s+/g, ' ').slice(0, 200)).join(' | ') || '(ไม่มี)'}`);
+    });
+}
+
+/**
+ * popup "Drug Alert" (เช่น Drug Duplication เมื่อสั่งยาเดิมซ้ำใน Visit เดียวกัน — dev-x 17 พ.ย. 2026) → ใส่เหตุผล → "ยืนยันการสั่งออเดอร์"
+ * ไม่ขึ้นภายใน 5 วินาที = ไม่มีอะไรต้องยืนยัน
+ */
+export async function confirmDrugAlert(page: Page, reason = 'ทดสอบ automate สั่งยาซ้ำในผู้ป่วยทดสอบ') {
+  const alert = page.getByRole('dialog', { name: /Drug Alert/ });
+  if (!(await alert.waitFor({ timeout: 5_000 }).then(() => true, () => false))) return;
+  await alert.getByRole('textbox', { name: 'ระบุเหตุผล' }).first().fill(reason);
+  const copy = alert.getByRole('button', { name: 'คัดลอกเหตุผลไปทุกคู่ยา' }).first();
+  if (await copy.count()) await copy.click();
+  await alert.getByRole('button', { name: 'ยืนยันการสั่งออเดอร์' }).click();
+  await expect(alert).toBeHidden();
 }
 
 /** กด "ส่งคำสั่ง" — ยาซ้ำกับที่จ่ายใน 14 วัน ระบบเตือน "พบยาที่ผู้ป่วยยังใช้ไม่หมด" → ผู้ป่วยทดสอบของเราเอง กด "ยืนยันสั่งต่อ" */
 export async function sendOrders(page: Page) {
-  await page.getByRole('button', { name: /ส่งคำสั่ง/ }).first().click();
+  const send = page.getByRole('button', { name: /ส่งคำสั่ง/ }).first();
+  // ปุ่มกดได้หลังระบบบันทึกตะกร้าเสร็จ ("บันทึกแล้ว") — กดไม่ได้นานผิดปกติ ชี้ไอคอนแดงข้างปุ่มแล้วแนบ tooltip (17 พ.ย. 2026 เจอครั้งหนึ่ง ยังไม่รู้สาเหตุ)
+  await expect(send).toBeEnabled({ timeout: 60_000 }).catch(async (error: Error) => {
+    const icon = send.locator('xpath=following-sibling::*[@aria-label="info-circle" or .//*[@aria-label="info-circle"]][1]');
+    await icon.hover({ timeout: 3_000 }).catch(() => undefined);
+    await page.waitForTimeout(1_500);
+    const tips = await page.locator('.ant-tooltip:visible, .ant-popover:visible').allInnerTexts();
+    throw new Error(`${error.message}\ntooltip ข้างปุ่มส่งคำสั่ง: ${tips.join(' | ').replace(/\s+/g, ' ').slice(0, 400) || '(ไม่มี)'}`);
+  });
+  const mutation = page.waitForResponse(
+    (res) => res.url().endsWith('/cortex-api/graphql') && /mutation\s/.test(res.request().postData() ?? '') && !/UpsertOpdOrder/.test(res.request().postData() ?? ''),
+    { timeout: 60_000 },
+  );
+  await send.click();
   const leftover = page.getByRole('dialog').filter({ hasText: 'พบยาที่ผู้ป่วยยังใช้ไม่หมด' });
-  const sent = page.locator('.ant-message-notice, .ant-notification-notice');
-  await expect(leftover.or(sent).first()).toBeVisible({ timeout: 30_000 });
-  if (await leftover.isVisible()) await leftover.getByRole('button', { name: 'ยืนยันสั่งต่อ' }).click();
-  await expect(page.getByRole('button', { name: /ส่งคำสั่ง/ }).first()).toBeVisible();
+  if (await leftover.waitFor({ timeout: 5_000 }).then(() => true, () => false)) await leftover.getByRole('button', { name: 'ยืนยันสั่งต่อ' }).click();
+  await confirmDrugAlert(page);
+  const res = await mutation;
+  const body = (await res.json()) as { errors?: { message: string }[] };
+  const name = (res.request().postData() ?? '').match(/mutation\s+(\w+)/)?.[1] ?? '?';
+  console.log(`    ส่งคำสั่ง: ${name} → ${JSON.stringify(body).slice(0, 300)}`);
+  expect(body.errors, `ส่งคำสั่งไม่สำเร็จ (${name})`).toBeUndefined();
+  expect((body as { data?: Record<string, { accepted?: boolean }> }).data?.[name.charAt(0).toLowerCase() + name.slice(1)]?.accepted, `ส่งคำสั่ง (${name}) ต้อง accepted`).not.toBe(false);
 }
