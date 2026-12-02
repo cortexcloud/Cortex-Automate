@@ -195,11 +195,15 @@ n. ขั้นที่เห็นปัญหา (เช่น Reload แล�
 ## ช่องทางสร้างและเขียนการ์ด Linear
 
 - ถ้าโปรเจกต์มี wrapper `agent-bus/linear.mjs` (จากแม่แบบ skill `agent-bus`) ให้สร้างการ์ด แก้การ์ด comment และอัปโหลดไฟล์ผ่าน wrapper ไม่ใช้ Linear connector: `node --env-file=.env agent-bus/linear.mjs <คำสั่ง>` (`create`, `update`, `comment`, `upload`, `attach`, `--dry-run`) · ผู้สร้างการ์ดจะเป็นเจ้าของ `LINEAR_API_KEY` เสมอ ไม่ขึ้นกับบัญชีที่ login ใน Claude
-- ก่อนเขียนทุกครั้ง wrapper พิมพ์ชื่อเจ้าของ key (หรือรัน `whoami`) แจ้งชื่อนั้นให้ผู้ใช้ ถ้าไม่ใช่ตัวผู้ใช้ให้หยุดถาม เพราะชื่อผู้สร้างแก้ทีหลังไม่ได้ · ใช้ `--dry-run` ดูสิ่งที่จะส่งก่อนสร้างจริง
-- ไม่มี wrapper หรือ key: ใช้ Linear connector แล้วเช็ก `get_user("me")` แจ้งผู้ใช้เหมือนเดิม
+- **ก่อนสร้างหรือแก้จริงทุกครั้ง** รัน `whoami` หรือคำสั่งเขียนด้วย `--dry-run` เพื่อดูชื่อเจ้าของ key แจ้งชื่อนั้นให้ผู้ใช้ ถ้าไม่ใช่ตัวผู้ใช้ให้หยุดถาม แล้วค่อยรันจริงเมื่อชื่อถูก เพราะ wrapper พิมพ์ชื่อแล้วเขียนต่อทันที และชื่อผู้สร้างแก้ทีหลังไม่ได้ · ตั้ง `LINEAR_EXPECTED_USER=<ชื่อของผู้ใช้ใน Linear>` ใน `.env` เพื่อให้ wrapper หยุดเองเมื่อ key เป็นของคนอื่น
+- **`create` รับไฟล์ JSON** (`team`, `title`, `description` หรือ `descriptionFile`, `parent`, `project`, `labels`, `state`, `priority`, `assignee`): **ใส่ `assignee` ตามที่ผู้ใช้ตอบเสมอ** (ชื่อคน หรือ `none`) ห้ามปล่อยว่าง เพราะค่าตั้งต้นของ wrapper คือเจ้าของ key ซึ่งจะข้ามกฎถามชื่อ assignee
+- **ถ้า wrapper ปฏิเสธเพราะไม่มีสิทธิ์ `linear-write` หรือระบุตัวผู้เรียกไม่ได้:** ส่งงานให้ตัวรับที่มีสิทธิ์ผ่าน agent-bus (หน้าที่ `linear-writer`) หรือแจ้งผู้ใช้ **ห้ามย้ายไปใช้ Linear connector เอง** เพราะข้ามนโยบายสิทธิ์ของทีมและผู้สร้างจะเป็นบัญชีของ connector · AI ที่ไม่ใช่ Claude Code ตั้ง `AGENT_BUS_ME=<ชื่อ>` นำหน้าคำสั่ง
+- ไม่มี wrapper หรือไม่มี key (ยังไม่ได้ติดตั้งหรือไม่ได้ตั้ง): ใช้ Linear connector แล้วเช็ก `get_user("me")` แจ้งผู้ใช้เหมือนเดิม
 - ใช้ key ของตัวเองเท่านั้น ห้ามพิมพ์ key ลงการ์ด ไฟล์ หรือแชต · วิธีตั้ง key และสิทธิ์ `linear-write` ดู skill `agent-bus`
 
 ## Skill update log
+
+`2026-12-02` — ปรับหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear" ตามผล review: ต้องรัน `whoami` หรือ `--dry-run` ดูชื่อเจ้าของ key ก่อนสร้างจริง (wrapper ไม่หยุดเอง), ใส่ `assignee` ใน JSON ของ `create` เสมอ, และกรณีถูก wrapper ปฏิเสธเพราะไม่มีสิทธิ์ `linear-write` ห้ามย้ายไปใช้ connector
 
 `2026-12-02` — เพิ่มหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear": สร้าง/แก้/comment/อัปโหลดผ่าน wrapper `agent-bus/linear.mjs` เมื่อมี (ผู้สร้างเป็นเจ้าของ key) แทนการเช็ก `get_user("me")` ของ connector · ยังคงกฎถามชื่อ assignee
 
