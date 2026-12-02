@@ -73,14 +73,19 @@ export async function addOrderItem(page: Page, code: string, beforeAdd?: () => P
   if (beforeAdd) await beforeAdd();
   const rows = main(page).getByRole('row').filter({ hasText: item.label });
   const before = await rows.count();
+  let rejected = '';
   await expect(async () => {
     // รอบก่อนกดแล้วสำเร็จแต่ตอบช้าเกิน 8 วิ → แถวขึ้นแล้ว ไม่กดซ้ำ (กันรายการซ้อน)
     if ((await rows.count()) > before) return;
     const upserted = page.waitForResponse((r) => r.url().endsWith('/cortex-api/graphql') && /mutation UpsertOpdOrder/.test(r.request().postData() ?? ''), { timeout: 8_000 });
     upserted.catch(() => undefined);
     await page.getByRole('button', { name: 'plus เพิ่มลงตะกร้า' }).click({ timeout: 5_000 });
-    await expectOk(await upserted, `เพิ่ม ${code} ลงตะกร้า`);
+    const res = await upserted;
+    await expectOk(res, `เพิ่ม ${code} ลงตะกร้า`);
+    // graphql ตอบ 200 แต่มี errors ได้ (dev-x 30 พ.ย. 2026: หัตถการ priority "elective") → จดไว้แจ้งแทนการรอแถวจนหมดเวลา
+    rejected = ((await res.json().catch(() => ({}))) as { errors?: { message: string }[] }).errors?.map((e) => e.message).join(' · ') ?? '';
   }, `กดเพิ่ม ${code} ลงตะกร้าแล้วต้องมีการบันทึกรายการ`).toPass({ timeout: 60_000 });
+  if (rejected) throw new Error(`เพิ่ม ${code} ลงตะกร้าไม่สำเร็จ: ${rejected}`);
   await orderAlert(page).waitFor({ state: 'visible', timeout: 3_000 }).catch(() => undefined);
   if (await orderAlert(page).isVisible()) await confirmOrderAlert(page);
   await expect(main(page).getByRole('row').filter({ hasText: item.label }).first(), `${code} ต้องขึ้นในตะกร้า`).toBeVisible({ timeout: 20_000 });
@@ -410,15 +415,28 @@ export async function orderPatho(page: Page, visit: ErVisit, opts: { category?: 
   await panel.getByRole('button', { name: /เพิ่มสิ่งส่งตรวจ/ }).filter({ visible: true }).first().click();
   await panel.getByTestId('specimen-source-0').fill(specimenSource);
   await panel.getByPlaceholder('หมายเหตุสิ่งส่งตรวจ').filter({ visible: true }).first().fill(note);
-  await panel.getByRole('button', { name: /เลือกสินค้า/ }).filter({ visible: true }).first().click();
-  const products = page.getByRole('dialog', { name: /^สินค้า - / });
-  const product = products.getByRole('checkbox', { name: new RegExp(`^${escapeRe(productCode)} `) });
-  await expect(product, `ต้องมีสินค้า ${productCode}`).toBeVisible({ timeout: 20_000 });
-  // ชื่อสินค้า = ข้อความของ label ที่ครอบ checkbox ("50-38001 Biopsy หรือชิ้นเนื้อ… (38001)")
-  const productName = norm(await product.locator('xpath=ancestor::label[1]').innerText({ timeout: 5_000 }).catch(() => productCode));
-  await product.check();
+  // dev-x 30 พ.ย. 2026: ปุ่ม / หน้าต่างเปลี่ยนชื่อ "เลือกสินค้า" / "สินค้า - …" → "เลือกรายการสิ่งส่งตรวจ" / "รายการสิ่งส่งตรวจ - …"
+  await panel.getByRole('button', { name: /เลือก(สินค้า|รายการสิ่งส่งตรวจ)/ }).filter({ visible: true }).first().click();
+  const products = page.getByRole('dialog', { name: /^(สินค้า|รายการสิ่งส่งตรวจ) - / });
+  // ป้ายชั้นในสุดที่มีรหัสนี้ (.last()) — 30 พ.ย. 2026 เคยจับ checkbox แรกของหน้าต่างแล้วสั่งผิดเป็น [PATH-STAIN] → ตรวจชื่อ + จำนวนก่อนเพิ่มเสมอ
+  const productLabel = products.locator('label').filter({ hasText: new RegExp(`(^|\\[)${escapeRe(productCode)}(\\]|\\s)`) }).last();
+  await expect(productLabel, `ต้องมีสินค้า ${productCode}`).toBeVisible({ timeout: 20_000 });
+  const productName = norm(await productLabel.innerText());
+  expect(productName.replace(/^\[/, '').startsWith(productCode), `ป้ายที่จะเลือกต้องเป็น ${productCode} (ได้ "${productName.slice(0, 80)}")`).toBe(true);
+  expect(await productLabel.getByRole('checkbox').count(), `ป้ายของ ${productCode} ต้องมี checkbox เดียว`).toBe(1);
+  await productLabel.getByRole('checkbox').check();
+  const checkedLabels = (await products.locator('label').filter({ has: page.locator('input[type="checkbox"]:checked') }).allInnerTexts()).map(norm);
+  expect(await products.locator('input[type="checkbox"]:checked').count(), `ต้องติ๊กรายการเดียว (${checkedLabels.join(' · ').slice(0, 200)})`).toBe(1);
   await products.getByRole('button', { name: /เพิ่มรายการที่เลือก/ }).click();
   await expect(products).toBeHidden();
+  // ช่องบังคับใหม่ "แพทย์ผู้ออกผล" (dev-x 30 พ.ย. 2026) — หน้ารุ่นเดิมไม่มีช่องนี้
+  const reporter = panel.getByText('แพทย์ผู้ออกผล', { exact: true }).filter({ visible: true }).first();
+  if (await reporter.isVisible().catch(() => false)) {
+    await reporter.locator('xpath=following::div[contains(concat(" ", @class, " "), " ant-select ")][1]').click();
+    await expect(options(page).first()).toBeVisible();
+    console.log(`    แพทย์ผู้ออกผล Patho: ${norm(await options(page).first().innerText())}`);
+    await pick(options(page).first());
+  }
   await panel.getByRole('button', { name: /บันทึกแบบฟอร์ม/ }).filter({ visible: true }).first().click();
   await expect(noticeText(page).filter({ hasText: 'บันทึกแบบฟอร์มแล้ว' }).first(), 'บันทึกแบบฟอร์มคำสั่ง Patho').toBeVisible({ timeout: 20_000 });
   const created = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/cortex-api/pathology/orders/internal', { timeout: 60_000 });
@@ -494,13 +512,23 @@ export interface TreatmentNoteSaved {
  * (กด "เสร็จสิ้น" ที่รายการงานพยาบาล ER = แค่งานพยาบาล DONE ไม่ขึ้นใน Treatment Note)
  * อ่านย้อนหลัง: graphql `ActivityTasks {filter:{hn}}` (แผงหัตถการ — ใน EMR ส่ง includeLinkedHns:true) · `ActivityTaskItems` (หน้าต่าง Treatment Note)
  */
-export async function addTreatmentNote(page: Page, visit: ErVisit, opts: { code?: string; room?: string; note?: string } = {}): Promise<TreatmentNoteSaved> {
+export async function addTreatmentNote(page: Page, visit: ErVisit, opts: { code?: string; room?: string; note?: string; urgency?: RegExp } = {}): Promise<TreatmentNoteSaved> {
   const code = opts.code ?? '89.52';
   const room = opts.room ?? 'ห้องหัตถการรวม';
   const note = opts.note ?? `AUTO-3932 Treatment note ${code}`;
   await gotoVisit(page, visit);
   await openOneDayOrder(page);
-  const item = await addOrderItem(page, code);
+  // urgency: ความเร่งด่วนที่เลือกแทนค่าตั้งต้น (dev-x 30 พ.ย. 2026: ค่าตั้งต้น Elective → API ปฏิเสธ "unknown activity request urgency priority: elective")
+  const item = await addOrderItem(page, code, opts.urgency ? async () => {
+    const select = main(page).getByText('ความเร่งด่วน', { exact: true }).filter({ visible: true }).first().locator('xpath=following::div[contains(concat(" ", @class, " "), " ant-select ")][1]');
+    await select.click();
+    await expect(options(page).first()).toBeVisible();
+    const labels = (await options(page).allInnerTexts()).map(norm);
+    const wanted = labels.find((l) => opts.urgency!.test(l));
+    console.log(`    ความเร่งด่วน ${code}: ${labels.join(' | ')} → ${wanted ?? '(ไม่มีตัวที่ต้องการ)'}`);
+    if (!wanted) throw new Error(`ไม่มีความเร่งด่วน ${opts.urgency} ใน ${labels.join(' | ')}`);
+    await pick(options(page).filter({ hasText: new RegExp(`^${escapeRe(wanted)}$`) }).first());
+  } : undefined);
   await submitOrders(page, [], { resume: true });
 
   await gotoActivityTaskList(page, room);
@@ -785,7 +813,7 @@ export interface LabResultSaved {
  * → รับแล้ว คลิกแถว = หน้า labTaskDetail ส่วน "ลงผล Lab" ช่องผลของรายการ → `รายงานผลสมบูรณ์` → `POST /cortex-api/lab-tasks/<id>/results` {action:"final"} · "บันทึกผลแล็บสำเร็จ"
  * `labTaskId` = `specimens[].labTaskId` ของ orderLabAndImaging (หมวด hematology สำหรับ CBC)
  */
-export async function enterLabResult(page: Page, hn: string, labTaskId: number, opts: { productCode?: string; value?: string; room?: string } = {}): Promise<LabResultSaved> {
+export async function enterLabResult(page: Page, hn: string, labTaskId: number, opts: { productCode?: string; value?: string; room?: string; fillForm?: (page: Page) => Promise<{ test: string; value: string }> } = {}): Promise<LabResultSaved> {
   const productCode = opts.productCode ?? 'SBHLAB399';
   const value = opts.value ?? '12.5';
   const room = opts.room ?? 'ห้องปฏิบัติการ (LAB)';
@@ -839,17 +867,19 @@ export async function enterLabResult(page: Page, hn: string, labTaskId: number, 
   await expect(toggle, `งาน Lab ${labTaskId} ต้องอยู่แท็บ รับแล้ว`).toBeVisible({ timeout: 30_000 });
   await panel.getByRole('button').filter({ has: page.getByTestId(`lab-task-toggle-${labTaskId}`) }).first().click();
   await page.waitForURL(/actions=labTaskDetail/, { timeout: 60_000 });
+  // fillForm: กรอกเอง (รายการที่มีหลายค่าย่อย) — โยน error = หยุดก่อนรายงานผล
+  const custom = opts.fillForm ? await opts.fillForm(page) : undefined;
   const resultRow = panel.locator('tr').filter({ hasText: `[${productCode}]` }).filter({ has: page.locator('textarea') }).first();
-  await expect(resultRow, `ส่วนลงผล Lab ต้องมีแถวของ ${productCode}`).toBeVisible({ timeout: 60_000 });
-  const test = norm(await resultRow.locator('td').first().innerText());
-  await resultRow.locator('textarea').first().fill(value);
+  if (!custom) await expect(resultRow, `ส่วนลงผล Lab ต้องมีแถวของ ${productCode}`).toBeVisible({ timeout: 60_000 });
+  const test = custom?.test ?? norm(await resultRow.locator('td').first().innerText());
+  if (!custom) await resultRow.locator('textarea').first().fill(value);
   await page.keyboard.press('Tab');
   const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes(`/cortex-api/lab-tasks/${labTaskId}/results`), { timeout: 30_000 });
   await panel.getByRole('button', { name: /รายงานผลสมบูรณ์/ }).click();
   await confirmDialog();
   const res = await saved;
   expect(res.status(), `ลงผล Lab ${res.status()} ${(await res.text()).slice(0, 200)}`).toBeLessThan(300);
-  return { labTaskId, room, productCode, test, value };
+  return { labTaskId, room, productCode, test, value: custom?.value ?? value };
 }
 
 // ───────────────────────── 11. Nurse Note ─────────────────────────

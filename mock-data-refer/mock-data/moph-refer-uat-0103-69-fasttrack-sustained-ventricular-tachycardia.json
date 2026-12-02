@@ -1,0 +1,132 @@
+{
+    "refer_out_no": "0103/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 11:35",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "1",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000103",
+            "cid": "1101700205037",
+            "title_name": "นาง",
+            "first_name": "อรุณี",
+            "middle_name": "",
+            "last_name": "คงสมบูรณ์ศักดิ์",
+            "gender": "F",
+            "birthdate": "1955-07-18",
+            "mobile_no": "0812349411"
+        },
+        "address": {
+            "no": "123/2",
+            "village_no": "5",
+            "street": "ถนนพระราม 4",
+            "subdistrict": "ลุมพินี",
+            "district": "ปทุมวัน",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "Old MI 5 ปี (EF 35%) · ความดันโลหิตสูง · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ใจสั่น หน้ามืด เหนื่อย 1 ชั่วโมงก่อนมา (10:00 น.) เกือบหมดสติ 1 ครั้ง",
+    "test_results": "EKG: wide complex tachycardia rate 190, monomorphic VT | K 3.3 mmol/L | Mg 1.6 mg/dL",
+    "initial_diagnosis_free_text": "Sustained monomorphic ventricular tachycardia with hemodynamic instability, post synchronized cardioversion",
+    "initial_diagnosis": [
+        {
+            "icd10": "I47.2",
+            "dx_name": "Ventricular tachycardia",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "8952",
+            "datetime": "2026-11-27 10:20",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "12-lead Electrocardiogram"
+        },
+        {
+            "icd9": "9962",
+            "datetime": "2026-11-27 10:35",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Other electric countershock of heart (synchronized cardioversion 100 J)"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2021-02-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "CARV625",
+            "name": "Carvedilol 6.25 mg",
+            "description": "1 เม็ด เช้า-เย็น"
+        },
+        {
+            "start_time": "2026-11-27 10:30",
+            "end_time": "2026-11-27 10:30",
+            "code": "MIDA5",
+            "name": "Midazolam 5 mg/ml",
+            "description": "2 mg IV ก่อน cardioversion"
+        },
+        {
+            "start_time": "2026-11-27 10:45",
+            "end_time": "2026-11-27 11:30",
+            "code": "AMIO150",
+            "name": "Amiodarone 150 mg/3 ml",
+            "description": "150 mg IV ใน 10 นาที ต่อด้วย 1 mg/min"
+        },
+        {
+            "start_time": "2026-11-27 10:50",
+            "end_time": "2026-11-27 10:50",
+            "code": "MGSO4",
+            "name": "50% MgSO4 2 ml",
+            "description": "2 g IV ใน 15 นาที"
+        }
+    ],
+    "treatment_provided": "Synchronized cardioversion 100 J กลับเป็น sinus rhythm, Amiodarone 150 mg IV แล้ว drip 1 mg/min, แก้ K / Mg, Monitor EKG",
+    "reason_refer": "ส่งต่อแพทย์โรคหัวใจ (Electrophysiology) เพื่อหาสาเหตุ และพิจารณาใส่ ICD",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | บุตรสาวติดตามมาด้วย · มีพยาบาลและเครื่อง Defibrillator ติดตามบนรถ",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "108",
+        "diastolic_bp": "64",
+        "heart_rate": "96",
+        "oxygen_saturation": "97",
+        "pain_score": "0",
+        "respiratory_rate": "20",
+        "temperature": "36.7",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "58",
+        "height": "155",
+        "entry_datetime": "2026-11-27 11:35"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

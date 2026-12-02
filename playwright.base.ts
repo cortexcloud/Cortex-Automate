@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { DEFAULT_ROLE, authFile, loadEnv } from './utils/env';
+import { hostMapArgs } from './utils/host-map';
 
 export interface SystemOptions {
   /** ชื่อระบบ (ไฟล์ `.env.<ชื่อ>` + session แยกโฟลเดอร์) — ไม่ใส่ = dev-x ใช้ `.env` */
@@ -18,6 +19,7 @@ export function buildConfig({ env, testDir = './tests', testMatch }: SystemOptio
   // โหลด .env ที่ผู้ใช้กรอกเอง (ค่าที่มีใน environment อยู่แล้วจะไม่ถูกทับ)
   const baseURL = loadEnv(env);
   const suffix = env ? `-${env}` : '';
+  const hostArgs = hostMapArgs();
 
   return defineConfig({
     testDir: './tests',
@@ -33,6 +35,8 @@ export function buildConfig({ env, testDir = './tests', testMatch }: SystemOptio
     use: {
       baseURL,
       channel: 'chrome', // Google Chrome ที่ติดตั้งในเครื่อง ไม่ต้องโหลด Chromium
+      // SBH_DEV_IP=<IP ภายใน> → ชี้โดเมน SBH Dev ไป IP นั้น (DNS สาธารณะหาไม่เจอ — utils/host-map.ts)
+      ...(hostArgs.length ? { launchOptions: { args: hostArgs } } : {}),
       locale: 'th-TH',
       timezoneId: 'Asia/Bangkok',
       viewport: { width: 1920, height: 1080 },

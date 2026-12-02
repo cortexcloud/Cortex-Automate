@@ -103,6 +103,7 @@
 
 ### SBH Dev (`https://cortex-dev.srbrhospital.com` — ตรวจ 29 ต.ค. 2026 · R76)
 
+- **DNS (27 พ.ย. 2026):** `cortex-dev` / `id-cortex-dev.srbrhospital.com` หาเจอเฉพาะ DNS ในวงแลน (192.168.137.1 → IP ภายใน `192.168.101.214`) · 1.1.1.1 / 8.8.8.8 ตอบ "Non-existent domain" · Windows สลับ DNS → แอปขึ้น "Unexpected Application Error — Unable to preload CSS" (`net::ERR_FAILED`) · curl exit 6 · **แก้: รันด้วย env `SBH_DEV_IP=192.168.101.214`** → `utils/host-map.ts` ชี้ 2 โดเมนไป IP นั้น (Chrome `--host-resolver-rules` + ดัก `dns.lookup` ฝั่ง Node) ไม่แตะ hosts ของเครื่อง · เช็กก่อนรัน: `nslookup cortex-dev.srbrhospital.com 192.168.137.1`
 - clone ข้อมูล + user มาจาก **SBH Prod** (Smoke Test 29 ต.ค. 2026 · ผู้ใช้ยืนยัน — ตอนแรกแจ้งว่า dev-x) · บัญชีใช้ `.env.sbh-prod` · หน้าเข้า `/cortex/welcome` · แอป `/cortex/apps` เหมือน dev-x
 - `env.js`: `KEYCLOAK_URL = https://id-cortex-dev.srbrhospital.com` · realm `cortex` · client `cortex-ui` — Keycloak คนละตัวกับ dev-x (`id-dev-x.cortexcloud.co`) → session ใช้ร่วมกันไม่ได้ (`.auth/sbh-dev/`)
 - ล็อกอินด้วยบัญชีใน `.env`: Super_User ✓ · Nurse ✓ · Doctor (`phy-1`) ✗ "Invalid username or password" → ใช้ Doctor ของ SBH Prod (`x-physician2` ใน `.env.sbh-dev`) ✓ (หน้า Keycloak หน้าตาเดียวกับ dev-x แต่ selector `#input-error` ไม่จับข้อความนี้ — error ของ setup จึงไม่มีข้อความ Keycloak ต่อท้าย)

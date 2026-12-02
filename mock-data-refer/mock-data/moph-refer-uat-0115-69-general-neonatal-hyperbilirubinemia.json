@@ -1,0 +1,96 @@
+{
+    "refer_out_no": "0115/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 11:10",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "1",
+    "emergency": "3",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000115",
+            "cid": "1101700205151",
+            "title_name": "ด.ญ.",
+            "first_name": "ชัญญานุช",
+            "middle_name": "",
+            "last_name": "บุญเกิดวงศ์ไทย",
+            "gender": "F",
+            "birthdate": "2026-11-23",
+            "mobile_no": "0812349855"
+        },
+        "address": {
+            "no": "135/86",
+            "village_no": "8",
+            "street": "ถนนเพชรเกษม",
+            "subdistrict": "หนองค้างพลู",
+            "district": "หนองแขม",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "ทารกครบกำหนด GA 38 สัปดาห์ คลอดปกติ น้ำหนักแรกเกิด 3,050 กรัม · มารดา blood group O Rh+ · ทารก blood group B",
+    "record_illness_present": "ตัวเหลืองตั้งแต่อายุ 2 วัน เหลืองมากขึ้นถึงฝ่ามือฝ่าเท้า ดูดนมได้น้อยลง",
+    "test_results": "Total bilirubin 21.6 mg/dL (อายุ 96 ชั่วโมง) | Direct 0.6 | Hct 42% | Direct Coombs test: positive | G6PD normal",
+    "initial_diagnosis_free_text": "Neonatal hyperbilirubinemia from ABO incompatibility, TSB near exchange transfusion level",
+    "initial_diagnosis": [
+        {
+            "icd10": "P55.1",
+            "dx_name": "ABO isoimmunization of fetus and newborn",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "9983",
+            "datetime": "2026-11-27 09:00",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Other phototherapy (intensive phototherapy)"
+        }
+    ],
+    "medication_history": [],
+    "treatment_provided": "Intensive phototherapy 2 ชุด, ให้นมแม่ทุก 2–3 ชั่วโมง, ตรวจ TSB ซ้ำ",
+    "reason_refer": "ส่งต่อกุมารแพทย์ทารกแรกเกิด (NICU) เพื่อพิจารณา Exchange transfusion / IVIG (โรงพยาบาลต้นทางไม่มี NICU)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | มารดาและบิดาติดตามมาด้วย · น้ำหนักปัจจุบัน 2,880 กรัม",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "70",
+        "diastolic_bp": "42",
+        "heart_rate": "146",
+        "oxygen_saturation": "98",
+        "pain_score": "0",
+        "respiratory_rate": "46",
+        "temperature": "37.1",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "2.88",
+        "height": "50",
+        "entry_datetime": "2026-11-27 11:10"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

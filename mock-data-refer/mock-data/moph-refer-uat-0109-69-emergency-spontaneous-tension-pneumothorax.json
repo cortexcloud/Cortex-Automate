@@ -1,0 +1,118 @@
+{
+    "refer_out_no": "0109/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 17:55",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "1",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "SSS",
+        "ref_name": "สิทธิประกันสังคม",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13471",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000109",
+            "cid": "1101700205096",
+            "title_name": "นาย",
+            "first_name": "ธีรภัทร",
+            "middle_name": "",
+            "last_name": "จันทร์เพ็ญศรี",
+            "gender": "M",
+            "birthdate": "2002-03-07",
+            "mobile_no": "0812349633"
+        },
+        "address": {
+            "no": "129/44",
+            "village_no": "2",
+            "street": "-",
+            "subdistrict": "ปากเพรียว",
+            "district": "เมืองสระบุรี",
+            "province": "สระบุรี",
+            "remark": "ข้อมูลสมมติสำหรับ UAT (ผู้ต้องขัง)"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "พนักงานคลังสินค้า · สูบบุหรี่ · รูปร่างสูงผอม · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "เจ็บหน้าอกขวาทันทีขณะยกของ 16:30 น. เหนื่อยมากขึ้นเรื่อยๆ",
+    "test_results": "Breath sound Rt ลดลง, trachea shift to left | SpO2 86% RA | CXR (หลัง decompression): Rt pneumothorax 40%",
+    "initial_diagnosis_free_text": "Primary spontaneous right tension pneumothorax, post needle decompression",
+    "initial_diagnosis": [
+        {
+            "icd10": "J93.1",
+            "dx_name": "Other spontaneous tension pneumothorax",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "3491",
+            "datetime": "2026-11-27 16:50",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Thoracentesis (needle decompression 2nd ICS MCL)"
+        },
+        {
+            "icd9": "3404",
+            "datetime": "2026-11-27 17:20",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Insertion of intercostal catheter for drainage"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-27 17:15",
+            "end_time": "2026-11-27 17:15",
+            "code": "LIDO2",
+            "name": "2% Lidocaine 20 ml",
+            "description": "10 ml local infiltration"
+        },
+        {
+            "start_time": "2026-11-27 17:30",
+            "end_time": "2026-11-27 17:30",
+            "code": "TRAM50",
+            "name": "Tramadol 50 mg/ml",
+            "description": "50 mg IV"
+        }
+    ],
+    "treatment_provided": "Needle decompression Rt 2nd ICS, ใส่ ICD No.28 ต่อ underwater seal, O2 mask with bag 10 LPM, Tramadol 50 mg IV",
+    "reason_refer": "ส่งต่อศัลยแพทย์ทรวงอกเพื่อพิจารณา VATS bullectomy / pleurodesis (lung ยังไม่ขยายเต็ม)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | เพื่อนร่วมงานติดตามมาด้วย",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "118",
+        "diastolic_bp": "72",
+        "heart_rate": "110",
+        "oxygen_saturation": "94",
+        "pain_score": "6",
+        "respiratory_rate": "24",
+        "temperature": "36.9",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "60",
+        "height": "182",
+        "entry_datetime": "2026-11-27 17:55"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAADICAIAAABZHvsFAAABj0lEQVR42u3SMQ0AAAgEsVfDwIx/bThAAGlSBZdL9cAbkQBDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQGFoFDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6ExtAoYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBpuCzk3s6HzVFpbAAAAAElFTkSuQmCC",
+            "file_name": "x-ray.png",
+            "file_type": "X-RAY"
+        }
+    ]
+}

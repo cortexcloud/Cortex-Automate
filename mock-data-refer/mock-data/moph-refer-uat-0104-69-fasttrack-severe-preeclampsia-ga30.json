@@ -1,0 +1,118 @@
+{
+    "refer_out_no": "0104/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 13:20",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000104",
+            "cid": "1101700205045",
+            "title_name": "นาง",
+            "first_name": "จิราพร",
+            "middle_name": "",
+            "last_name": "วงศ์สวัสดิ์ดี",
+            "gender": "F",
+            "birthdate": "1996-01-11",
+            "mobile_no": "0812349448"
+        },
+        "address": {
+            "no": "124/9",
+            "village_no": "6",
+            "street": "ถนนติวานนท์",
+            "subdistrict": "ตลาดขวัญ",
+            "district": "เมืองนนทบุรี",
+            "province": "นนทบุรี",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "G1P0 GA 30 สัปดาห์ · ANC ครบ · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ปวดศีรษะมาก ตาพร่ามัว จุกลิ้นปี่ 1 วัน ขาบวม 2 ข้าง",
+    "test_results": "BP 172/112 ซ้ำ 2 ครั้ง | Urine protein 3+ | Platelet 118,000 | AST 86 U/L | FHS 142 bpm",
+    "initial_diagnosis_free_text": "Severe pre-eclampsia at GA 30 weeks with severe features",
+    "initial_diagnosis": [
+        {
+            "icd10": "O14.1",
+            "dx_name": "Severe pre-eclampsia",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "7534",
+            "datetime": "2026-11-27 12:30",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Other fetal monitoring (NST)"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-27 12:40",
+            "end_time": "2026-11-27 13:00",
+            "code": "MGSO4",
+            "name": "50% MgSO4 2 ml",
+            "description": "Loading 4 g IV ใน 20 นาที ต่อด้วย 1 g/hr"
+        },
+        {
+            "start_time": "2026-11-27 12:45",
+            "end_time": "2026-11-27 12:45",
+            "code": "HYDR20",
+            "name": "Hydralazine 20 mg/ml",
+            "description": "5 mg IV"
+        },
+        {
+            "start_time": "2026-11-27 12:55",
+            "end_time": "2026-11-27 12:55",
+            "code": "DEXA4",
+            "name": "Dexamethasone 4 mg/ml",
+            "description": "6 mg IM เข็มที่ 1"
+        }
+    ],
+    "treatment_provided": "MgSO4 loading 4 g แล้ว 1 g/hr, Hydralazine 5 mg IV, Dexamethasone 6 mg IM, ใส่สายสวนปัสสาวะ, ติดตาม FHS",
+    "reason_refer": "ส่งต่อสูติแพทย์และ NICU เพื่อพิจารณายุติการตั้งครรภ์ (โรงพยาบาลต้นทางไม่มี NICU รองรับทารกเกิดก่อนกำหนด)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | สามีติดตามมาด้วย · พยาบาลห้องคลอดติดตามบนรถ",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "164",
+        "diastolic_bp": "108",
+        "heart_rate": "96",
+        "oxygen_saturation": "98",
+        "pain_score": "6",
+        "respiratory_rate": "20",
+        "temperature": "36.9",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "74",
+        "height": "160",
+        "entry_datetime": "2026-11-27 13:20"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

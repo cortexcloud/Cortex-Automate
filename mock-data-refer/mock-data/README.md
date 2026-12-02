@@ -87,3 +87,24 @@ Files `0062/69` onward use origin `22810`. `send-refer.mjs` sends every file wit
 | moph-refer-uat-0093-69-emergency-upper-gi-bleeding-nsaid.json | 3 | 2 | IPD | UCS | นายสมนึก ทองมาลัยกุล | K92.2 | Upper gastrointestinal bleeding, suspected NSAID-induced peptic ulcer |
 | moph-refer-uat-0094-69-emergency-child-complex-febrile-seizure.json | 3 | 2 | IPD | UCS | ด.ช.ณัฐพล แก้วประภากุล | R56.0 | Complex febrile seizure (recurrent within 24 hours) with acute tonsillopharyngitis |
 | moph-refer-uat-0095-69-trauma-motorcycle-epidural-hematoma.json | 2 | 1 | IPD | SSS | นายอภิสิทธิ์ ศรีโสภาวงศ์ | S06.4 | Traumatic head injury with lucid interval, suspected right epidural hematoma |
+| moph-refer-uat-0096-69-trauma-motorcycle-kidney-injury-hematuria.json | 2 | 2 | IPD | UCS | นายณรงค์ศักดิ์ บุญมาวงศ์ | S37.0 | Blunt left flank trauma with gross hematuria, suspected left kidney injury |
+| moph-refer-uat-0097-69-trauma-pedestrian-tibial-plateau-fracture.json | 2 | 3 | IPD | SSS | นางวิไลวรรณ ศรีประทุมทอง | S82.1 | Closed fracture of right lateral tibial plateau (Schatzker type II) |
+| moph-refer-uat-0098-69-trauma-elderly-fall-subarachnoid-hemorrhage-warfarin.json | 2 | 1 | IPD | OFC | นายสมพงษ์ เรืองฤทธิ์ไกร | S06.6 | Traumatic subarachnoid hemorrhage in elderly on warfarin (INR 3.4) |
+| moph-refer-uat-0099-69-trauma-truck-crash-pelvic-fracture.json | 2 | 1 | IPD | SSS | นายปิยะพงษ์ แสงจันทร์ฉาย | S32.5 | Unstable open-book pelvic ring fracture with hemodynamic instability |
+| moph-refer-uat-0100-69-trauma-crush-leg-compartment-syndrome.json | 2 | 2 | IPD | UCS | นายชาญวิทย์ มั่นคงไพศาล | T79.6 | Crush injury of left leg with acute compartment syndrome and rhabdomyolysis |
+| moph-refer-uat-0101-69-trauma-child-dog-bite-face-laceration.json | 2 | 3 | OPD | UCS | ด.ญ.ปุณณภา ทองสุขเกษม | S01.4 | Dog bite with deep laceration of right cheek, rabies exposure category III |
+| moph-refer-uat-0102-69-fasttrack-nstemi-diabetic-man.json | 3 | 2 | IPD | LGO | นายทวีศักดิ์ พึ่งบุญรอด | I21.4 | Non-ST elevation myocardial infarction, high risk (GRACE 168) |
+| moph-refer-uat-0103-69-fasttrack-sustained-ventricular-tachycardia.json | 3 | 1 | IPD | UCS | นางอรุณี คงสมบูรณ์ศักดิ์ | I47.2 | Sustained monomorphic ventricular tachycardia with hemodynamic instability, post synchronized cardioversion |
+| moph-refer-uat-0104-69-fasttrack-severe-preeclampsia-ga30.json | 3 | 2 | IPD | UCS | นางจิราพร วงศ์สวัสดิ์ดี | O14.1 | Severe pre-eclampsia at GA 30 weeks with severe features |
+| moph-refer-uat-0105-69-emergency-teen-testicular-torsion.json | 3 | 2 | IPD | UCS | ด.ช.กฤตเมธ สายทองคำดี | N44 | Acute left testicular torsion, symptom onset 1 hour 20 minutes |
+| moph-refer-uat-0106-69-emergency-perforated-gastric-ulcer.json | 3 | 2 | IPD | SSS | นายวีระพงษ์ แก้วสุวรรณนิล | K25.1 | Perforated peptic ulcer with generalized peritonitis (NSAID related) |
+| moph-refer-uat-0107-69-emergency-elderly-severe-hyponatremia-seizure.json | 3 | 2 | IPD | UCS | นางบุญเรือน ศรีอ่อนละมัย | E87.1 | Severe symptomatic hyponatremia (Na 112) with seizure, thiazide induced |
+| moph-refer-uat-0108-69-emergency-paracetamol-overdose-teen.json | 3 | 2 | IPD | UCS | น.ส.ณัฐธิดา พรหมวิเศษกุล | T39.1 | Intentional paracetamol overdose 300 mg/kg, level above treatment line |
+| moph-refer-uat-0109-69-emergency-spontaneous-tension-pneumothorax.json | 3 | 1 | IPD | SSS | นายธีรภัทร จันทร์เพ็ญศรี | J93.1 | Primary spontaneous right tension pneumothorax, post needle decompression |
+| moph-refer-uat-0110-69-emergency-guillain-barre-ascending-weakness.json | 3 | 2 | IPD | OFC | นายอดิศักดิ์ ภูมิพัฒน์ชัย | G61.0 | Acute ascending flaccid paralysis, suspected Guillain-Barré syndrome with impending respiratory failure |
+| moph-refer-uat-0111-69-general-sigmoid-colon-cancer-staging.json | 1 | 4 | OPD | UCS | นางละเอียด สมบัติทองดี | C18.7 | Adenocarcinoma of sigmoid colon, pending staging |
+| moph-refer-uat-0112-69-general-severe-knee-osteoarthritis-tka.json | 1 | 5 | OPD | OFC | นางสุนันทา เพชรรัตน์วงศา | M17.1 | Severe primary osteoarthritis of right knee, failed conservative treatment |
+| moph-refer-uat-0113-69-general-rhegmatogenous-retinal-detachment.json | 1 | 3 | OPD | SSS | นายพงศกร อินทรสุวรรณ | H33.0 | Left rhegmatogenous retinal detachment, macula-on |
+| moph-refer-uat-0114-69-general-leg-cellulitis-failed-oral-antibiotic.json | 1 | 3 | IPD | LGO | นายสมศักดิ์ แก้วมณีโชติ | L03.1 | Cellulitis of right lower leg, failed oral antibiotic, uncontrolled diabetes |
+| moph-refer-uat-0115-69-general-neonatal-hyperbilirubinemia.json | 1 | 3 | IPD | UCS | ด.ญ.ชัญญานุช บุญเกิดวงศ์ไทย | P55.1 | Neonatal hyperbilirubinemia from ABO incompatibility, TSB near exchange transfusion level |
+| moph-refer-uat-0116-69-general-rheumatoid-arthritis-opd.json | 1 | 5 | OPD | UCS | นางมาลัยพร สุขสวัสดิ์ชัย | M05.9 | Seropositive rheumatoid arthritis, partial response to methotrexate |

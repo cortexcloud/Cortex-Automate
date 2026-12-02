@@ -16,6 +16,7 @@ import {
   receptionFrameOf,
   submitLink,
   submitUnlink,
+  undoLink,
 } from '../../../helpers/functions/patient-link';
 import { cacheAppAssets, expect, test } from '../../../mock-data/fixtures';
 import { openOpdVisit, SYSTEM } from '../../../mock-data/uat-er';
@@ -30,7 +31,21 @@ import { authFile } from '../../../utils/env';
 
 const STATE_FILE = path.join(__dirname, '../../../.cache/3932', `state-${SYSTEM}.json`);
 type Person = { label: string; name: string; hn: string; vn?: string; en?: string; cid?: string; steps: string[]; data?: Record<string, string[]> };
-const readState = (): Record<string, Person> => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
+/** SBH3932_S1_VISIT=<key> = ใช้ Visit อื่นของ HN รอง S1 / S4 (เช่น B2 B3) — อ่านอย่างเดียว ใช้ได้เฉพาะ SBH3932_ONLY ใน VISIT_OK (ไม่มีกลุ่ม D ที่เขียน state กลับ) */
+const VISIT_OK = ['BASE', 'TC-005', 'TC-009', 'TC-010', 'TC-045'];
+const readState = (): Record<string, Person> => {
+  const st: Record<string, Person> = existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {};
+  const key = process.env.SBH3932_S1_VISIT;
+  if (!key) return st;
+  const only = (process.env.SBH3932_ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!only.length || only.some((tc) => !VISIT_OK.includes(tc))) throw new Error(`SBH3932_S1_VISIT ใช้ได้เฉพาะ SBH3932_ONLY = ${VISIT_OK.join(' / ')}`);
+  const v = st[key];
+  if (!v?.en || !v.vn || v.hn !== st.S1?.hn || !v.data?.vitals?.length) throw new Error(`state ${key} ต้องเป็น Visit ของ S1 และมีค่า vitals`);
+  if (only.some((tc) => tc !== 'TC-010') && !(v.steps.includes('note') && v.data.diagnosis?.length && v.data.notes?.length)) throw new Error(`state ${key} ต้องบันทึก ER Physician Note แล้ว (diagnosis + notes)`);
+  if (only.includes('TC-045') && st.S4?.hn !== v.hn) throw new Error(`S4 ต้องเป็น HN เดียวกับ ${key}`);
+  const use = (p: Person): Person => ({ ...p, vn: v.vn, en: v.en, data: { ...p.data, ...v.data } });
+  return { ...st, S1: use(st.S1), ...(st.S4?.hn === v.hn ? { S4: use(st.S4) } : {}) };
+};
 const ONLY = (process.env.SBH3932_ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const run = (tc: string) => !ONLY.length || ONLY.includes(tc);
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -123,7 +138,8 @@ const encounterRow = (page: Page, en: string) => page.getByRole('main').getByTex
 
 async function historyEns(page: Page): Promise<string[]> {
   const text = await page.getByRole('main').innerText();
-  return [...new Set(text.match(/\bE\d{11}\b/g) ?? [])];
+  // Dev-X = E + 11 หลัก · SBH Prod = E + 10 หลัก (30 พ.ย. 2026)
+  return [...new Set(text.match(/\bE\d{10,11}\b/g) ?? [])];
 }
 
 /** ติ๊ก OPD / IPD / ER ให้ครบ (ตัวกรองหน้าประวัติการรักษา) */
@@ -164,10 +180,23 @@ async function tokenLocAsync(page: Page, token: string): Promise<Locator | undef
   }
   return undefined;
 }
+/** เก็บข้อความทั้งแท็บ ER Summary ลงไฟล์ (ตัดเลข 13 หลัก) — ใช้เทียบ HN ตัวเอง / HN หลัก / หลังยกเลิก · เฉพาะตอนใช้ SBH3932_S1_VISIT */
+async function dumpSummary(page: Page, name: string) {
+  if (!process.env.SBH3932_S1_VISIT) return;
+  const text = (await page.getByRole('main').innerText()).replace(/\d{13}/g, '(เลข)');
+  writeFileSync(test.info().outputPath(`summary-${name}.txt`), text);
+}
+/** กรอบทั้งแถว Diagnosis / ทั้งส่วน PE — กรอบเฉพาะข้อความทับตัวอักษรข้างๆ (Prod 1 ธ.ค. 2026) · ไม่เจอ = คืนตัวข้อความเดิม */
+async function roomyBox(text: Locator, xpath: string): Promise<Locator> {
+  const box = text.locator(`xpath=${xpath}`);
+  return (await box.count()) ? box.first() : text;
+}
 const tokenLoc = (page: Page, token: string) => page.getByRole('main').getByText(token, { exact: false }).filter({ visible: true }).last();
 
 test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หลัก แสดงประวัติรวม (${SYSTEM})`, () => {
-  test.skip(SYSTEM !== 'dev-x', 'ชุดนี้รันบน Dev-X');
+  // SBH Prod (30 พ.ย. 2026 · ผู้ใช้สั่งใช้ผู้ป่วยใหม่ทั้งหมด): ใช้ state ของ SBH-3932-prod-prep.spec.ts และต้องระบุ SBH3932_ONLY ทุกครั้ง · คู่ที่เชื่อมโยงได้ถูกจำกัดใน patient-link.ts
+  test.skip(!['dev-x', 'sbh-prod'].includes(SYSTEM), 'ชุดนี้รันบน Dev-X / SBH Prod (เฉพาะผู้ป่วยใหม่ของเทส)');
+  test.skip(SYSTEM === 'sbh-prod' && !ONLY.length, 'SBH Prod ต้องระบุ SBH3932_ONLY');
   test.describe.configure({ timeout: 3_600_000 });
 
   // ───────────── A: TC-001 เชื่อมโยง S1 → P1 ─────────────
@@ -207,6 +236,35 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
     });
     await startClip(page, 'after');
     r.finish();
+  });
+
+  // ───────────── BASE: Encounter ของ S1 เปิดจาก HN ตัวเองก่อนเชื่อมโยง (อ่านอย่างเดียว · ไม่ใช่ TC) — ใช้เทียบ TC-005 / 009 / 045 ─────────────
+  test('BASE · Encounter ของ S1 เปิดจาก HN ตัวเองก่อนเชื่อมโยง (user แพทย์ ER)', { tag: ['@SBH-3932-BASE'] }, async ({ page, browser }) => {
+    test.skip(!process.env.SBH3932_S1_VISIT || !ONLY.includes('BASE'), 'ใช้กับ SBH3932_S1_VISIT + SBH3932_ONLY=BASE เท่านั้น');
+    const { S1 } = readState();
+    const auth = trackAuthorization(page);
+    await gotoEmr(page, S1.hn);
+    expect((await fetchLinks(page, auth(), S1.hn)).role, 'ต้องยังไม่เชื่อมโยง').toBe('NONE');
+    const doc = await openRole(browser, 'Doctor');
+    await gotoEmr(doc, S1.hn);
+    await openLeftMenu(doc, 'ประวัติการรักษา');
+    await tickAllCareSettings(doc);
+    await encounterRow(doc, S1.en!).click();
+    await doc.waitForTimeout(8_000);
+    const tokens = [...(S1.data?.diagnosis ?? []), ...(S1.data?.notes ?? [])];
+    const found = await findTokens(doc, tokens);
+    const text = (await doc.getByRole('main').innerText()).replace(/\d{13}/g, '(เลข)');
+    for (const t of tokens) console.log(`    ${found.includes(t) ? 'แสดง   ' : 'ไม่แสดง'} ${t}`);
+    console.log(text.slice(text.indexOf(S1.en!)).slice(0, 3_500));
+    await dumpSummary(doc, 'own');
+    await doc.screenshot({ path: test.info().outputPath('base-1.png') });
+    for (const [i, t] of found.entries()) {
+      await tokenLoc(doc, t).scrollIntoViewIfNeeded().catch(() => undefined);
+      await doc.waitForTimeout(1_000);
+      await doc.screenshot({ path: test.info().outputPath(`base-${i + 2}.png`) });
+    }
+    await doc.context().close();
+    expect(found, 'ค่าที่บันทึกต้องแสดงครบเมื่อเปิดจาก HN ตัวเอง').toEqual(tokens);
   });
 
   // ───────────── B: EMR ของ HN หลัก P1 (Doctor) ─────────────
@@ -320,9 +378,15 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
           r.note('TC-010 แถว Vital signs', norm(await vitalRow.innerText().catch(() => '')).slice(0, 200));
         }
         const found = await findTokens(doc, tokens);
+        if (n === 9 && found.length) {
+          // 1 ธ.ค.: PE อยู่ท้าย ER Summary (นอกจอ) → เลื่อนให้เห็นก่อนตีกรอบ
+          await dumpSummary(doc, 'linked');
+          await tokenLoc(doc, found[found.length - 1]).scrollIntoViewIfNeeded();
+          await doc.waitForTimeout(2_500);
+        }
         if (vitalRow && found.length === tokens.length && (await vitalRow.count())) {
           await markEvidence(clicked(s1Row()), expected(vitalRow, `Vital signs ของ S1 (${tokens.join(', ')})`));
-          expect(norm(await vitalRow.innerText()), 'แถว Vital signs ต้องมีค่า BP ของ S1').toMatch(/120\s*\/\s*80|120.*80/);
+          expect(norm(await vitalRow.innerText()), `แถว Vital signs ต้องมีค่า BP ของ S1 (${tokens[0]})`).toMatch(new RegExp(`\\b${tokens[0].split('/').map((x) => x.trim()).join('\\s*/\\s*')}\\b`));
           return;
         }
         if (found.length < tokens.length) {
@@ -330,7 +394,9 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
           await showCompareTable(doc, `${what} ของ S1 (Encounter ${S1.en})`, ['Expected', 'หน้าจอ'], tokens.map((t) => ({ label: t, values: ['แสดง', found.includes(t) ? 'แสดง' : 'ไม่แสดง (ทุกแท็บ)'], same: found.includes(t) })), { side: 'right', width: '640px' });
           const tabs = doc.getByRole('main').getByText('ER Summary', { exact: true }).filter({ visible: true }).first().locator('xpath=../..');
           await markEvidence(clicked(s1Row()), ...found.map((t) => expected(tokenLoc(doc, t), 'แสดง')), expected(tabs, `ไม่มี ${tokens.filter((t) => !found.includes(t)).join(', ')}`));
-        } else await markEvidence(clicked(s1Row()), ...found.map((t) => expected(tokenLoc(doc, t), what)));
+        } else if (n === 5) await markEvidence(clicked(s1Row()), expected(await roomyBox(tokenLoc(doc, tokens[0]), 'ancestor::tr[1]'), what));
+        else if (n === 9 && process.env.SBH3932_S1_VISIT) await markEvidence(clicked(s1Row()), expected(await roomyBox(tokenLoc(doc, tokens[0]), 'ancestor::section[1]'), `${what} (PE)`));
+        else await markEvidence(clicked(s1Row()), ...found.map((t) => expected(tokenLoc(doc, t), what)));
         expect(found, `${what} ของ S1 ต้องแสดง: ${tokens.join(', ')}`).toEqual(tokens);
       });
       await hideCompareTable(doc);
@@ -645,6 +711,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
   // ───────────── D: TC-028 Visit ใหม่บน HN หลัก · TC-027 CDSS แพ้ยาของ HN รอง ─────────────
   test('D · TC-028 เปิด Visit ใหม่บน HN หลัก P1 · TC-027 สั่งยาที่ HN รองแพ้ให้ P1 → แจ้งเตือนแพ้ยา', { tag: [...tags([28, 27]), '@SBH-3932-D'], annotation: [linear('SBH-3932')] }, async ({ browser, page }) => {
     const st = readState();
+    test.skip(SYSTEM === 'sbh-prod', 'TC-027 / 028 เปิด Visit ใหม่ — ยังไม่อนุมัติบน SBH Prod');
     const { P1, S1 } = st;
     const r = makeRunner(page);
     const fr = receptionFrameOf(page);
@@ -749,7 +816,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
   // ───────────── U: TC-033–039 เชื่อมโยงไม่ได้ตามเงื่อนไข ─────────────
   test('U · TC-033–039 เชื่อมโยงไม่ได้ (Visit / Admission / บัญชี / CID / สาขา / chain / ไม่มีสิทธิ์)', { tag: [...tags([33, 34, 35, 36, 37, 38, 39]), '@SBH-3932-U'], annotation: [linear('SBH-3932')] }, async ({ browser, page }) => {
     const st = readState();
-    const P5 = st.P5;
+    let abort = false; // SBH Prod: เชื่อมโยงสำเร็จทั้งที่ควรถูกปฏิเสธ → ยกเลิกคู่นั้นแล้วหยุดทั้งเทส
     const auth = trackAuthorization(page);
     await gotoEmr(page, readState().P1.hn); // หน้าแอปยิง cortex-api → trackAuthorization ได้ token
     const r = makeRunner(page);
@@ -766,6 +833,8 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
     for (const c of cases) {
       const tc = `TC-${String(c.n).padStart(3, '0')}`;
       if (!run(tc)) continue;
+      // TC-038 บน Prod: A (P1) → D (S8) เพราะ P5 = A (Dev-X ใช้ P5 คนละรายกับ P1)
+      const P5 = SYSTEM === 'sbh-prod' && c.n === 38 ? st.S8 : st.P5;
       const s = st[c.key];
       if (!s) {
         r.note('ตรวจไม่ได้', `${tc} ${c.what}: ไม่มีผู้ป่วย ${c.key} (เตรียมบน Dev-X ไม่ได้)`);
@@ -823,15 +892,22 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         else await markEvidence(expected(dlg, `ต้องแสดง "${want[want.length - 1]}" · จริง: ไม่แสดง`));
         expect(shown, `ต้องแสดงข้อความ: ${want.join(' / ')}`).toEqual(want.map(() => true));
         expect(status, 'ต้องเชื่อมโยงไม่สำเร็จ').not.toMatch(/^2\d\d/);
+        expect(status, 'ต้องได้คำตอบจาก POST /patient/merge').not.toBe('ไม่มีคำตอบ');
         if (c.n !== 38) expect(lock.locked, `${c.key} ต้องไม่ถูกล็อก`).toBeFalsy();
       });
       await hideCompareTable(page);
       await page.keyboard.press('Escape');
+      if (SYSTEM === 'sbh-prod' && (await fetchLinks(page, auth(), s.hn)).role === 'SECONDARY') {
+        r.note('กู้คืน', `${tc}: ${await undoLink(page, auth(), s.hn, `AUTO-3932 กู้คืน ${tc}`)} → หยุด`);
+        abort = true;
+        break;
+      }
     }
     await startClip(page, 'after');
 
-    if (run('TC-039') && st.S11) {
+    if (!abort && run('TC-039') && st.S11) {
       const S11 = st.S11;
+      const P5 = st.P5;
       const doc = await openRole(browser, 'Doctor');
       const rd = makeRunner(doc);
       await doc.goto('/cortex/apps');
@@ -867,8 +943,13 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         ], { side: 'right', width: '600px' });
         if (visible) await markEvidence(expected(linkDialog(doc).or(doc.getByText(/HN \d+/).first()).first(), `ผล: ${status.slice(0, 50)}`));
         expect(status, 'ต้องเชื่อมโยงไม่สำเร็จ').not.toMatch(/^2\d\d/);
+        expect(status, 'ต้องได้คำตอบจาก POST /patient/merge').not.toBe('ไม่มีคำตอบ');
+        if (SYSTEM === 'sbh-prod' && visible && status !== 'ปุ่มเชื่อมโยงกดไม่ได้') expect(status, 'ไม่มีสิทธิ์ต้องได้ 403').toMatch(/^403/);
         expect(lock.locked).toBeFalsy();
       });
+      if (SYSTEM === 'sbh-prod' && (await fetchLinks(page, auth(), S11.hn)).role === 'SECONDARY') {
+        rd.note('กู้คืน', `TC-039: ${await undoLink(page, auth(), S11.hn, 'AUTO-3932 กู้คืน TC-039')}`);
+      }
       await startClip(doc, 'after');
       await finishVideo(doc);
       await doc.context().close();
@@ -1017,8 +1098,12 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
         expect(ens, `ต้องมี Visit ER ของ S4 ${S4.en}`).toContain(S4.en);
         await encounterRow(doc, S4.en!).click();
         await doc.waitForTimeout(6_000);
-        const dx = tokenLoc(doc, 'K30');
-        await markEvidence(clicked(encounterRow(doc, S4.en!)), expected(dx, 'Diagnosis K30 เดิม'));
+        // Prod 30 พ.ย. 2026: บันทึก ER Physician Note ไม่ได้ (ไฟล์ฟอร์ม 404) → B ไม่มี Diagnosis → ตรวจบางส่วนด้วยสัญญาณชีพเดิม
+        const partial = SYSTEM === 'sbh-prod' && !S4.data?.diagnosis?.length;
+        if (partial) rd.note('TC-045 ตรวจบางส่วน', 'B ไม่มี Diagnosis (บันทึก Physician Note ไม่ได้) → ดูสัญญาณชีพ 120/80 แทน');
+        const dx = tokenLoc(doc, partial ? '120/80' : 'K30');
+        await dumpSummary(doc, 'after-unlink');
+        await markEvidence(clicked(encounterRow(doc, S4.en!)), expected(partial ? dx : await roomyBox(dx, 'ancestor::tr[1]'), partial ? 'สัญญาณชีพเดิม 120/80' : 'Diagnosis K30 เดิม'));
         await expect(dx).toBeVisible();
       });
       await startClip(doc, 'after');

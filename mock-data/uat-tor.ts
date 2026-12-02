@@ -584,6 +584,8 @@ export async function savePhysicianNoteFull(
     texts?: [RegExp, string][];
     /** ช่องว่างอื่นที่ไม่ตรง texts (ตั้งต้น "<ป้าย>: ปกติ (UAT)") · '' = ไม่กรอก */
     otherText?: string;
+    /** จำนวนครั้งที่ลองกดบันทึก (ตั้งต้น 3) · 1 = ไม่กดซ้ำ ใช้ตอนทดสอบการบันทึก */
+    saveTries?: number;
   } = {},
 ): Promise<{ filled: string[]; skipped: string[]; chip?: string; chipShownIn?: string; dx: string }> {
   const filled: string[] = [];
@@ -674,7 +676,7 @@ export async function savePhysicianNoteFull(
       filled.push(`Doctor diagnosis note: ${text}`);
     }
     filled.push(`Diagnosis ${dx}`);
-    return finishPhysicianNote(page, { filled, skipped, chip, chipShownIn, dx });
+    return finishPhysicianNote(page, { filled, skipped, chip, chipShownIn, dx }, opts.saveTries);
   }
   const diagnosis = physicianNoteDiagnosis(page);
   await diagnosis.scrollIntoViewIfNeeded();
@@ -692,11 +694,11 @@ export async function savePhysicianNoteFull(
 }
 
 /** ปลดล็อกร่าง → กดบันทึก ER Physician Note (ลองได้ 3 ครั้ง) → ต้องได้ HTTP 200 */
-async function finishPhysicianNote<T>(page: Page, result: T): Promise<T> {
+async function finishPhysicianNote<T>(page: Page, result: T, tries = 3): Promise<T> {
   await unlockDraft(page);
   const save = physicianNoteSaveButton(page);
   let status = 0;
-  for (let i = 1; i <= 3 && status !== 200; i++) {
+  for (let i = 1; i <= tries && status !== 200; i++) {
     const saved = guard(page.waitForResponse((res) => res.request().method() === 'POST' && /\/clinical-form-groups\/[^/]+\/saves$/.test(new URL(res.url()).pathname), { timeout: 60_000 }));
     await expect(save).toBeEnabled({ timeout: 60_000 });
     await save.click();

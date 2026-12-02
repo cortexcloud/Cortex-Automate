@@ -1,0 +1,132 @@
+{
+    "refer_out_no": "0102/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 08:25",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "LGO",
+        "ref_name": "สิทธิพนักงานส่วนท้องถิ่น",
+        "hcode_main": "10661",
+        "hcode_sub": "10661",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000102",
+            "cid": "1101700205029",
+            "title_name": "นาย",
+            "first_name": "ทวีศักดิ์",
+            "middle_name": "",
+            "last_name": "พึ่งบุญรอด",
+            "gender": "M",
+            "birthdate": "1960-03-26",
+            "mobile_no": "0812349374"
+        },
+        "address": {
+            "no": "122/85",
+            "village_no": "4",
+            "street": "-",
+            "subdistrict": "ปากเพรียว",
+            "district": "เมืองสระบุรี",
+            "province": "สระบุรี",
+            "remark": "ข้อมูลสมมติสำหรับ UAT (ผู้ต้องขัง)"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "พนักงานเทศบาล · เบาหวาน 15 ปี · ไขมันในเลือดสูง · สูบบุหรี่ 30 pack-year · ปฏิเสธแพ้ยา",
+    "record_illness_present": "แน่นหน้าอกร้าวไปแขนซ้าย 3 ชั่วโมงก่อนมา (05:30 น.) เป็นๆ หายๆ เหนื่อยง่าย",
+    "test_results": "EKG: ST depression V4–V6 1.5 mm, no ST elevation | Troponin-T 98 → 164 ng/L (3 ชั่วโมง) | DTX 245 mg/dL",
+    "initial_diagnosis_free_text": "Non-ST elevation myocardial infarction, high risk (GRACE 168)",
+    "initial_diagnosis": [
+        {
+            "icd10": "I21.4",
+            "dx_name": "Acute subendocardial myocardial infarction",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "8952",
+            "datetime": "2026-11-27 06:00",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "12-lead Electrocardiogram"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2011-05-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "MET850",
+            "name": "Metformin 850 mg",
+            "description": "1 เม็ด เช้า-เย็น"
+        },
+        {
+            "start_time": "2015-09-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "SIMV20",
+            "name": "Simvastatin 20 mg",
+            "description": "1 เม็ด ก่อนนอน"
+        },
+        {
+            "start_time": "2026-11-27 06:10",
+            "end_time": "2026-11-27 06:10",
+            "code": "ASA300",
+            "name": "Aspirin 300 mg",
+            "description": "1 เม็ด เคี้ยว"
+        },
+        {
+            "start_time": "2026-11-27 06:10",
+            "end_time": "2026-11-27 06:10",
+            "code": "CLOP75",
+            "name": "Clopidogrel 75 mg",
+            "description": "4 เม็ด (300 mg)"
+        },
+        {
+            "start_time": "2026-11-27 06:30",
+            "end_time": "2026-11-27 06:30",
+            "code": "ENOX60",
+            "name": "Enoxaparin 60 mg/0.6 ml",
+            "description": "60 mg SC"
+        }
+    ],
+    "treatment_provided": "Aspirin 300 mg, Clopidogrel 300 mg, Enoxaparin 1 mg/kg SC, Atorvastatin 80 mg, O2 cannula 3 LPM, Monitor EKG",
+    "reason_refer": "ส่งต่อแพทย์โรคหัวใจเพื่อ Early invasive coronary angiography ภายใน 24 ชั่วโมง",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | ภรรยาติดตามมาด้วย · สิทธิ อปท.",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "142",
+        "diastolic_bp": "86",
+        "heart_rate": "88",
+        "oxygen_saturation": "96",
+        "pain_score": "5",
+        "respiratory_rate": "20",
+        "temperature": "36.8",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "76",
+        "height": "168",
+        "entry_datetime": "2026-11-27 08:25"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

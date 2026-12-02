@@ -1,0 +1,97 @@
+{
+    "refer_out_no": "0105/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 02:50",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000105",
+            "cid": "1101700205053",
+            "title_name": "ด.ช.",
+            "first_name": "กฤตเมธ",
+            "middle_name": "",
+            "last_name": "สายทองคำดี",
+            "gender": "M",
+            "birthdate": "2012-08-29",
+            "mobile_no": "0812349485"
+        },
+        "address": {
+            "no": "125/16",
+            "village_no": "7",
+            "street": "ถนนเทพารักษ์",
+            "subdistrict": "บางพลีใหญ่",
+            "district": "บางพลี",
+            "province": "สมุทรปราการ",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "นักเรียน ม.2 · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ปวดอัณฑะซ้ายทันทีขณะนอนหลับ 01:30 น. ปวดมากร้าวไปท้องน้อย คลื่นไส้อาเจียน",
+    "test_results": "Lt testis: high-riding, horizontal lie, absent cremasteric reflex | US Doppler: absent blood flow left testis",
+    "initial_diagnosis_free_text": "Acute left testicular torsion, symptom onset 1 hour 20 minutes",
+    "initial_diagnosis": [
+        {
+            "icd10": "N44",
+            "dx_name": "Torsion of testis",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "8876",
+            "datetime": "2026-11-27 02:20",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Diagnostic ultrasound (scrotal Doppler)"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-27 02:25",
+            "end_time": "2026-11-27 02:25",
+            "code": "MORP10",
+            "name": "Morphine 10 mg/ml",
+            "description": "2 mg IV"
+        }
+    ],
+    "treatment_provided": "NPO, IV fluid, Morphine 2 mg IV, เตรียมผ่าตัด",
+    "reason_refer": "ส่งต่อศัลยแพทย์ระบบทางเดินปัสสาวะ / กุมารศัลยแพทย์เพื่อผ่าตัด Scrotal exploration ด่วนภายใน 6 ชั่วโมง",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | บิดาติดตามมาด้วย",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "124",
+        "diastolic_bp": "76",
+        "heart_rate": "108",
+        "oxygen_saturation": "99",
+        "pain_score": "9",
+        "respiratory_rate": "20",
+        "temperature": "37.0",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "48",
+        "height": "162",
+        "entry_datetime": "2026-11-27 02:50"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": []
+}

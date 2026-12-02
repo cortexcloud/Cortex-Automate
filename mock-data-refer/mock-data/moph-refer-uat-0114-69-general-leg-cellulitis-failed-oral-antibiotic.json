@@ -1,0 +1,118 @@
+{
+    "refer_out_no": "0114/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 15:20",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "1",
+    "emergency": "3",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "LGO",
+        "ref_name": "สิทธิพนักงานส่วนท้องถิ่น",
+        "hcode_main": "10661",
+        "hcode_sub": "10661",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000114",
+            "cid": "1101700205142",
+            "title_name": "นาย",
+            "first_name": "สมศักดิ์",
+            "middle_name": "",
+            "last_name": "แก้วมณีโชติ",
+            "gender": "M",
+            "birthdate": "1967-04-19",
+            "mobile_no": "0812349818"
+        },
+        "address": {
+            "no": "134/79",
+            "village_no": "7",
+            "street": "ถนนพหลโยธิน",
+            "subdistrict": "สามเสนใน",
+            "district": "พญาไท",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "พนักงาน อบต. · เบาหวาน · อ้วน (BMI 32) · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ขาขวาบวมแดงร้อน 4 วัน ได้ยา Dicloxacillin กิน 2 วันไม่ดีขึ้น ผื่นแดงลามขึ้นถึงเข่า มีไข้",
+    "test_results": "Rt leg: erythema 20 x 12 cm, warm, tender, no crepitus, no bullae | WBC 15,200 | CRP 96 mg/L | DTX 286 mg/dL",
+    "initial_diagnosis_free_text": "Cellulitis of right lower leg, failed oral antibiotic, uncontrolled diabetes",
+    "initial_diagnosis": [
+        {
+            "icd10": "L03.1",
+            "dx_name": "Cellulitis of other parts of limb",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "3893",
+            "datetime": "2026-11-27 14:40",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Venous catheterization, not elsewhere classified"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2015-01-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "GLIP5",
+            "name": "Glipizide 5 mg",
+            "description": "1 เม็ด ก่อนอาหารเช้า"
+        },
+        {
+            "start_time": "2026-11-27 14:45",
+            "end_time": "2026-11-27 14:45",
+            "code": "CEFAZ1",
+            "name": "Cefazolin 1 g",
+            "description": "2 g IV"
+        },
+        {
+            "start_time": "2026-11-27 14:50",
+            "end_time": "2026-11-27 14:50",
+            "code": "RI100",
+            "name": "Regular insulin 100 unit/ml",
+            "description": "6 unit SC"
+        }
+    ],
+    "treatment_provided": "Cefazolin 2 g IV, Regular insulin 6 unit SC, ยกขาสูง, ทำเครื่องหมายขอบผื่น",
+    "reason_refer": "ส่งต่ออายุรแพทย์เพื่อให้ยาปฏิชีวนะทางหลอดเลือดดำ ควบคุมระดับน้ำตาล และ US ขาแยก DVT / ฝีหนอง",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | ภรรยาติดตามมาด้วย · สิทธิ อปท.",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "138",
+        "diastolic_bp": "86",
+        "heart_rate": "102",
+        "oxygen_saturation": "97",
+        "pain_score": "6",
+        "respiratory_rate": "20",
+        "temperature": "38.4",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "96",
+        "height": "173",
+        "entry_datetime": "2026-11-27 15:20"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

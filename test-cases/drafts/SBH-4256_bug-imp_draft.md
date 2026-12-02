@@ -36,7 +36,7 @@ Reference: SBH-4256
 ## ใบที่ 2 — การ์ดบั๊ก
 
 - **ชื่อ:** `[Bug][ER][Allergy Assessment] - เมนูบันทึกการแพ้ Prefill ปฏิเสธ / ไม่ทราบประวัติแพ้ยา เฉพาะเปิดครั้งแรก`
-- **แบบ:** 2 — Sub-Issue ใต้ `SBH-4256` (แบบเดียวกับ SBH-4409) · Template `Bug Template`
+- **แบบ:** การ์ดใหม่ ไม่มี parent · Related `SBH-4256` (เดิมสร้างเป็น Sub-Issue — ผู้ใช้สั่งถอดออก 26 พ.ย.) · Template `Bug Template`
 - **Project:** `[SBH] ER` · **Milestone:** `ER - เก็บตก, edge case` · **Priority:** High · **สถานะ:** Waiting for Fixing Bugs
 - **Label:** `🐞 BUG` · `VERSION 2.10.0` · `Natthaphat ( MOD ) 🙈`
 - **Assignee:** Suchat Chancherngsilapakul

@@ -1,0 +1,132 @@
+{
+    "refer_out_no": "0106/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 15:45",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "SSS",
+        "ref_name": "สิทธิประกันสังคม",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13471",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000106",
+            "cid": "1101700205061",
+            "title_name": "นาย",
+            "first_name": "วีระพงษ์",
+            "middle_name": "",
+            "last_name": "แก้วสุวรรณนิล",
+            "gender": "M",
+            "birthdate": "1975-05-03",
+            "mobile_no": "0812349522"
+        },
+        "address": {
+            "no": "126/23",
+            "village_no": "8",
+            "street": "ถนนรังสิต-นครนายก",
+            "subdistrict": "ประชาธิปัตย์",
+            "district": "ธัญบุรี",
+            "province": "ปทุมธานี",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "พนักงานโรงงาน · ปวดข้อ ซื้อยาแก้ปวดกินเองเป็นประจำ · ดื่มสุราทุกวัน · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ปวดท้องลิ้นปี่ทันทีรุนแรง 13:30 น. ต่อมาปวดทั่วท้อง ท้องแข็ง",
+    "test_results": "Abdomen: board-like rigidity, generalized tenderness | Upright CXR: free air under right hemidiaphragm | WBC 16,800",
+    "initial_diagnosis_free_text": "Perforated peptic ulcer with generalized peritonitis (NSAID related)",
+    "initial_diagnosis": [
+        {
+            "icd10": "K25.1",
+            "dx_name": "Acute gastric ulcer with perforation",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "8744",
+            "datetime": "2026-11-27 14:15",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Routine chest x-ray (upright)"
+        },
+        {
+            "icd9": "9607",
+            "datetime": "2026-11-27 14:30",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Insertion of other (naso-)gastric tube"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-27 14:20",
+            "end_time": "2026-11-27 15:40",
+            "code": "NSS1000",
+            "name": "0.9% NaCl 1,000 ml",
+            "description": "IV 150 ml/hr"
+        },
+        {
+            "start_time": "2026-11-27 14:35",
+            "end_time": "2026-11-27 14:35",
+            "code": "OMEP40",
+            "name": "Omeprazole 40 mg",
+            "description": "40 mg IV"
+        },
+        {
+            "start_time": "2026-11-27 14:40",
+            "end_time": "2026-11-27 14:40",
+            "code": "CEFT1",
+            "name": "Ceftriaxone 1 g",
+            "description": "2 g IV"
+        },
+        {
+            "start_time": "2026-11-27 14:40",
+            "end_time": "2026-11-27 14:40",
+            "code": "METR500",
+            "name": "Metronidazole 500 mg/100 ml",
+            "description": "500 mg IV"
+        }
+    ],
+    "treatment_provided": "NPO, NG tube to drain, IV NSS 150 ml/hr, Omeprazole 40 mg IV, Ceftriaxone 2 g + Metronidazole 500 mg IV",
+    "reason_refer": "ส่งต่อศัลยแพทย์เพื่อผ่าตัด Exploratory laparotomy with omental patch",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | ภรรยาติดตามมาด้วย",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "104",
+        "diastolic_bp": "66",
+        "heart_rate": "118",
+        "oxygen_saturation": "97",
+        "pain_score": "9",
+        "respiratory_rate": "24",
+        "temperature": "38.2",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "66",
+        "height": "170",
+        "entry_datetime": "2026-11-27 15:45"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAADICAIAAABZHvsFAAABj0lEQVR42u3SMQ0AAAgEsVfDwIx/bThAAGlSBZdL9cAbkQBDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQGFoFDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6ExtAoYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBpuCzk3s6HzVFpbAAAAAElFTkSuQmCC",
+            "file_name": "x-ray.png",
+            "file_type": "X-RAY"
+        }
+    ]
+}

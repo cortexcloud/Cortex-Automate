@@ -6,6 +6,7 @@ import { ESI_BUTTON, chooseGcs, fillVitalSigns, saveButton, selectArrivalDetail,
 import type { NewPatient } from '../helpers/functions/test-data';
 import { authFile } from '../utils/env';
 import { cacheAppAssets } from './fixtures';
+import { graphqlMutation } from '../helpers/functions/er-disposition';
 import { SYSTEM, confirmOrderAlert, orderAlert } from './uat-er';
 
 // ส่วนใช้ร่วมของสคริปต์เล่น Scenario UAT ER (ชีต "Scenario- ER") — ขั้นที่พังจดไว้แล้วเล่นขั้นถัดไปต่อ ไม่เก็บภาพหลักฐาน
@@ -616,4 +617,94 @@ export async function replyConsult(page: Page, problem: string, answer: string) 
   // คำสั่งบันทึกคำตอบไม่ผ่าน API ชุดที่ watchMutations ดู (dev-x 3 ต.ค. 2026 ได้รายการว่าง) → ยืนยันผลจากหน้าจอ: หน้าต่างปิด และคำขอที่รอตอบลดลง 1
   await expect(dialog).toBeHidden();
   await expect(pending, 'ตอบแล้วคำขอต้องเปลี่ยนสถานะจาก "รอตอบกลับ" เป็น "ตอบแล้ว"').toHaveCount(pendingBefore - 1);
+}
+
+/**
+ * EMR OPD: เพิ่ม Order ทีละรายการลงตะกร้า แล้วส่งคำสั่งจนทุกแถวเป็น "ส่งแล้ว" (บันทึกแบบฟอร์ม Imaging ให้) — แบบเดียวกับสเปก SBH-2233
+ * ย้ายมาจาก UAT-OPD-orders.spec.ts (27 พ.ย. 2026) ให้ TORM-OPD-ORDER ใช้ร่วม · onSent = แนบหลักฐานแถวที่ส่งแล้ว · คืนข้อความแต่ละแถวในตะกร้า
+ */
+export async function orderOpdItems(page: Page, codes: string[], onSent?: (rows: Locator[]) => Promise<void>) {
+  const main = page.getByRole('main');
+  const rows = () => main.locator('tr.ant-table-row').filter({ visible: true }).filter({ hasText: /\[[^\]]+\]/ });
+  const row = (code: string) => rows().filter({ hasText: `[${code}]` }).first();
+  const sent = async (code: string) => /status-dot-sent/.test((await row(code).locator('[class*="status-dot"]').first().getAttribute('class').catch(() => '')) ?? '');
+  const search = main.getByPlaceholder(/ค้นหา ยา, เวชภัณฑ์/);
+  await search.waitFor({ timeout: 120_000 });
+  await expect(main.locator('.ant-spin-spinning')).toHaveCount(0, { timeout: 60_000 }).catch(() => undefined);
+  for (const code of codes) {
+    if (await row(code).isVisible().catch(() => false)) continue;
+    if (/^med/i.test(code)) {
+      await addMedicineToCart(page, code);
+    } else {
+      await search.click();
+      await search.fill(code);
+      const option = options(page).filter({ hasText: `[${code}]` }).first();
+      await expect(option, `ต้องค้นเจอรายการ ${code}`).toBeVisible({ timeout: 30_000 });
+      await option.click();
+      await chooseAllowedUrgency(page, code);
+      await expect(async () => {
+        const up = graphqlMutation(page, 'UpsertOpdOrder', 8_000);
+        up.catch(() => undefined);
+        await page.getByRole('button', { name: /เพิ่มลงตะกร้า/ }).filter({ visible: true }).first().click();
+        await up;
+      }, `เพิ่ม ${code} ลงตะกร้า`).toPass({ timeout: 45_000 });
+    }
+    await expect(row(code), `รายการ ${code} ต้องขึ้นในตะกร้า`).toBeVisible({ timeout: 60_000 });
+  }
+  const errors: string[] = [];
+  const watch = async (res: Response) => {
+    if (!(res.request().postData() ?? '').includes('mutation SignOPDOrders')) return;
+    const body = (await res.json().catch(() => ({}))) as { errors?: { message: string }[] };
+    for (const e of body.errors ?? []) errors.push(e.message);
+  };
+  page.on('response', watch);
+  try {
+    for (let i = 0; i < 10; i++) {
+      let all = true;
+      for (const c of codes) if (!(await sent(c))) all = false;
+      if (all) break;
+      const form = page.getByRole('dialog').filter({ visible: true }).filter({ hasText: 'แบบฟอร์ม Imaging' }).first();
+      if (await form.isVisible().catch(() => false)) {
+        await form.getByRole('button', { name: /บันทึก/ }).click();
+        await page.waitForTimeout(4_000);
+        continue;
+      }
+      const signed = graphqlMutation(page, 'SignOPDOrders', 90_000);
+      signed.catch(() => undefined);
+      await main.getByRole('button', { name: /ส่งคำสั่ง/ }).first().click();
+      await Promise.race([signed, form.waitFor({ timeout: 90_000 })]).catch(() => undefined);
+      await page.waitForTimeout(4_000);
+    }
+  } finally {
+    page.off('response', watch);
+  }
+  for (const c of codes) expect(await sent(c), `${c} ต้องส่งคำสั่งแล้ว${errors.length ? ` (${errors.join(' · ')})` : ''}`).toBe(true);
+  await onSent?.(codes.map((c) => row(c)));
+  return (await rows().allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * SBH Dev 27 พ.ย. 2026 (TORM-OPD-ORDER): เลือก X-ray แล้วขึ้นแถบเหลือง "XR ไม่เปิดให้สั่งตรวจวันนี้หรือนัดหมายสำหรับความเร่งด่วนนี้ เปลี่ยนความเร่งด่วนก่อนสั่ง"
+ * (ค่าตั้งต้น Routine) → ลองเปลี่ยนช่อง "ความเร่งด่วน" ทีละตัวเลือกจนแถบหาย · ไม่มีแถบ = ไม่ทำอะไร
+ */
+async function chooseAllowedUrgency(page: Page, code: string) {
+  const main = page.getByRole('main');
+  const warn = main.getByText(/เปลี่ยนความเร่งด่วนก่อนสั่ง/).filter({ visible: true }).first();
+  if (!(await warn.waitFor({ timeout: 3_000 }).then(() => true, () => false))) return;
+  const select = main.getByText('ความเร่งด่วน', { exact: true }).filter({ visible: true }).first()
+    .locator('xpath=following::div[contains(concat(" ", @class, " "), " ant-select ")][1]');
+  await select.click();
+  await expect(options(page).first()).toBeVisible({ timeout: 10_000 });
+  const labels = (await options(page).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  await page.keyboard.press('Escape');
+  const current = (await select.innerText()).trim();
+  for (const label of labels.filter((l) => l !== current)) {
+    await select.click();
+    await pick(options(page).getByText(label, { exact: true }).first());
+    if (await warn.waitFor({ state: 'hidden', timeout: 3_000 }).then(() => true, () => false)) {
+      console.log(`    ${code}: Routine สั่งวันนี้ไม่ได้ → เปลี่ยนความเร่งด่วนเป็น "${label}" (ตัวเลือก: ${labels.join(' | ')})`);
+      return;
+    }
+  }
+  throw new Error(`${code}: เปลี่ยนความเร่งด่วนแล้วยังสั่งวันนี้ไม่ได้ (ตัวเลือก: ${labels.join(' | ')})`);
 }

@@ -29,7 +29,7 @@ import {
   submitOrders,
   type NurseTask,
 } from './uat-er';
-import { addMedicineToCart, careMenu, draftDischarge, gotoVisit, openPatientAs, requestConsult } from './uat-play';
+import { addMedicineToCart, careMenu, draftDischarge, gotoVisit, openPatientAs, orderOpdItems, requestConsult } from './uat-play';
 import { openWalkInVisit, preAssessmentFromWalkIn } from './bizsim-opd';
 import {
   GCS_COMA,
@@ -1839,17 +1839,25 @@ async function preparePher(page: Page, browser: Browser) {
 // ---------- TORM-OPD คนไข้ OPD ชื่อเสมือนจริง คัดกรองแล้ว (ผู้ใช้สั่ง 16 พ.ย. 2026 "คนไข้ OPD 1 คนสร้างทิ้งไว้ คัดกรองแล้ว") ----------
 // ลงทะเบียนครบ (ไม่เปิด Visit ER) → เปิด Visit Walk-in คลินิกอายุรกรรมโรคทั่วไป → แบบคัดกรอง (แท็บคำขอ Walk-in) → ลงตารางแพทย์ (= เช็คอิน รอตรวจ)
 // ไม่ลง OPD Note · ไม่ปิด Visit — ใช้ helper ชุดเดียวกับ BizSim OPD
-const OPD_ILLNESS = 'ปวดหลังส่วนล่างร้าวลงขาซ้าย 3 วัน หลังยกกระสอบข้าวสาร ปวดมากเวลาก้ม ไม่มีชา ไม่มีอ่อนแรง ปัสสาวะอุจจาระปกติ';
+// TORM_OPD_ILLNESS="<อาการ>" — เปลี่ยนอาการต่อราย (คำ 2 คำแรกใช้เป็นสรุปอาการ) · ผู้ใช้สั่ง 27 พ.ย. 2026 Mock 5 รายบน SBH Dev
+// @TORM-OPD-ORDER (ผู้ใช้สั่ง 27 พ.ย. 2026 "Mock Data คนไข้ OPD แบบครบๆ สัก 1 คน" → SBH Dev · สั่ง Order ครบ ทิ้ง Visit ค้าง · ชื่อเสมือนจริง)
+//   ขั้นเดียวกับ TORM-OPD + เช็คอิน (SBH Dev ลงตารางแล้วยัง "รอเช็คอิน") + แพทย์ (Super_User) สั่ง ยา / Lab / Imaging / หัตถการ แล้วส่งคำสั่ง · ไม่ลง OPD Note · ไม่จำหน่าย · ไม่ปิด Visit
+//   รหัสตั้งต้น: ยา PARACETAMOL (ยา OPD ของ BizSim) + Lab / Imaging / หัตถการ ชุด Prod · เปลี่ยนด้วย TORM_OPD_ORDERS="MED0000619,LAB0000001,IMG0000012,ACT0005224" (IMG0000194 = X-ray ข้อเท้า ไม่เข้ากับอาการ → ใช้ CHEST)
+const OPD_ORDERS = (process.env.TORM_OPD_ORDERS || (SYSTEM === 'dev-x' ? 'med0000008,SBHLAB76,SBHIMG1,89.52' : 'MED0000619,LAB0000001,IMG0000012,ACT0005224'))
+  .split(',').map((c) => c.trim()).filter(Boolean);
+const OPD_ORDER_ILLNESS = 'ไข้ ไอมีเสมหะสีเหลือง 4 วัน เจ็บหน้าอกเวลาไอ เหนื่อยเล็กน้อยเวลาเดินขึ้นบันได เบื่ออาหาร ซื้อยาลดไข้กินเองไม่ดีขึ้น';
+const OPD_ILLNESS = process.env.TORM_OPD_ILLNESS || 'ปวดหลังส่วนล่างร้าวลงขาซ้าย 3 วัน หลังยกกระสอบข้าวสาร ปวดมากเวลาก้ม ไม่มีชา ไม่มีอ่อนแรง ปัสสาวะอุจจาระปกติ';
 
-async function prepareOpdPatient(page: Page) {
+async function prepareOpdPatient(page: Page, opts: { orders?: boolean } = {}) {
   test.setTimeout(TEST_TIMEOUT);
-  const key = 'TORM-OPD';
+  const key = opts.orders ? 'TORM-OPD-ORDER' : 'TORM-OPD';
+  const illness = opts.orders ? process.env.TORM_OPD_ILLNESS || OPD_ORDER_ILLNESS : OPD_ILLNESS;
   const play = new TorPlay(page, key);
   const authorization = trackAuthorization(page);
-  console.log(`\n===== ${key} (${SYSTEM}) — คนไข้ OPD ชื่อเสมือนจริง คัดกรองแล้ว · เริ่ม ${hhmm(new Date())} =====`);
+  console.log(`\n===== ${key} (${SYSTEM}) — คนไข้ OPD ชื่อเสมือนจริง ${opts.orders ? 'สั่ง Order ครบ' : 'คัดกรองแล้ว'} · เริ่ม ${hhmm(new Date())} =====`);
   await gotoErDashboard(page);
   // TORM_RESUME=1 — ทำขั้นที่ค้างต่อกับคนไข้รายล่าสุด (สถานะใน .cache/torm-opd-<ระบบ>.json)
-  const OPD_FILE = path.join(__dirname, '..', '.cache', `torm-opd-${SYSTEM}.json`);
+  const OPD_FILE = path.join(__dirname, '..', '.cache', `${key.toLowerCase()}-${SYSTEM}.json`);
   type OpdState = { patient: NewPatient; hn: string; visit: { vn?: string; en?: string }; done: string[]; summary: string[] };
   const st: Partial<OpdState> & { done: string[]; summary: string[] } =
     RESUME && fs.existsSync(OPD_FILE) ? JSON.parse(fs.readFileSync(OPD_FILE, 'utf8')) : { done: [], summary: [] };
@@ -1883,16 +1891,32 @@ async function prepareOpdPatient(page: Page) {
       st.visit = { vn: v.vn, en: v.en };
       return `Visit OPD ${v.vn} · ${v.en}`;
     });
-    await must('screen', 'คัดกรอง (แบบคัดกรอง แท็บคำขอ Walk-in): การมาถึง · สัญญาณชีพ · น้ำหนัก / ส่วนสูง · อาการสำคัญ · ประวัติเจ็บป่วยปัจจุบัน', async () => {
-      await preAssessmentFromWalkIn(page, hn, OPD_ILLNESS);
+    // TORM_OPD_NO_SCREEN=1 — จบที่เปิด Visit Walk-in ไม่กรอกแบบคัดกรอง (ผู้ใช้สั่ง 27 พ.ย. 2026 "เอาไว้ถึงแค่ Walk-In พอ")
+    if (process.env.TORM_OPD_NO_SCREEN !== '1') await must('screen','คัดกรอง (แบบคัดกรอง แท็บคำขอ Walk-in): การมาถึง · สัญญาณชีพ · น้ำหนัก / ส่วนสูง · อาการสำคัญ · ประวัติเจ็บป่วยปัจจุบัน', async () => {
+      await preAssessmentFromWalkIn(page, hn, illness);
       return 'คัดกรองแล้ว';
     });
-    await must('schedule', 'ลงตารางแพทย์ (= เช็คอิน รอตรวจ)', async () => {
+    // TORM_OPD_NO_SCHEDULE=1 — จบที่คัดกรอง ค้างแท็บคำขอ Walk-in (ผู้ใช้สั่ง 27 พ.ย. 2026 "ไม่ต้องลงตาราง")
+    if (process.env.TORM_OPD_NO_SCHEDULE !== '1') await must('schedule', 'ลงตารางแพทย์ (= เช็คอิน รอตรวจ)', async () => {
       const s = await scheduleWalkInRequest(page, hn);
       return `ลงตาราง ${s.doctor} ช่วง ${s.slot} (รอตรวจ)`;
     });
+    if (opts.orders) {
+      await must('checkin', 'เช็คอิน Visit OPD (ช่องสถานะบนแถบหัว)', async () => {
+        const q = await checkInOpdVisit(page, { hn, vn: st.visit!.vn!, en: st.visit!.en! } as ErVisit);
+        return `เช็คอิน คิว ${q}`;
+      });
+      await must('orders', `แพทย์สั่ง Order ${OPD_ORDERS.join(' + ')} แล้วส่งคำสั่ง`, async () => {
+        const { vn, en } = st.visit!;
+        await page.goto(`/cortex/next/patients/${hn}?en=${en}&vn=${vn}&fromApp=opd&preset=opdV2`, { waitUntil: 'domcontentloaded' });
+        await expect(page.getByRole('main').getByText(`VN ${vn}`, { exact: true }).first(), 'เปิดหน้า EMR แล้วต้องเห็นแถบ Visit').toBeVisible({ timeout: 120_000 });
+        await page.waitForTimeout(3_000);
+        const cart = await orderOpdItems(page, OPD_ORDERS);
+        return `ส่งคำสั่ง ${cart.map((t) => t.match(/\[[^\]]+\][^|]*/)?.[0]?.slice(0, 50) ?? t.slice(0, 50)).join(' / ')}`;
+      });
+    }
   } finally {
-    if (st.hn) recordMockPatient('TOR-M OPD', patient, { hn: st.hn, ...st.visit }, `${RESUME ? '(ทำต่อ TORM_RESUME) ' : ''}คนไข้ OPD ชื่อเสมือนจริง: ${st.summary.join(' · ')} · ยังไม่ตรวจ ค้าง Visit OPD${play.notes.length ? ` ‖ ข้อสังเกต: ${play.notes.join(' ‖ ')}` : ''}`);
+    if (st.hn) recordMockPatient(opts.orders ? 'TOR-M OPD ORDER' : 'TOR-M OPD', patient, { hn: st.hn, ...st.visit }, `${RESUME ? '(ทำต่อ TORM_RESUME) ' : ''}คนไข้ OPD ชื่อเสมือนจริง: ${st.summary.join(' · ')} · ยังไม่ตรวจ ค้าง Visit OPD${play.notes.length ? ` ‖ ข้อสังเกต: ${play.notes.join(' ‖ ')}` : ''}`);
     play.finish();
   }
   const failed = play.results.filter((r) => !r.ok);
@@ -1901,6 +1925,7 @@ async function prepareOpdPatient(page: Page) {
 
 test.describe(`Mock Data ชุด TOR (${SYSTEM})`, () => {
   test('TORM-OPD คนไข้ OPD ชื่อเสมือนจริง คัดกรองแล้ว รอตรวจ (ไม่ปิด Visit)', { tag: ['@TORM-OPD'] }, async ({ page }) => prepareOpdPatient(page));
+  test('TORM-OPD-ORDER คนไข้ OPD ชื่อเสมือนจริง คัดกรอง + เช็คอิน + สั่ง Order ยา / Lab / Imaging / หัตถการ (ไม่ปิด Visit)', { tag: ['@TORM-OPD-ORDER'] }, async ({ page }) => prepareOpdPatient(page, { orders: true }));
   for (const plan of PLANS) {
     test(`${plan.key} ${plan.title}`, { tag: [`@${plan.key}`] }, async ({ page }) => prepare(page, plan));
   }

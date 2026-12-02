@@ -1,0 +1,97 @@
+{
+    "refer_out_no": "0113/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 13:50",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "OPD",
+    "patient_type": "1",
+    "emergency": "3",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "SSS",
+        "ref_name": "สิทธิประกันสังคม",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13471",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000113",
+            "cid": "1101700205134",
+            "title_name": "นาย",
+            "first_name": "พงศกร",
+            "middle_name": "",
+            "last_name": "อินทรสุวรรณ",
+            "gender": "M",
+            "birthdate": "1981-11-08",
+            "mobile_no": "0812349781"
+        },
+        "address": {
+            "no": "133/72",
+            "village_no": "6",
+            "street": "ถนนรังสิต-นครนายก",
+            "subdistrict": "ประชาธิปัตย์",
+            "district": "ธัญบุรี",
+            "province": "ปทุมธานี",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "สายตาสั้นมาก (-8.00 D) · ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "เห็นแสงแฟลชและจุดดำลอยตาซ้าย 3 วัน วันนี้เห็นเงาดำบังลานสายตาด้านบน",
+    "test_results": "VA Lt 6/36, Rt 6/6 (with glasses) | Fundus Lt: superotemporal retinal detachment, macula on, horseshoe tear | IOP 14 mmHg",
+    "initial_diagnosis_free_text": "Left rhegmatogenous retinal detachment, macula-on",
+    "initial_diagnosis": [
+        {
+            "icd10": "H33.0",
+            "dx_name": "Retinal detachment with retinal break",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "9512",
+            "datetime": "2026-11-27 13:20",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Fluorescein angiography / dilated fundus examination"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2026-11-27 13:00",
+            "end_time": "2026-11-27 13:00",
+            "code": "TROP1",
+            "name": "Tropicamide 1% eye drop",
+            "description": "1 หยด ตาซ้าย ขยายม่านตา"
+        }
+    ],
+    "treatment_provided": "นอนพัก จำกัดการเคลื่อนไหวศีรษะ, ปิดตาซ้าย",
+    "reason_refer": "ส่งต่อจักษุแพทย์จอประสาทตาเพื่อผ่าตัด (Pneumatic retinopexy / Vitrectomy) ภายใน 24 ชั่วโมง ก่อน macula หลุด",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | ภรรยาติดตามมาด้วย",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "124",
+        "diastolic_bp": "78",
+        "heart_rate": "74",
+        "oxygen_saturation": "99",
+        "pain_score": "1",
+        "respiratory_rate": "16",
+        "temperature": "36.6",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "74",
+        "height": "175",
+        "entry_datetime": "2026-11-27 13:50"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": []
+}

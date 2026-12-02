@@ -153,3 +153,9 @@
   - `317110911260228901` GPO MOX 500 mg — ตั้งแต่ 27 ต.ค. (system) · GPO MOX 250 mg `318052210332810601` / `med0000023` ไม่ติด
   - med0000006 / med0000008 ไม่ติด PA · **ก่อนใช้ยาชุด R25 สั่งยาให้สำเร็จ เช็ก PA ใหม่** (med0000005 / 007 ถูกเปิดระหว่างวัน — ยังไม่รู้ว่าตั้งใจไหม)
   - DUE ที่รู้: AUXIB `321042413424788201` (duePolicyId 16)
+
+### Sign ยาไม่ได้ `queue type not found for pharmacy queue type code "M" and queue service unit 3` (dev-x 30 พ.ย. 2026 · `index-BGqxRZtz.js` · ตรวจแบบอ่านอย่างเดียว ไม่ได้กดส่งคำสั่งซ้ำ)
+- `SignOPDOrders` 400: หาประเภทคิวยาด้วย **รหัส + QSU ของห้องยา** (`location.queueServiceUnitId`) แต่ DB บังคับรหัสไม่ซ้ำทั้งระบบ (`queue_type_code_key`) — ที่มาฝั่งโค้ด / DB = การ์ด CTXN-13295 (dev-tmh · QSU 350) ไม่ได้ดูโค้ดเอง → เพิ่ม M ซ้ำที่ QSU อื่นไม่ได้
+- dev-x: M (#4) อยู่ QSU 323 (L M P R REF S) · P001 ห้องยาชั้น 1 (location 2) → QSU 3 `q-cash-phar` มีแค่ CO · P002 ห้องยา A (4) + PHAO1 (188) → QSU 323 · P001 แก้ล่าสุด 26 พ.ย. 17:31 โดย system (ยังไม่ยืนยันว่าแก้ช่อง QSU หรือค่าเดิมคือ 323) · คลินิกที่ส่งไป P001: 11 · 349 · 346 · 345 · 7 · 1
+- API อ่าน: `GET /generated-emr-api/queue-types|queue-service-units|locations?page=1&perPage=100&filter[<field>][equals]=<ค่า>` · `GET /cortex-api/pharmacy-room-routings` + `/rooms` · หน้าตั้งค่า `/cortex/setting/admin/queue-types` · `queue-types.updatedAt` ของทุกแถวที่อ่านตรงกันเวลา 05:00 (น่าจะ reset รายวัน) ใช้ดูว่าใครแก้ไม่ได้
+- ตรวจซ้ำหลังแก้: `npx playwright test -c playwright.mock.config.ts _explore-pharmacy-queue-type`

@@ -1,0 +1,118 @@
+{
+    "refer_out_no": "0112/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 10:30",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "OPD",
+    "patient_type": "1",
+    "emergency": "5",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "OFC",
+        "ref_name": "สิทธิข้าราชการ/รัฐวิสาหกิจ",
+        "hcode_main": "10661",
+        "hcode_sub": "10661",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000112",
+            "cid": "1101700205126",
+            "title_name": "นาง",
+            "first_name": "สุนันทา",
+            "middle_name": "",
+            "last_name": "เพชรรัตน์วงศา",
+            "gender": "F",
+            "birthdate": "1954-02-02",
+            "mobile_no": "0812349744"
+        },
+        "address": {
+            "no": "132/65",
+            "village_no": "5",
+            "street": "ถนนเทพารักษ์",
+            "subdistrict": "บางพลีใหญ่",
+            "district": "บางพลี",
+            "province": "สมุทรปราการ",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "ข้าราชการครูบำนาญ · เบาหวาน · ไขมันในเลือดสูง · แพ้ยา Ibuprofen (ผื่น)",
+    "record_illness_present": "ปวดเข่าขวา 5 ปี เดินได้ไม่ถึง 100 เมตร ขาโก่ง ใช้ยาและกายภาพบำบัด 1 ปีไม่ดีขึ้น",
+    "test_results": "X-ray Rt knee: Kellgren-Lawrence grade 4, varus 12° | HbA1c 6.9% | Oxford knee score 14",
+    "initial_diagnosis_free_text": "Severe primary osteoarthritis of right knee, failed conservative treatment",
+    "initial_diagnosis": [
+        {
+            "icd10": "M17.1",
+            "dx_name": "Other primary gonarthrosis",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "8126",
+            "datetime": "2026-11-27 09:30",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Arthrocentesis / intra-articular injection (ต้นทาง 3 เดือนก่อน)"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2018-06-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "MET500",
+            "name": "Metformin 500 mg",
+            "description": "1 เม็ด เช้า-เย็น"
+        },
+        {
+            "start_time": "2024-01-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "PARA500",
+            "name": "Paracetamol 500 mg",
+            "description": "2 เม็ด ทุก 6 ชั่วโมง เวลาปวด"
+        },
+        {
+            "start_time": "2024-01-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "GLUC1500",
+            "name": "Glucosamine sulfate 1,500 mg",
+            "description": "1 ซอง เช้า"
+        }
+    ],
+    "treatment_provided": "Paracetamol, กายภาพบำบัด, ฉีดยาเข้าข้อ 1 ครั้ง, ลดน้ำหนัก",
+    "reason_refer": "ส่งต่อแพทย์ออร์โธปิดิกส์เพื่อพิจารณาผ่าตัดเปลี่ยนข้อเข่าเทียม (Total knee arthroplasty)",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | สามีติดตามมาด้วย · แพ้ Ibuprofen",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "132",
+        "diastolic_bp": "78",
+        "heart_rate": "78",
+        "oxygen_saturation": "98",
+        "pain_score": "6",
+        "respiratory_rate": "18",
+        "temperature": "36.5",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "72",
+        "height": "154",
+        "entry_datetime": "2026-11-27 10:30"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAADICAIAAABZHvsFAAABj0lEQVR42u3SMQ0AAAgEsVfDwIx/bThAAGlSBZdL9cAbkQBDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQGFoFDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6ExtAoYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBpuCzk3s6HzVFpbAAAAAElFTkSuQmCC",
+            "file_name": "x-ray.png",
+            "file_type": "X-RAY"
+        }
+    ]
+}

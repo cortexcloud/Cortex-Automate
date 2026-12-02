@@ -887,8 +887,13 @@ async function saveClinicalPreAssessment(page: Page, drawer: Locator, illness = 
   // SBH Prod 24 พ.ย. 2026 (Mock ER8): แถบ "ร่างถูกแก้ไขจากที่อื่น" ล็อกปุ่มบันทึก (กดแล้วไม่ส่ง /saves) → กด ลองเก็บร่างอีกครั้ง ก่อน (สูงสุด 3 ครั้ง)
   const locked = drawer.getByText('ร่างถูกแก้ไขจากที่อื่น', { exact: false }).first();
   await page.waitForTimeout(3_000);
+  // SBH Dev 27 พ.ย. 2026 (TORM-OPD-ORDER ผู้ป่วยหญิง HN 6950004): มีแถบนี้แต่ไม่มีปุ่ม "ลองเก็บร่างอีกครั้ง" → ไม่เจอปุ่มภายใน 5 วินาทีให้ไปกดบันทึกต่อ
   for (let i = 0; i < 3 && (await locked.isVisible().catch(() => false)); i++) {
-    await drawer.getByRole('button', { name: 'ลองเก็บร่างอีกครั้ง' }).first().click();
+    const retried = await drawer.getByRole('button', { name: 'ลองเก็บร่างอีกครั้ง' }).first().click({ timeout: 5_000 }).then(() => true, () => false);
+    if (!retried) {
+      console.log('    แบบคัดกรอง OPD: มีแถบ "ร่างถูกแก้ไขจากที่อื่น" แต่ไม่มีปุ่มลองเก็บร่างอีกครั้ง → กดบันทึกต่อ');
+      break;
+    }
     await page.waitForTimeout(5_000);
   }
   const save = drawer.getByRole('button', { name: 'บันทึก', exact: true }).first();
@@ -1195,6 +1200,13 @@ export async function dispensePrescription(page: Page, hn: string, prescription:
   ];
   for (const [tab, button, action] of steps) {
     await main.getByRole('tab', { name: new RegExp(tab) }).click();
+    // รายการห้องยามีผู้ป่วยค้างมาก ผู้ป่วยใหม่ตกหน้าแรก → ค้นด้วย HN ก่อน (Station-OPD ORD 2 ธ.ค. 2026)
+    const search = main.getByPlaceholder('ค้นหา VN, HN');
+    if (await search.waitFor({ timeout: 30_000 }).then(() => true, () => false)) {
+      await search.fill(hn);
+      await search.press('Enter');
+      await page.waitForTimeout(3_000);
+    }
     const row = main.getByRole('row').filter({ hasText: `HN ${hn}` }).first();
     await expect(row, `ใบยา ${prescription} ต้องอยู่แท็บ ${tab}`).toBeVisible({ timeout: 60_000 });
     if (action === 'dispense') {
@@ -1261,6 +1273,14 @@ export async function recordAllergyOpd(page: Page, search: string): Promise<{ dr
   await panel.getByRole('textbox', { name: '* สรุปอาการแพ้' }).fill('ผื่นคันหลังกินยา (BizSim APM-OPD-006)');
   await panel.getByRole('combobox', { name: '* Severity' }).click();
   await options(page).filter({ hasText: /^Mild$/ }).first().click();
+  // SBH Prod 2 ธ.ค. 2026: ช่องบังคับใหม่ "* ผลการประเมิน" (Naranjo) — ไม่กรอก = "กรุณาระบุผลการประเมิน" บันทึกไม่ได้
+  const assess = panel.locator('.ant-select').filter({ hasText: /เลือกผลการประเมิน/ }).first();
+  if (await assess.isVisible().catch(() => false)) {
+    await assess.click();
+    await expect(options(page).first()).toBeVisible();
+    const probable = options(page).filter({ hasText: /Probable|Possible|น่าจะ|อาจจะ/i }).first();
+    await ((await probable.count()) ? probable : options(page).first()).click();
+  }
   await panel.getByRole('combobox', { name: '* การแจ้งข้อมูลการแพ้ยาคนไข้' }).click();
   await options(page).filter({ hasText: /ให้ประวัติเอง/ }).first().click();
   const created = graphqlMutation(page, 'CreateMedicationAllergy');
@@ -1539,10 +1559,13 @@ export async function addProcedure(page: Page, code: string, opts: { daysAhead?:
   const form = orderForm(page);
   let date = beDate(0);
   if (opts.daysAhead) {
-    await form.getByText('วันอื่น', { exact: true }).click();
     date = beDate(opts.daysAhead);
     const input = form.getByText('วันที่ทำ', { exact: true }).locator('xpath=following::input[1]');
-    await expect(input).toBeEnabled();
+    // ฟอร์มหัตถการโหลดช้าบน Prod (ORD-014 2 ธ.ค.) — กด "วันอื่น" ซ้ำจนช่องวันที่ทำเปิด
+    await expect(async () => {
+      await form.getByText('วันอื่น', { exact: true }).click();
+      await expect(input).toBeEnabled({ timeout: 5_000 });
+    }).toPass({ timeout: 40_000 });
     await input.click();
     const picker = page.locator('.ant-picker-dropdown:visible').last();
     for (let i = 0; i < 3 && !(await picker.locator(`td[title="${date}"]`).count()); i++) await picker.locator('.ant-picker-header-next-btn').first().click();

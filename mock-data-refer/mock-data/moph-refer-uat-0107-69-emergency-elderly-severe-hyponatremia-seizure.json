@@ -1,0 +1,118 @@
+{
+    "refer_out_no": "0107/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 06:15",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000107",
+            "cid": "1101700205070",
+            "title_name": "นาง",
+            "first_name": "บุญเรือน",
+            "middle_name": "",
+            "last_name": "ศรีอ่อนละมัย",
+            "gender": "F",
+            "birthdate": "1941-10-22",
+            "mobile_no": "0812349559"
+        },
+        "address": {
+            "no": "127/30",
+            "village_no": "9",
+            "street": "ถนนพหลโยธิน",
+            "subdistrict": "สามเสนใน",
+            "district": "พญาไท",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "ความดันโลหิตสูง รับประทาน Hydrochlorothiazide · ปฏิเสธแพ้ยา",
+    "record_illness_present": "อ่อนเพลีย เบื่ออาหาร 5 วัน สับสน 1 วัน ชักเกร็งกระตุกทั้งตัว 1 ครั้ง 05:00 น. นาน 2 นาที",
+    "test_results": "Na 112 mmol/L | K 3.1 mmol/L | Serum osmolality 236 | DTX 128 mg/dL | GCS 13 หลังชัก",
+    "initial_diagnosis_free_text": "Severe symptomatic hyponatremia (Na 112) with seizure, thiazide induced",
+    "initial_diagnosis": [
+        {
+            "icd10": "E87.1",
+            "dx_name": "Hypo-osmolality and hyponatraemia",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "9918",
+            "datetime": "2026-11-27 05:30",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Injection or infusion of electrolytes"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2016-04-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "HCTZ25",
+            "name": "Hydrochlorothiazide 25 mg",
+            "description": "1 เม็ด เช้า"
+        },
+        {
+            "start_time": "2026-11-27 05:20",
+            "end_time": "2026-11-27 05:20",
+            "code": "DIAZ10",
+            "name": "Diazepam 10 mg/2 ml",
+            "description": "5 mg IV"
+        },
+        {
+            "start_time": "2026-11-27 05:30",
+            "end_time": "2026-11-27 05:50",
+            "code": "NACL3",
+            "name": "3% NaCl 100 ml",
+            "description": "100 ml IV ใน 20 นาที"
+        }
+    ],
+    "treatment_provided": "หยุด Hydrochlorothiazide, 3% NaCl 100 ml IV bolus 1 ครั้ง, Diazepam 5 mg IV, ตรวจ Na ซ้ำทุก 2 ชั่วโมง (ไม่เกิน 8 mmol/L ใน 24 ชั่วโมง)",
+    "reason_refer": "ส่งต่ออายุรแพทย์เพื่อแก้ภาวะโซเดียมต่ำอย่างใกล้ชิด เฝ้าระวัง Osmotic demyelination",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | หลานสาวติดตามมาด้วย",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "150",
+        "diastolic_bp": "84",
+        "heart_rate": "90",
+        "oxygen_saturation": "96",
+        "pain_score": "0",
+        "respiratory_rate": "20",
+        "temperature": "36.8",
+        "e": "3",
+        "v": "4",
+        "m": "6",
+        "weight": "45",
+        "height": "150",
+        "entry_datetime": "2026-11-27 06:15"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

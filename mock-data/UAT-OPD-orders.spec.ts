@@ -1,11 +1,9 @@
-import type { Page } from '@playwright/test';
-import { graphqlMutation } from '../helpers/functions/er-disposition';
 import { checkStep, expected, markEvidence, snapEvidence } from '../helpers/functions/evidence';
 import { expectPatientInfo, fillNewPatientForm, gotoReception, openNewVisitPanel, saveNewPatient } from '../helpers/functions/reception';
 import { newTestPatient } from '../helpers/functions/test-data';
 import { expect, test } from './fixtures';
 import { addCoverageFirst, checkInOpdVisit, gotoPatient, openOpdVisit, recordMockPatient, scheduleWalkInRequest, SYSTEM } from './uat-er';
-import { addMedicineToCart, options } from './uat-play';
+import { orderOpdItems } from './uat-play';
 
 // Mock Data (22 ต.ค. 2026 ผู้ใช้สั่ง "Mock Data คนไข้ 1 คนที่มี Order MED LAB IMAG Activity")
 // ผู้ใช้เลือก: Dev-X · OPD คลินิก "SBH - ห้องตรวจสระบุรี" · สิทธิ H35 - UC ER คุณภาพ → dev-x ไม่มีสิทธินี้ (H35 บน dev-x = ครูเอกชน) ผู้ใช้เลือกแทนด้วย **H03 - สิทธิ UC** · สั่ง Order ครบแล้วทิ้ง Visit ไว้ (ไม่ตรวจเสร็จ / ไม่จำหน่าย / ไม่ปิด Visit)
@@ -17,66 +15,6 @@ const CLINIC = { search: 'SBH', prefer: /^SBH - ห้องตรวจสร�
 const COVERAGE = process.env.MOCK_COVERAGE || 'H03 - สิทธิ UC';
 // dev-x (ตรวจ master data 21–22 ต.ค. 2026): ยา CLINDAVID-300 · Lab HbA1c · X-ray CHEST · Activity ECG
 const ORDERS = (process.env.MOCK_OPD_ORDERS || 'med0000008,SBHLAB76,SBHIMG1,89.52').split(',').map((s) => s.trim()).filter(Boolean);
-
-/** เพิ่ม Order ทีละรายการลงตะกร้า แล้วส่งคำสั่งจนทุกแถวเป็น "ส่งแล้ว" (บันทึกแบบฟอร์ม Imaging ให้) — แบบเดียวกับสเปก SBH-2233 */
-async function orderAll(page: Page, codes: string[]) {
-  const main = page.getByRole('main');
-  const rows = () => main.locator('tr.ant-table-row').filter({ visible: true }).filter({ hasText: /\[[^\]]+\]/ });
-  const row = (code: string) => rows().filter({ hasText: `[${code}]` }).first();
-  const sent = async (code: string) => /status-dot-sent/.test((await row(code).locator('[class*="status-dot"]').first().getAttribute('class').catch(() => '')) ?? '');
-  const search = main.getByPlaceholder(/ค้นหา ยา, เวชภัณฑ์/);
-  await search.waitFor({ timeout: 120_000 });
-  await expect(main.locator('.ant-spin-spinning')).toHaveCount(0, { timeout: 60_000 }).catch(() => undefined);
-  for (const code of codes) {
-    if (await row(code).isVisible().catch(() => false)) continue;
-    if (/^med/i.test(code)) {
-      await addMedicineToCart(page, code);
-    } else {
-      await search.click();
-      await search.fill(code);
-      const option = options(page).filter({ hasText: `[${code}]` }).first();
-      await expect(option, `ต้องค้นเจอรายการ ${code}`).toBeVisible({ timeout: 30_000 });
-      await option.click();
-      await expect(async () => {
-        const up = graphqlMutation(page, 'UpsertOpdOrder', 8_000);
-        up.catch(() => undefined);
-        await page.getByRole('button', { name: /เพิ่มลงตะกร้า/ }).filter({ visible: true }).first().click();
-        await up;
-      }, `เพิ่ม ${code} ลงตะกร้า`).toPass({ timeout: 45_000 });
-    }
-    await expect(row(code), `รายการ ${code} ต้องขึ้นในตะกร้า`).toBeVisible({ timeout: 60_000 });
-  }
-  const errors: string[] = [];
-  const watch = async (res: import('@playwright/test').Response) => {
-    if (!(res.request().postData() ?? '').includes('mutation SignOPDOrders')) return;
-    const body = (await res.json().catch(() => ({}))) as { errors?: { message: string }[] };
-    for (const e of body.errors ?? []) errors.push(e.message);
-  };
-  page.on('response', watch);
-  try {
-    for (let i = 0; i < 10; i++) {
-      let all = true;
-      for (const c of codes) if (!(await sent(c))) all = false;
-      if (all) break;
-      const form = page.getByRole('dialog').filter({ visible: true }).filter({ hasText: 'แบบฟอร์ม Imaging' }).first();
-      if (await form.isVisible().catch(() => false)) {
-        await form.getByRole('button', { name: /บันทึก/ }).click();
-        await page.waitForTimeout(4_000);
-        continue;
-      }
-      const signed = graphqlMutation(page, 'SignOPDOrders', 90_000);
-      signed.catch(() => undefined);
-      await main.getByRole('button', { name: /ส่งคำสั่ง/ }).first().click();
-      await Promise.race([signed, form.waitFor({ timeout: 90_000 })]).catch(() => undefined);
-      await page.waitForTimeout(4_000);
-    }
-  } finally {
-    page.off('response', watch);
-  }
-  for (const c of codes) expect(await sent(c), `${c} ต้องส่งคำสั่งแล้ว${errors.length ? ` (${errors.join(' · ')})` : ''}`).toBe(true);
-  await markEvidence(...codes.map((c) => expected(row(c))));
-  return (await rows().allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
-}
 
 test('Mock Data OPD: ผู้ป่วย 1 ราย Order ยา + Lab + Imaging + Activity (ทิ้ง Visit)', async ({ page }) => {
   test.skip(SYSTEM !== 'dev-x', 'ผู้ใช้สั่งให้สร้างบน Dev-X (รหัส Order / คลินิกเป็นของ dev-x)');
@@ -131,7 +69,7 @@ test('Mock Data OPD: ผู้ป่วย 1 ราย Order ยา + Lab + Imag
       await page.goto(`/cortex/next/patients/${hn}?en=${en}&vn=${vn}&fromApp=opd&preset=opdV2`, { waitUntil: 'domcontentloaded' });
       await expect(main.getByText(`VN ${vn}`, { exact: true }).first(), 'เปิดหน้า EMR แล้วต้องเห็นแถบ Visit').toBeVisible({ timeout: 120_000 });
       await page.waitForTimeout(3_000);
-      cart = await orderAll(page, ORDERS);
+      cart = await orderOpdItems(page, ORDERS, (rows) => markEvidence(...rows.map((r) => expected(r))));
       await snapEvidence(page, 'ตะกร้าหลังส่งคำสั่งครบ');
     });
   } catch (error) {

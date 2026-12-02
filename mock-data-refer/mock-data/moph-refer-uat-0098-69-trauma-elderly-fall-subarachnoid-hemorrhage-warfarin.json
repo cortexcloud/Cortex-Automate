@@ -1,0 +1,130 @@
+{
+    "refer_out_no": "0098/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-11-27 10:20",
+    "refer_expire_date": "2026-12-27 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "2",
+    "emergency": "1",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "OFC",
+        "ref_name": "สิทธิข้าราชการ/รัฐวิสาหกิจ",
+        "hcode_main": "10661",
+        "hcode_sub": "10661",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000098",
+            "cid": "1101700204987",
+            "title_name": "นาย",
+            "first_name": "สมพงษ์",
+            "middle_name": "",
+            "last_name": "เรืองฤทธิ์ไกร",
+            "gender": "M",
+            "birthdate": "1946-11-30",
+            "mobile_no": "0812349226"
+        },
+        "address": {
+            "no": "118/57",
+            "village_no": "9",
+            "street": "ถนนเทพารักษ์",
+            "subdistrict": "บางพลีใหญ่",
+            "district": "บางพลี",
+            "province": "สมุทรปราการ",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "ข้าราชการบำนาญ · AF รับประทาน Warfarin · ความดันโลหิตสูง · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ลื่นล้มในห้องน้ำศีรษะกระแทกพื้น 09:00 น. ปวดศีรษะมาก อาเจียน 1 ครั้ง ญาติสังเกตว่าซึมลง",
+    "test_results": "GCS 14 (E3V5M6) | INR 3.4 | CT brain (ต้นทาง): thin traumatic SAH bilateral frontal sulci | Pupil 3 mm RTL both",
+    "initial_diagnosis_free_text": "Traumatic subarachnoid hemorrhage in elderly on warfarin (INR 3.4)",
+    "initial_diagnosis": [
+        {
+            "icd10": "S06.6",
+            "dx_name": "Traumatic subarachnoid haemorrhage",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [
+        {
+            "icd9": "8703",
+            "datetime": "2026-11-27 09:30",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Computerized axial tomography of head"
+        },
+        {
+            "icd9": "3893",
+            "datetime": "2026-11-27 09:40",
+            "anaesthesia_type": "3",
+            "ansesthesia_other_description": "",
+            "description": "Venous catheterization, not elsewhere classified"
+        }
+    ],
+    "medication_history": [
+        {
+            "start_time": "2019-08-01 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "WARF3",
+            "name": "Warfarin 3 mg",
+            "description": "1 เม็ด ก่อนนอน"
+        },
+        {
+            "start_time": "2018-01-10 08:00",
+            "end_time": "2026-11-27 08:00",
+            "code": "LOSA50",
+            "name": "Losartan 50 mg",
+            "description": "1 เม็ด เช้า"
+        },
+        {
+            "start_time": "2026-11-27 09:50",
+            "end_time": "2026-11-27 09:50",
+            "code": "VITK10",
+            "name": "Vitamin K1 10 mg/ml",
+            "description": "10 mg IV ช้าๆ"
+        }
+    ],
+    "treatment_provided": "หยุด Warfarin, Vitamin K1 10 mg IV, ยกหัวเตียง 30 องศา, Neuro signs ทุก 1 ชั่วโมง, ควบคุม SBP < 160",
+    "reason_refer": "ส่งต่อประสาทศัลยแพทย์เพื่อเฝ้าระวังเลือดออกเพิ่ม และให้ FFP / PCC แก้ฤทธิ์ยาต้านการแข็งตัวของเลือด",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | บุตรชายติดตามมาด้วย · เบิกจ่ายตรงกรมบัญชีกลาง",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "168",
+        "diastolic_bp": "92",
+        "heart_rate": "84",
+        "oxygen_saturation": "97",
+        "pain_score": "6",
+        "respiratory_rate": "18",
+        "temperature": "36.6",
+        "e": "3",
+        "v": "5",
+        "m": "6",
+        "weight": "64",
+        "height": "166",
+        "entry_datetime": "2026-11-27 10:20"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        },
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAADICAIAAABZHvsFAAABj0lEQVR42u3SMQ0AAAgEsVfDwIx/bThAAGlSBZdL9cAbkQBDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQGFoFDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBoMjaHB0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6ExtAoYGgwNhgZDY2gwNBgaDA2GxtBgaDA0GBpuCzk3s6HzVFpbAAAAAElFTkSuQmCC",
+            "file_name": "x-ray.png",
+            "file_type": "X-RAY"
+        }
+    ]
+}
