@@ -217,9 +217,9 @@ npx playwright test --headed --grep @SBH-<เลข>                            
 
 ## ช่องทางเขียนลง Linear
 
-ขั้น `prepare_attachment_upload` · `linear-put.sh` · `create_attachment_from_upload` · `save_issue` · comment ในลำดับงานด้านบนเขียนด้วยเครื่องมือของ Linear connector ถ้าเครื่องมี wrapper ที่อ่าน `LINEAR_API_KEY` (เช่น `npm run linear` ใน Agentic-testing) ให้ใช้คำสั่งเทียบเท่านี้แทน ผู้แก้การ์ดจะเป็นเจ้าของ key
+ขั้น `prepare_attachment_upload` · `linear-put.sh` · `create_attachment_from_upload` · `save_issue` · comment ในลำดับงานด้านบนเขียนด้วยเครื่องมือของ Linear connector ถ้าโปรเจกต์มี wrapper `agent-bus/linear.mjs` (จากแม่แบบ skill `agent-bus`) ให้ใช้คำสั่งเทียบเท่านี้แทน ผู้แก้การ์ดจะเป็นเจ้าของ `LINEAR_API_KEY`
 
-| connector | wrapper |
+| connector | wrapper (`node --env-file=.env agent-bus/linear.mjs …`) |
 |---|---|
 | `get_issue` | `get <ID>` |
 | `prepare_attachment_upload` + PUT | `upload <ไฟล์>` ขอที่อัปโหลดและ PUT ในคำสั่งเดียว แล้วพิมพ์ markdown ให้ฝัง |
@@ -242,4 +242,4 @@ npx playwright test --headed --grep @SBH-<เลข>                            
 - 2026-11-09 — ผู้ใช้กำหนดกฎข้อมูลคนไข้: ใช้คนไข้ที่ไม่ใช่ข้อมูลจริง · ห้ามใช้ข้อมูลคนไข้บน Prod · reproduce บน Prod ต้องปกปิดข้อมูลคนไข้ทุกภาพ / คลิป → เพิ่มใต้ "ไม่ใส่ในผล" ข้อ 7
 - 2026-10-29 — SBH-1198 (รันซ้ำ TC-012 / 013 / 014 / 016 ตาม flow พร้อมตรวจ + เปิดการ์ด bug SBH-3351–3353) และผู้ใช้สั่ง R51 / R52 / R53 → สีกรอบใหม่ในข้อ 6–7 · แถวใหม่ "เล่นถึงไหน" ในตารางข้อ 4 · กับดักใหม่ 4 ข้อ (อัปโหลด 60 วินาที + ใช้ asset ซ้ำ · หัวข้อ รอบล่าสุด / รอบก่อน · Triage เปลี่ยน priority · ชื่อภาพ "ผ่าน —")
 - 2026-11-18 — ผู้ใช้สั่งเพิ่มขั้นตอนเทสการ์ดบน stg TMH → เพิ่มหัวข้อ "เงื่อนไข: การ์ดที่รันบน stg TMH" (Keycloak + Impersonate เท่านั้น · ถามการเขียนข้อมูลทุกการ์ด · TC ลงผลได้ ส่วน comment ร่างให้ผู้ใช้แปะเอง · OPD ใช้ Walk-in แผนกอายุรกรรม) · ยังไม่ได้ทดลองใช้กับการ์ดจริง
-- 2026-12-02 — ผู้ใช้สั่งให้เขียนลง Linear ผ่าน `LINEAR_API_KEY` → เพิ่มหัวข้อ "ช่องทางเขียนลง Linear" (ตารางเทียบ connector กับ wrapper) · ขั้นเดิมที่ใช้ connector ยังอยู่เป็นทางสำรอง
+- 2026-12-02 — ผู้ใช้สั่งให้เขียนลง Linear ผ่าน wrapper `agent-bus/linear.mjs` → เพิ่มหัวข้อ "ช่องทางเขียนลง Linear" (ตารางเทียบ connector กับ wrapper) · ขั้นเดิมที่ใช้ connector ยังอยู่เป็นทางสำรอง

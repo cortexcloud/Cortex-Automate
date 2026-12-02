@@ -194,14 +194,14 @@ n. ขั้นที่เห็นปัญหา (เช่น Reload แล�
 
 ## ช่องทางสร้างและเขียนการ์ด Linear
 
-- ถ้าเครื่องมี wrapper ที่อ่าน `LINEAR_API_KEY` (เช่น `npm run linear` ใน Agentic-testing) ให้สร้างการ์ด แก้การ์ด comment และอัปโหลดไฟล์ผ่าน wrapper ไม่ใช้ Linear connector · ผู้สร้างการ์ดจะเป็นเจ้าของ key เสมอ ไม่ขึ้นกับบัญชีที่ login ใน Claude
+- ถ้าโปรเจกต์มี wrapper `agent-bus/linear.mjs` (จากแม่แบบ skill `agent-bus`) ให้สร้างการ์ด แก้การ์ด comment และอัปโหลดไฟล์ผ่าน wrapper ไม่ใช้ Linear connector: `node --env-file=.env agent-bus/linear.mjs <คำสั่ง>` (`create`, `update`, `comment`, `upload`, `attach`, `--dry-run`) · ผู้สร้างการ์ดจะเป็นเจ้าของ `LINEAR_API_KEY` เสมอ ไม่ขึ้นกับบัญชีที่ login ใน Claude
 - ก่อนเขียนทุกครั้ง wrapper พิมพ์ชื่อเจ้าของ key (หรือรัน `whoami`) แจ้งชื่อนั้นให้ผู้ใช้ ถ้าไม่ใช่ตัวผู้ใช้ให้หยุดถาม เพราะชื่อผู้สร้างแก้ทีหลังไม่ได้ · ใช้ `--dry-run` ดูสิ่งที่จะส่งก่อนสร้างจริง
-- ไม่มี wrapper หรือ key: ใช้ Linear connector แล้วเช็ค `get_user("me")` แจ้งผู้ใช้เหมือนเดิม
-- ใช้ key ของตัวเองเท่านั้น และห้ามพิมพ์ key ลงการ์ด ไฟล์ หรือแชต
+- ไม่มี wrapper หรือ key: ใช้ Linear connector แล้วเช็ก `get_user("me")` แจ้งผู้ใช้เหมือนเดิม
+- ใช้ key ของตัวเองเท่านั้น ห้ามพิมพ์ key ลงการ์ด ไฟล์ หรือแชต · วิธีตั้ง key และสิทธิ์ `linear-write` ดู skill `agent-bus`
 
 ## Skill update log
 
-`2026-12-02` — เพิ่มหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear": สร้าง/แก้/comment/อัปโหลดผ่าน wrapper ที่อ่าน `LINEAR_API_KEY` เมื่อมี (ผู้สร้างเป็นเจ้าของ key) แทนการเช็ค `get_user("me")` ของ connector · ยังคงกฎถามชื่อ assignee
+`2026-12-02` — เพิ่มหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear": สร้าง/แก้/comment/อัปโหลดผ่าน wrapper `agent-bus/linear.mjs` เมื่อมี (ผู้สร้างเป็นเจ้าของ key) แทนการเช็ก `get_user("me")` ของ connector · ยังคงกฎถามชื่อ assignee
 
 `2026-11-28` — สไตล์ภาษาเพิ่ม 2 ข้อตามผู้ใช้: ห้ามอ้างรหัสภายใน (B1, O1, K8, T###) ในการ์ด ให้เขียนความหมายหรือเลขการ์ดแทน · ชื่อรูป / คลิปต้องบอก TC และรอบ (ชี้ไป `agent-app-testing`) · เพิ่ม 1 ข้อใน checklist
 
