@@ -2,6 +2,7 @@ import { test as base, expect, type Page, type TestInfo } from '@playwright/test
 import fs from 'node:fs';
 import { closeVisitAtCashier } from '../functions/cashier';
 import { trackOpenedErVisits, type ErVisit } from '../functions/er';
+import { loadRunCtx, saveRunCtx, type RunCtx } from './run-context';
 
 export { expect };
 
@@ -20,6 +21,11 @@ export interface ProjectFixtures {
   closeVisits: boolean;
   /** Visit ER ที่เทสเปิด (key = EN) จดทันทีที่ `POST /cortex-api/er/visits` ตอบสำเร็จ */
   openedVisits: Map<string, ErVisit>;
+  /**
+   * ข้อมูลทดสอบที่ TC ในรอบรันเดียวกันใช้ต่อกัน (helpers/support/run-context.ts) — โหลดจากไฟล์ของรอบตอนเริ่มเทส
+   * steps แก้ค่าใน object นี้แล้วคืนตัวเดิม · เขียนกลับไฟล์ตอนจบเทส (ทั้งผ่าน / พัง)
+   */
+  ctx: RunCtx;
 }
 
 /** Visit ที่จดไว้ของแต่ละหน้า — ให้ fixture `openedVisits` ใช้ Map เดียวกับที่ fixture `page` จะปิดท้ายเทส */
@@ -50,7 +56,8 @@ export const test = base.extend<ProjectFixtures>({
     const path = testInfo.outputPath('video.webm');
     let recording: Promise<unknown> | undefined;
     page.once('load', () => {
-      recording = page.screencast.start({ path, size: VIDEO_SIZE }).catch((error: Error) => {
+      // ขนาดคลิป = ขนาดจอของเทส — spec ที่ตั้งจอสูงกว่า 1080 จะได้คลิปเต็มจอ ไม่ถูกย่อหรือมีแถบเทา
+      recording = page.screencast.start({ path, size: page.viewportSize() ?? VIDEO_SIZE }).catch((error: Error) => {
         testInfo.annotations.push({ type: 'video', description: `อัดวิดีโอไม่สำเร็จ: ${error.message}` });
       });
     });
@@ -69,6 +76,12 @@ export const test = base.extend<ProjectFixtures>({
 
   openedVisits: async ({ page }, use) => {
     await use(visitsOf(page));
+  },
+
+  ctx: async ({}, use) => {
+    const ctx = loadRunCtx();
+    await use(ctx);
+    saveRunCtx(ctx);
   },
 });
 

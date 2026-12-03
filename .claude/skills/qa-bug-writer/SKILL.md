@@ -15,7 +15,8 @@ description: เขียนการ์ด bug (Linear) จากผลทด�
 
 1. รวบรวมข้อมูลจริงจากผลทดสอบก่อนเขียน: steps ที่ทำ, ค่าที่กรอก, ข้อความ error ที่เห็นบนจอ, HTTP status/endpoint (ถ้ามี), รูป ①②③ + วิดีโอ, จำนวนครั้งที่เกิดซ้ำ, วันเวลา, env, user, version — **ห้ามเติมข้อมูลที่ไม่มีหลักฐาน**
 2. ถาม/ยืนยันกับผู้ใช้ก่อนสร้างจริง: แบ่งการ์ดอย่างไร (1 TC = 1 bug หรือรวม bug ที่ error เดียวกัน), วางใต้การ์ดไหน, template, assignee, severity
-   - ก่อนสร้างการ์ดจริงทุกครั้ง **ต้องถามชื่อคนที่จะเป็น assignee จากผู้ใช้ก่อนเสมอ** ห้ามเดา ห้ามคัดลอกจากการ์ดแม่ และห้ามปล่อยว่างเองโดยไม่ถาม · เช็คบัญชีที่ Linear connector ใช้ด้วย `get_user("me")` แล้วแจ้งผู้ใช้ว่าการ์ดจะขึ้นชื่อผู้สร้างเป็นใคร ถ้าไม่ใช่ตัวผู้ใช้ให้หยุดถามก่อน เพราะชื่อผู้สร้างแก้ทีหลังไม่ได้
+   - ก่อนสร้างการ์ดจริงทุกครั้ง **ต้องถามชื่อคนที่จะเป็น assignee จากผู้ใช้ก่อนเสมอ** ห้ามเดา ห้ามคัดลอกจากการ์ดแม่ และห้ามปล่อยว่างเองโดยไม่ถาม · เช็คบัญชีผู้สร้างตามหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear" แล้วแจ้งผู้ใช้ว่าการ์ดจะขึ้นชื่อผู้สร้างเป็นใคร ถ้าไม่ใช่ตัวผู้ใช้ให้หยุดถามก่อน เพราะชื่อผู้สร้างแก้ทีหลังไม่ได้
+   - **ยกเว้น bug Regression (RG):** assignee ค่าตั้งต้น = เจ้าของบัญชีที่ใช้สร้างการ์ด (เจ้าของ key หรือบัญชีที่ `get_user("me")` คืนมา) · แสดงชื่อแล้วให้ยืนยันหรือเปลี่ยน · งานประเภทอื่นถามชื่อเหมือนเดิม
 3. ตั้งชื่อตาม **สูตรชื่อการ์ด**
 4. เขียนเนื้อหาตาม **โครง body** และ **สไตล์ภาษา**
 5. รัน **checklist** ก่อนส่ง
@@ -27,6 +28,7 @@ description: เขียนการ์ด bug (Linear) จากผลทด�
 - **อยู่ใน AC** → เป็น sub-issue ของการ์ด requirement (`parentId`)
 - **นอก AC** (เจอระหว่างทดสอบแต่ไม่ใช่สิ่งที่การ์ดนี้ทำ) → สถานะ Triage ไม่มี parent + relation `relatedTo` การ์ด requirement และ TC ต้นทาง
 - ไม่แน่ใจ → ถามผู้ใช้พร้อมเหตุผลราย bug · ย้ายเข้า Triage แล้วอ่านกลับ เพราะระบบอาจเปลี่ยน priority เอง
+- **bug Regression (RG) ไม่ใช้กติกา AC ด้านบน** → วางที่ team `!- Cortex Racing -!` · Project Regression Issues · Milestone = รอบที่พบ (`v{X.Y.Z}`) · status Triage · ไม่มี parent (รายละเอียดใน `qa-regression/references/linear-flow.md`)
 - ตัวอย่าง SBH-1198 (check pdx / sex): SBH-3351 / 3352 อยู่ใน AC = sub-issue · SBH-3353 (แถวหาย) / 3184 (กดสร้างหลายรอบ) / 3185 = นอก AC → Triage
 
 ## Severity (มาตรฐานทีม QA · 9 พ.ย. 2569)
@@ -40,7 +42,8 @@ description: เขียนการ์ด bug (Linear) จากผลทด�
 | Medium | ฟังก์ชันพังบางส่วน มีทางเลี่ยง |
 | Low | เรื่องเล็ก เช่น UI หรือข้อความ |
 
-นิยามเดียวกับชีต Lists Guide และ Regression Plan ในไฟล์ Regression (`docs/TMH_Regression_v2.9.0_Final.xlsx`) — แก้ที่หนึ่งต้องแก้อีกที่ให้ตรงกัน
+นิยามเดียวกับชีต Lists Guide ใน `Master_Regression_Template.xlsx` (README v1.2) และเด็ค "Regression Bug Priority Assessment Process" (พ.ย. 2569) — สรุปไว้ที่ `qa-regression/references/bug-priority.md` · แก้ที่หนึ่งต้องแก้อีกที่ให้ตรงกัน
+- **RG เพิ่ม:** UI หรือข้อความที่ผิด TOR ไม่ใช่ Low ต้องยกระดับการแก้ · ถ้ากระทบความปลอดภัยผู้ป่วย (เช่น แสดงชื่อยา ขนาดยา หรือค่า Lab ผิด) ให้เป็น High หรือ Critical
 
 - **ฟังก์ชันหลัก** = ทุก step ใน Scenario ของชีต E2E core flow · ถ้าไม่อยู่ใน E2E core flow ให้นับเป็นฟังก์ชันหลักเมื่อตอบ "ใช่" ข้อใดข้อหนึ่ง: (1) ถ้าใช้ไม่ได้ ผู้ใช้ทำงานหลักของ Module ไม่จบ (2) คนไข้ทุกรายหรือเกือบทุกรายต้องผ่านจุดนี้ (3) ผลลัพธ์ถูกส่งต่อไปใช้งานจริง เช่น Order ไปห้องยา ไฟล์ส่งเบิกไป สปสช. · ไม่ใช่ฟังก์ชันหลัก: Filter, Sort, Export รายงาน, การแสดงผลเสริม
 - ประเมินจากผลต่อผู้ใช้ ผู้ป่วย หรือโรงพยาบาล **ไม่ใช่จากต้นเหตุ** — bug จาก master data ก็เป็น Critical ได้ (เช่น ยาไม่มีราคาตามสิทธิ แล้วไม่เกิด claim)
@@ -61,8 +64,9 @@ description: เขียนการ์ด bug (Linear) จากผลทด�
 
 - **ไม่มี Impact** → ใช้ Severity ตรงตัว: Critical → Urgent · High → High · Medium → Medium · Low → Low
 - **กฎ TOR:** bug ในงานที่ TOR = Yes **ขวาง Release** → ได้ Medium / Low ให้ตั้ง Priority อย่างน้อย High · **ไม่เปลี่ยน Severity** · เขียนใน Remark ว่าอยู่ใน TOR · ในไฟล์ Regression สูตรยกให้เองและ Release Gate = Blocking
-- **ปล่อย bug ที่ขวาง Release:** ถ้า PO / PM จะให้ Go ต้อง comment อนุมัติในการ์ด Summary Regression (QA Lead เตรียมตอน Day 0) → บันทึก Risk Log (Approval Level = CAB) → Release Gate = Accepted (CF) · ไม่ตอบภายในเส้นตาย = ไม่อนุมัติ · เส้นตาย [ยังไม่กำหนด]
-- **ขั้นตอนสรุป Regression:** Day 5 หรือวันจันทร์ถัดไป QA สรุปผลให้จบ → วันอังคารส่ง summary + bug logs ให้ PO / PM ตัดสินใจแก้ bug และ Release ผ่าน comment ในการ์ด Summary Regression → QA Lead รับทราบแล้วเปลี่ยน status ในไฟล์ Regression → Dev Lead ทำการ Release
+- **ปล่อย bug ที่ขวาง Release:** ถ้า PO / PM จะให้ Go ต้อง comment "Approved" ในการ์ด Summary Regression (QA Lead เตรียมตอน Day 0) → QA Lead บันทึก Risk Log (Approval Level = CAB) → Release Gate = Accepted (CF) · ไม่ตอบภายในเส้นตาย = ไม่อนุมัติ · **เส้นตาย = วันประชุมกับ PO / PM** · bug Critical / High ที่ไม่ block flow หลัก PO / PM ตัด scope ไป version ย่อยหรือ version ถัดไปได้ ถ้าไม่ตัดต้องแก้ให้เสร็จก่อนผลรอบนั้นจึงผ่าน
+- **ขั้นตอนสรุป Regression:** เทสและ Retest จบศุกร์ 15:00 → QA สรุปผลและ Priority (อาจถึงจันทร์–อังคาร) → ส่งการ์ด Summary + bug logs ให้ PO / PM ช้าสุดวันอังคาร → PO / PM ตัดสินผ่าน comment ในการ์ด Summary Regression → QA Lead ลง Risk Log และเปลี่ยน status ในไฟล์ Regression → Dev Lead ทำการ Release · ไทม์ไลน์เต็มอยู่ที่ `qa-regression/references/process-timeline.md`
+- **กลุ่มการแก้ (RG):** ประเมินกลุ่ม 1–4 เบื้องต้นเขียนใน Description ด้วย (กลุ่ม 1 Blocker แจ้ง Cortex Dev X QA ทันที) · Priority บอกความรุนแรง กลุ่มบอกว่าแก้ใน release ไหน · เวลาแก้จริง PO / PM ตกลงตามความจำเป็นและ TOR ของทีม project (`qa-regression/references/bug-priority.md`)
 - ย้ายการ์ดเข้า Triage แล้ว**อ่านกลับ** เพราะระบบอาจเปลี่ยน Priority เอง ถ้าเปลี่ยนให้ตั้งกลับเป็นค่าที่ QA ตั้ง
 
 แยกตามประเภทงาน (แต่ละงานมีเงื่อนไขของตัวเอง ห้ามใช้แบบเดียวกันทั้งหมดโดยไม่ดูประเภทงาน):
@@ -73,7 +77,11 @@ description: เขียนการ์ด bug (Linear) จากผลทด�
 | Impact | — | ✅ กรอกในชีต E2E core flow: Extensive (ทั้งโรงพยาบาล / หลายแผนก) · Significant (ผู้ใช้จำนวนมากใน Module) · Moderate (บางกลุ่ม / บางเคส) · Minor (น้อยมาก) | — |
 | Priority (ช่องใน Linear) | QA ตั้งจาก Severity → PO / PM ยืนยัน | QA ตั้งตาม Bug Priority ในไฟล์ (Excel คำนวณ Severity × Impact + กฎ TOR) · ยังไม่มี Impact ใช้ Severity → PO / PM ยืนยัน | QA ตั้งจาก Severity → PO / PM ยืนยัน |
 | กฎ TOR | QA ตั้ง Priority ≥ High + เขียนใน Remark | สูตร Excel ทำให้ + เขียนใน Remark | QA ตั้ง Priority ≥ High + เขียนใน Remark |
-| รูปแบบการ์ด | skill นี้ | ตามการ์ดตัวอย่าง COR-4722 + ใส่ Defect ID ในไฟล์ Regression | ตามการ์ดตัวอย่าง COR-4715 |
+| ที่วาง | ตาม "วางการ์ดไว้ที่ไหน" | team `!- Cortex Racing -!` · Project Regression Issues · Milestone รอบที่พบ · Triage | ตามการ์ดตัวอย่าง COR-4715 |
+| ชื่อการ์ด | สูตรชื่อการ์ด | `[Site][REG][Bug][Module][Sub-module] - อาการ` · bug ของ Master Data ใช้ `[Master Data / Bug]` | ตามการ์ดตัวอย่าง COR-4715 |
+| Label | — | `QA Run : Regression Test` · `QA : Bug` · `QA Module : {Module}` · Site (`TMH-` / `NUH-` / `SBH-` / `ALL-`) · VERSION ของรอบที่พบ · ไม่ใช้ `regression-fail` / `must-fix` | — |
+| Assignee | ถามผู้ใช้ | ค่าตั้งต้นเจ้าของบัญชีที่ใช้สร้างการ์ด แล้วยืนยัน | ถามผู้ใช้ |
+| รูปแบบการ์ด | skill นี้ | โครง body ของ skill นี้ + Description มี Scenario ID หรือ TC ID, Environment / Build, กลุ่มการแก้เบื้องต้น · ตัวอย่างการ์ดจริง COR-4801 (Bug) และ COR-4809 (Master Data / Bug) · ได้เลข issue แล้วคนใส่ Defect ID ในไฟล์ Regression (E2E คอลัมน์ O หรือ Card Test Cases คอลัมน์ I) | ตามการ์ดตัวอย่าง COR-4715 |
 
 ## สูตรชื่อการ์ด
 
@@ -86,6 +94,7 @@ description: เขียนการ์ด bug (Linear) จากผลทด�
 - **อาการ** = สิ่งที่ผู้ใช้เห็นหรือผลกระทบ (ข้อมูลไม่ถูกบันทึก, ปุ่มหมุนค้าง, ขึ้นข้อความ error)
 - ใช้ภาษาไทยเป็นหลัก ชื่อเมนู/ปุ่มให้สะกดตามหน้าจอจริง
 - ข้อความ error บนจอใส่ในชื่อได้ถ้าสั้นและช่วยค้นหา — แต่ **ไม่ใส่ status code / endpoint ในชื่อ**
+- **bug Regression (RG)** ใช้ prefix `[Site][REG][Bug][Module][Sub-module] - ` แทน `[Bug][<Module>][<Form/Feature>] - ` · ส่วนอาการยังเขียนตามหลัก ทำอะไร + ที่ไหน + อาการ · เช่น `[SBH][REG][Bug][Claim][E-Claim OPD] - ระบบแจ้งให้ระบุ OPD.typeIn แต่ฟอร์มแก้ไขข้อมูล OPD ไม่มีช่องให้กรอก`
 
 | ❌ ไม่ดี | ✅ ดี |
 | -- | -- |
@@ -139,6 +148,8 @@ n. ขั้นที่เห็นปัญหา (เช่น Reload แล�
 - ข้อความ error ที่ระบบแสดง ให้คัดลอกตามจริงในเครื่องหมายคำพูด ห้ามแปล/ย่อจนความหมายเปลี่ยน
 - **ห้ามเดาสาเหตุ** — ถ้ายังไม่ยืนยัน ให้เขียนเป็น "ต้องให้ dev ยืนยันว่า ..." ห้ามใช้ "น่าจะเพราะ ..." / "มักเกิดจาก ..." เป็นข้อสรุป
 - Severity ให้เหตุผลเป็นผลกระทบต่อผู้ใช้ (ข้อมูลหายโดยไม่รู้ตัว / เพิ่มค่าใช้จ่ายไม่ได้) ไม่ใช่เหตุผลทางเทคนิค
+- **ห้ามอ้างรหัสภายใน** ของเอกสาร QA (เช่น "B1", "ข้อสังเกต O1", "K8", เลข task `T###`) — คนอ่านการ์ดไม่มีเอกสารนั้น ให้เขียนสิ่งที่รหัสหมายถึง หรืออ้างเลขการ์ด bug / TC แทน (ผู้ใช้กำหนด 28 พ.ย. 2569)
+- รูป ①②③ และวิดีโอ ชื่อไฟล์ต้องบอก TC และรอบ เช่น `TC-COR-1834-010-r2-01-account.png` (การ์ดเก็บแค่ชื่อไฟล์ ไม่มีโฟลเดอร์) — รูปแบบเต็มอยู่ใน skill `agent-app-testing` หัวข้อ "ชื่อไฟล์หลักฐาน"
 
 ### ตัวอย่าง Actual Result
 
@@ -178,8 +189,27 @@ n. ขั้นที่เห็นปัญหา (เช่น Reload แล�
 - Steps ทำตามได้จริงโดยไม่ต้องถาม (มีเมนู ค่าที่กรอก จุดที่เห็นปัญหา)
 - มีรูป ①②③ + วิดีโอ และลิงก์ TC ต้นทาง
 - ไม่มีการเดาสาเหตุเป็นข้อสรุป
+- ไม่มีรหัสภายในของเอกสาร QA (B1, O1, K8, T### ฯลฯ) · ชื่อรูป / คลิปบอก TC และรอบ
+- **RG:** team / Project Regression Issues / Milestone / Triage ถูก · ชื่อขึ้นต้น `[Site][REG]` · label ครบ 5 กลุ่ม · มี Scenario ID หรือ TC ID และกลุ่มการแก้ใน Description · บอกผู้ใช้ให้ใส่เลข issue ในไฟล์ Regression
+
+## ช่องทางสร้างและเขียนการ์ด Linear
+
+- ถ้าโปรเจกต์มี wrapper `agent-bus/linear.mjs` (จากแม่แบบ skill `agent-bus`) ให้สร้างการ์ด แก้การ์ด comment และอัปโหลดไฟล์ผ่าน wrapper ไม่ใช้ Linear connector: `node --env-file=.env agent-bus/linear.mjs <คำสั่ง>` (`create`, `update`, `comment`, `upload`, `attach`, `--dry-run`) · ผู้สร้างการ์ดจะเป็นเจ้าของ `LINEAR_API_KEY` เสมอ ไม่ขึ้นกับบัญชีที่ login ใน Claude
+- **ก่อนสร้างหรือแก้จริงทุกครั้ง** รัน `whoami` หรือคำสั่งเขียนด้วย `--dry-run` เพื่อดูชื่อเจ้าของ key แจ้งชื่อนั้นให้ผู้ใช้ ถ้าไม่ใช่ตัวผู้ใช้ให้หยุดถาม แล้วค่อยรันจริงเมื่อชื่อถูก เพราะ wrapper พิมพ์ชื่อแล้วเขียนต่อทันที และชื่อผู้สร้างแก้ทีหลังไม่ได้ · ตั้ง `LINEAR_EXPECTED_USER=<ชื่อของผู้ใช้ใน Linear>` ใน `.env` เพื่อให้ wrapper หยุดเองเมื่อ key เป็นของคนอื่น
+- **`create` รับไฟล์ JSON** (`team`, `title`, `description` หรือ `descriptionFile`, `parent`, `project`, `labels`, `state`, `priority`, `assignee`): **ใส่ `assignee` ตามที่ผู้ใช้ตอบเสมอ** (ชื่อคน หรือ `none`) ห้ามปล่อยว่าง เพราะค่าตั้งต้นของ wrapper คือเจ้าของ key ซึ่งจะข้ามกฎถามชื่อ assignee
+- **ถ้า wrapper ปฏิเสธเพราะไม่มีสิทธิ์ `linear-write` หรือระบุตัวผู้เรียกไม่ได้:** ส่งงานให้ตัวรับที่มีสิทธิ์ผ่าน agent-bus (หน้าที่ `linear-writer`) หรือแจ้งผู้ใช้ **ห้ามย้ายไปใช้ Linear connector เอง** เพราะข้ามนโยบายสิทธิ์ของทีมและผู้สร้างจะเป็นบัญชีของ connector · AI ที่ไม่ใช่ Claude Code ตั้ง `AGENT_BUS_ME=<ชื่อ>` นำหน้าคำสั่ง
+- ไม่มี wrapper หรือไม่มี key (ยังไม่ได้ติดตั้งหรือไม่ได้ตั้ง): ใช้ Linear connector แล้วเช็ก `get_user("me")` แจ้งผู้ใช้เหมือนเดิม
+- ใช้ key ของตัวเองเท่านั้น ห้ามพิมพ์ key ลงการ์ด ไฟล์ หรือแชต · วิธีตั้ง key และสิทธิ์ `linear-write` ดู skill `agent-bus`
 
 ## Skill update log
+
+`2026-12-02` — ปรับหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear" ตามผล review: ต้องรัน `whoami` หรือ `--dry-run` ดูชื่อเจ้าของ key ก่อนสร้างจริง (wrapper ไม่หยุดเอง), ใส่ `assignee` ใน JSON ของ `create` เสมอ, และกรณีถูก wrapper ปฏิเสธเพราะไม่มีสิทธิ์ `linear-write` ห้ามย้ายไปใช้ connector
+
+`2026-12-02` — เพิ่มหัวข้อ "ช่องทางสร้างและเขียนการ์ด Linear": สร้าง/แก้/comment/อัปโหลดผ่าน wrapper `agent-bus/linear.mjs` เมื่อมี (ผู้สร้างเป็นเจ้าของ key) แทนการเช็ก `get_user("me")` ของ connector · ยังคงกฎถามชื่อ assignee
+
+`2026-11-28` — สไตล์ภาษาเพิ่ม 2 ข้อตามผู้ใช้: ห้ามอ้างรหัสภายใน (B1, O1, K8, T###) ในการ์ด ให้เขียนความหมายหรือเลขการ์ดแทน · ชื่อรูป / คลิปต้องบอก TC และรอบ (ชี้ไป `agent-app-testing`) · เพิ่ม 1 ข้อใน checklist
+
+`2026-11-27` — อัปเดตส่วน Regression (RG) ให้ตรงเด็ค Process / Bug Priority (ข้อตกลงกับ PO / PM) และ README v1.2: ที่วาง (Regression Issues · Milestone · Triage ไม่มี parent), ชื่อ `[Site][REG][Bug][Module][Sub-module]`, label ชุด v1.2, assignee ค่าตั้งต้น `get_user("me")` แล้วยืนยัน (ข้อตกลงผู้ใช้ · งานอื่นถามเหมือนเดิม), เส้นตาย CAB = วันประชุม PO / PM + กติกาตัด scope, ไทม์ไลน์สรุป, กลุ่มการแก้ 1–4, หมายเหตุ Severity RG · เลิกอ้าง `docs/TMH_Regression_v2.9.0_Final.xlsx` และการ์ดตัวอย่าง COR-4722 (แบบเก่า ไม่มี label) · ใช้คู่กับ skill `qa-regression`
 
 `2026-11-10` — เพิ่มหัวข้อ "Priority": QA ตั้งช่อง Priority ทุกการ์ด bug (CT / RG / Master data) ตอน Log Bug → PO / PM ยืนยันตอน Triage · Severity × Impact ถ้ามี ไม่มีใช้ Severity ตรงตัว · กฎ TOR = ขวาง Release (Priority ≥ High) · ปล่อยได้เมื่อ PO / PM comment อนุมัติในการ์ด Summary Regression + Risk Log (CAB) · ขั้นตอนสรุป Day 5 / จันทร์ → ส่งวันอังคาร · การ์ด Master Data ใส่ Priority แล้ว (เดิมไม่ใส่) · แก้ตาราง CT / RG / Master data + checklist
 

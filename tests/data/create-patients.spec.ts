@@ -26,7 +26,7 @@ test(`สร้างผู้ป่วย AIทดสอบ มี HN ไม่
       : 'เลือกช่องทางก่อน: npm run data:patients:er / npm run data:patients:reception',
   );
   if (!channel) return;
-  test.setTimeout(60_000 + count * 90_000); // Reception ~70 วินาทีต่อคน
+  test.setTimeout(60_000 + count * 240_000); // Reception ~70 วินาที – 3 นาทีต่อคน (18/11/2569 dev-x ฟอร์มที่อยู่ช่องเดียว ~3 นาที)
 
   const how = channel === 'er' ? 'หน้าคัดกรอง ER → ยกเลิก modal เปิด Visit' : 'เวชระเบียน "สร้างผู้ป่วยใหม่" + ที่อยู่สุ่ม';
   const patients = await checkStep(page, `ลงทะเบียนผู้ป่วยใหม่ ${count} คน (${how}) → บันทึกลง patients.json`, () =>
