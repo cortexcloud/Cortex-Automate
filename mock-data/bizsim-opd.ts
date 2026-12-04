@@ -1092,6 +1092,11 @@ export async function createPrescriptionAt(page: Page, hn: string, code = OPD.ho
   const main = page.getByRole('main');
   await gotoPharmacy(page);
   const row = main.getByRole('row').filter({ hasText: `HN ${hn}` }).first();
+  // SBH Prod ช่วงดึกรายการวันนี้ยาวเกินหน้าแรก (DOC-005 3 ธ.ค. 23:34) → ค้นด้วย HN
+  if (!(await row.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false))) {
+    await main.getByPlaceholder('ค้นหา VN, HN').first().fill(hn);
+    await page.keyboard.press('Enter');
+  }
   await expect(row, `ผู้ป่วย HN ${hn} ต้องอยู่แท็บ "Order รอยืนยัน" ของ${OPD.pharmacy.name}`).toBeVisible({ timeout: 90_000 });
   await row.locator('td').nth(4).click();
   const create = page.getByRole('button', { name: 'สร้างใบยา', exact: true });
