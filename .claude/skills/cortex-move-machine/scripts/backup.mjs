@@ -33,7 +33,7 @@ copy(join(claude, 'settings.json'), join(out, 'claude-user', 'settings.json'), '
 copy(join(claude, 'statusline-command.sh'), join(out, 'claude-user', 'statusline-command.sh'), 'statusline-command.sh');
 const skills = join(claude, 'skills');
 for (const name of existsSync(skills) ? readdirSync(skills) : []) {
-  if (name !== 'synced') copy(join(skills, name), join(out, 'claude-user', 'skills', name), `user skill: ${name}`);
+  if (name !== 'synced' && !name.startsWith('.'))copy(join(skills, name), join(out, 'claude-user', 'skills', name), `user skill: ${name}`);
 }
 copy(join(root, '.claude', 'settings.local.json'), join(out, 'project', 'settings.local.json'), '.claude/settings.local.json (อ้างอิง)');
 
