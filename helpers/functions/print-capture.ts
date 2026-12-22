@@ -46,12 +46,13 @@ export async function capturePrintJobs(page: Page) {
 //   POST /cortex-api/queues/print            {queueFifoIds}  → zip "queue.zip" ข้างในเป็น queue-1.pdf (บัตรคิวการเงิน / ห้องยา ตอนจำหน่าย)
 //   POST /cortex-api/queues/print-slips      {queueExamIds}  → zip "queue_slips.zip" → queue_slip_1.pdf (บัตรคิวห้องตรวจ ตอนเช็คอิน)
 //   POST /cortex-api/encounters/navigation-slips/print {ens} → zip "navigation_slips.zip" → navigation_slip-1.pdf (ใบนำทาง)
+//   POST /cortex-api/visits/<VN>/visit-slip/print {destinationKeys} → zip ใบนำทางต่อจุดบริการ (หน้า Discharge — SBH-2233 / 2360)
 //   POST /cortex-api/receipts/<เลข>/physical-print          → text/plain คำสั่งเครื่องพิมพ์ dot-matrix (ESC/P) ไม่ใช่ PDF
 //   POST /cortex-api/documents/generate      (บัตรนัด default_appointment_slip) → SBH Dev / Prod 404 ReportNotFound
 //   POST …/pdf (เช่น ป้ายปลายเตียง R18)                      → application/pdf ตรงๆ
 
 /** API ที่สร้างไฟล์เอกสาร / บัตรคิว (POST) */
-export const DOCUMENT_API = /\/cortex-api\/(queues\/print(-slips)?|encounters\/navigation-slips\/print|documents\/generate|reports\/generate|receipts\/[^/]+\/physical-print|.+\/pdf)$/;
+export const DOCUMENT_API = /\/cortex-api\/(queues\/print(-slips)?|encounters\/navigation-slips\/print|visits\/[^/]+\/visit-slip\/print|documents\/generate|reports\/generate|receipts\/[^/]+\/physical-print|.+\/pdf)$/;
 
 export interface GeneratedDoc {
   /** path ของ API เช่น /cortex-api/queues/print */
@@ -99,7 +100,10 @@ export function captureGeneratedDocs(page: Page) {
     const type = res.headers()['content-type'] ?? '';
     const doc: GeneratedDoc = { api, status: res.status(), request: res.request().postData() ?? '', files: [], at: Date.now() };
     if (!res.ok()) doc.error = `${res.status()} ${body.toString('utf8').slice(0, 200)}`;
-    else if (/zip/.test(type) || body.subarray(0, 2).toString() === 'PK') doc.files = unzipFiles(body);
+    else if (/zip/.test(type) || body.subarray(0, 2).toString() === 'PK') {
+      // response ตัด / ไม่ครบ (CSH-009 4 ธ.ค.) → อย่าให้ตัวฟังโยน error ทั้งเทส
+      try { doc.files = unzipFiles(body); } catch (e) { doc.error = `unzip: ${(e as Error).message}`; }
+    }
     else doc.files = [{ name: /pdf/.test(type) ? 'document.pdf' : 'document.txt', data: body }];
     const dir = test.info().outputPath('docs');
     fs.mkdirSync(dir, { recursive: true });

@@ -13,7 +13,7 @@ import { envName } from '../../utils/env';
 // บน Prod เชื่อมโยง / ยกเลิกได้เฉพาะผู้ป่วยใหม่ที่ SBH-3932-prod-prep.spec.ts สร้างเอง (state มีขั้น `prod-new`) และเฉพาะคู่ใน PROD_PAIRS
 const PROD_STATE = path.join(__dirname, '../../.cache/3932/state-sbh-prod.json');
 /** [HN รอง, HN หลัก] ตาม key ใน state: B → A (TC-001 / 033 / 043) · D → A (TC-036 / 039) · A → D (TC-038 chain) */
-const PROD_PAIRS: [string, string][] = [['S1', 'P1'], ['S8', 'P1'], ['P1', 'S8']];
+const PROD_PAIRS: [string, string][] = [['S1', 'P1'], ['S8', 'P1'], ['P1', 'S8'], ['S2b', 'P1'], ['S6', 'P1'], ['S7d', 'P1']]; // 15 ธ.ค.: S2 (TC-042) · S6 (TC-034) · S7d (TC-035) → A
 type ProdPerson = { hn: string; steps: string[] };
 const isProd = () => envName() === 'sbh-prod';
 const prodReady = new WeakMap<Page, string>();

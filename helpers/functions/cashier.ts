@@ -112,7 +112,7 @@ function randomDigits(n: number): string {
  * (วิธีชำระเงินอาจว่าง → เลือก `เงินสด` · จำนวนเงินที่ได้รับ = ยอดที่ต้องชำระ · เล่มที่ / เลขที่ เติมมาให้) → `จ่าย` → dialog "ยืนยันการพิมพ์ใบเสร็จ" → `ยืนยัน`
  * → `POST /cortex-api/invoice-payment-intents` 201 {latestStatusCode: succeeded, receiptId} · การสั่งพิมพ์ใบเสร็จ (`…/physical-print`) ตอบ 500 ได้ ไม่กระทบการชำระ
  */
-export async function payAllInCash(page: Page): Promise<{ invoiceId: string; receiptId: string; amount: number }> {
+export async function payAllInCash(page: Page, opts2: { maxAmount?: number } = {}): Promise<{ invoiceId: string; receiptId: string; amount: number }> {
   const opts = page.locator('.ant-select-dropdown:visible .ant-select-item-option');
   const invoiced = waitForApi(page, 'POST', '/cortex-api/patient-invoices', 60_000);
   await page.getByRole('button', { name: /สร้างใบแจ้งหนี้ทั้งหมด/ }).click();
@@ -132,6 +132,11 @@ export async function payAllInCash(page: Page): Promise<{ invoiceId: string; rec
     await opts.filter({ hasText: /^เงินสด$/ }).first().click();
   }
   const due = (await dialog.innerText()).match(/จำนวนเงินที่ต้องชำระ\s*([\d,.]+)/)?.[1]?.replace(/,/g, '') ?? '';
+  // เพดานยอด (SBH-3932 Prod 15 ธ.ค. 2026 ผู้ใช้อนุญาตรับเงินสด ≤ 500 บาท) — อ่านยอดไม่ได้ / เกินเพดาน = ปิดหน้าต่างไม่จ่าย แล้วหยุด
+  if (opts2.maxAmount !== undefined && (!due || Number(due) > opts2.maxAmount)) {
+    await dialog.getByRole('button', { name: 'Close' }).or(dialog.locator('.ant-modal-close')).first().click();
+    throw new Error(`ยอดที่ต้องชำระ ${due || 'อ่านไม่ได้'} บาท เกินเพดาน ${opts2.maxAmount} — ไม่จ่าย (ใบแจ้งหนี้ ${invoiceId} สร้างแล้ว) ถามผู้ใช้ก่อน`);
+  }
   const received = dialog.getByRole('spinbutton', { name: '* จำนวนเงินที่ได้รับ' });
   if (due) await received.fill(due);
   const paid = waitForApi(page, 'POST', '/cortex-api/invoice-payment-intents', 60_000);

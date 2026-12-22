@@ -176,7 +176,7 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
 
       /** ปิดแท็บแผงขวา (สร้างเอกสาร / คำสั่งการรักษา) ให้แผงเอกสารกว้างพอเห็นทั้งแถวและปุ่ม View — ไม่ใช่ขั้นของ TC */
       const closeSidePanels = async () => {
-        for (const name of ['สร้างเอกสาร', 'คำสั่งการรักษา']) {
+        for (const name of ['สร้างเอกสาร', 'คำสั่งการรักษา', 'แก้ไขทะเบียนผู้ป่วย', 'แก้ไข Visit']) {
           const tab = page.locator('[data-testid="patient-dockview-tab"]').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
           if (await tab.count()) await tab.first().locator('.dv-default-tab-action').click().catch(() => undefined);
         }
@@ -251,7 +251,7 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
         await expect(form).toContainText(input.dx);
         await markEvidence(filled(hospital), filled(form.getByRole('radio', { name: input.type })), filled(dx), filled(reason), clicked(save));
         await snapEvidence(page, `ก่อนกด — บันทึกเอกสารส่งต่อ (${tag})`);
-        const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/cortex-api\/reports\/generate$/.test(new URL(r.url()).pathname), { timeout: 60_000 });
+        const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/cortex-api\/reports\/generate$/.test(new URL(r.url()).pathname), { timeout: 120_000 }); // SBH Dev 8 ธ.ค.: รอ 120 วิ แยก "ช้า" กับ "ค้าง"
         await save.click();
         const res = await saved;
         // แจ้งเตือนผลการบันทึก (หายเองใน ~4.5 วินาที) — ถ่ายทันทีที่ขึ้น
@@ -300,6 +300,10 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
         return row;
       };
 
+      // SBH1384_ONLY=TC-003 รันเฉพาะ TC-003 (ข้าม TC-001 / 002) กับผู้ป่วยเดิม — SBH Dev 8 ธ.ค. 2026 รอบที่ TC-003 บันทึกเอกสารแล้วคำขอค้าง
+      const only = process.env.SBH1384_ONLY;
+      tc12: {
+      if (only && !only.includes('TC-001') && !only.includes('TC-002')) break tc12;
       // ── TC-001 แก้ไขข้อมูลผู้ป่วย → สร้างเอกสารส่งต่อโดยไม่ออกจาก EMR ──
       let tc1Doc = false;
       let tc1Input: ReferInput | undefined;
@@ -312,8 +316,10 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
       const email = `auto1384.${Date.now() % 1_000_000}@example.com`;
       const edited = await soft(`${TC1} ขั้น 2-3 ทะเบียนผู้ป่วย แก้ Email แล้วบันทึก`, async () => {
         await recordMenu(page, 'ทะเบียนผู้ป่วย');
-        const f = receptionFrame(page);
-        const edit = f.getByRole('button', { name: 'แก้ไขข้อมูลผู้ป่วย' });
+        // SBH Dev 8 ธ.ค. 2026: หน้าข้อมูล (…/info) กับฟอร์มแก้ไข (…/edit) เป็น iframe แยกกัน — ฟอร์มแก้ไขเปิดเป็นแท็บใหม่ "แก้ไขทะเบียนผู้ป่วย" ใน EMR
+        const info = page.frameLocator('iframe[src*="/reception/embedded/patients/"][src$="/info"]');
+        const f = page.frameLocator('iframe[src*="/reception/embedded/patients/"][src$="/edit"]');
+        const edit = info.getByRole('button', { name: 'แก้ไขข้อมูลผู้ป่วย' });
         await expect(edit).toBeVisible({ timeout: 90_000 });
         await markEvidence(clicked(edit));
         await snapEvidence(page, 'ก่อนกด — แก้ไขข้อมูลผู้ป่วย');
@@ -334,10 +340,10 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
         await snapEvidence(page, 'ก่อนกด — บันทึกข้อมูลผู้ป่วย');
         note('URL ขณะแก้ไขข้อมูลผู้ป่วย', page.url());
         await submit.click();
-        await expect(f.getByRole('button', { name: 'แก้ไขข้อมูลผู้ป่วย' })).toBeVisible({ timeout: 90_000 });
-        await expect(f.getByText(email, { exact: true }), 'หน้าข้อมูลผู้ป่วยต้องแสดง Email ที่แก้').toBeVisible({ timeout: 30_000 });
+        await expect(info.getByRole('button', { name: 'แก้ไขข้อมูลผู้ป่วย' })).toBeVisible({ timeout: 90_000 });
+        await expect(info.getByText(email, { exact: true }), 'หน้าข้อมูลผู้ป่วยต้องแสดง Email ที่แก้').toBeVisible({ timeout: 60_000 });
         note('URL หลังบันทึกข้อมูลผู้ป่วย', page.url());
-        await markEvidence(expected(f.getByText(email, { exact: true })));
+        await markEvidence(expected(info.getByText(email, { exact: true })), expected(visitBar));
         await holdForClip(page);
       });
       if (edited) {
@@ -353,6 +359,7 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
             await holdForClip(page, 1_800);
           }
           await expect(createButton, 'หลังแก้ไขข้อมูลผู้ป่วย ปุ่มสร้างเอกสารต้องกดได้ (ไม่ต้องออกจากหน้า EMR)').toBeEnabled({ timeout: 5_000 });
+          await markEvidence(expected(createButton, 'กดได้หลังแก้ข้อมูลผู้ป่วย'), expected(visitBar, 'Visit ยังอยู่'));
         });
         if (await createButton.isEnabled().catch(() => false)) {
           await soft(`${TC1} ขั้น 5-6 กรอกเอกสารส่งต่อ บันทึก แสดงในรายการ`, async () => {
@@ -386,7 +393,8 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
           await closeSidePanels();
           await openDocuments();
           const row = docRows.first();
-          const view = row.getByRole('button', { name: /View/i });
+          // SBH Dev 8 ธ.ค. 2026: ปุ่ม View เป็นไอคอนรูปตา aria-label "ดูข้อมูล" ในคอลัมน์ จัดการ
+          const view = row.getByRole('button', { name: /View|ดูข้อมูล/i });
           await markEvidence(...docRowMarks(row), clicked(view));
           await snapEvidence(page, 'ก่อนกด — View เอกสารส่งต่อ');
           const pdfRes = page.waitForResponse((r) => r.request().method() === 'GET' && (r.headers()['content-type'] ?? '').includes('pdf'), { timeout: 60_000 });
@@ -421,6 +429,7 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
       } else {
         failures.push(`${TC2} — ตรวจไม่ได้ (ไม่มีเอกสารให้กด View)`);
       }
+      } // tc12
 
       // ── TC-003 แก้ไข Visit จากประวัติการรับบริการ → สร้างเอกสารส่งต่อ ──
       await startClip(page, 'TC-003');
@@ -438,13 +447,14 @@ test.describe('SBH-1384 สร้างเอกสาร Refer Out หลัง
         // อ่านค่าตั้งต้นหลังฟอร์มโหลดค่าเดิมเสร็จ (แถวสิทธิขึ้น + รอนิ่ง) — อ่านเร็วไปได้ค่าก่อนโหลด แล้วสลับไม่ติด (SBH Prod รอบ 2)
         await expect(main.getByText(/^H\d{2} - /).first()).toBeVisible({ timeout: 45_000 });
         await page.waitForTimeout(2_000);
-        const save = main.getByRole('button', { name: /^(save )?บันทึก$/ }).filter({ visible: true }).last();
+        // จับในแผงแก้ไข Visit — แถบล่างของ EMR มีปุ่ม "บันทึก" เลย์เอาต์ (SBH Dev 8 ธ.ค. 2026: .last() ได้ปุ่มเลย์เอาต์ → "บันทึกเลย์เอาต์ไม่สำเร็จ")
+        // filter({ has }) ต้องเป็น locator จาก page (ผูก main แล้วหาไม่เจอ)
+        const save = main.locator('.dv-groupview').filter({ has: page.getByRole('checkbox', { name: 'ต้องการรับยาทางไปรษณีย์' }) }).getByRole('button', { name: /^(save )?บันทึก$/ }).filter({ visible: true }).last();
         // ฟอร์มโหลดค่าตามหลังแล้วล้างค่าที่เพิ่งติ๊ก → ติ๊กซ้ำจนปุ่มบันทึกกดได้
-        const target = !(await mail.isChecked());
+        // SBH Dev 8 ธ.ค. 2026: อ่านค่าตั้งต้นก่อนฟอร์มโหลดค่าเดิม → เป้าตรงกับค่าเดิม ปุ่มบันทึกไม่เปิด → สลับจนปุ่มบันทึกกดได้ (ไม่อิงค่าที่อ่านตอนแรก)
         await expect(async () => {
-          if ((await mail.isChecked()) !== target) await mail.click({ force: true });
+          if (!(await save.isEnabled())) await mail.click({ force: true });
           await page.waitForTimeout(2_000);
-          expect(await mail.isChecked()).toBe(target);
           await expect(save).toBeEnabled({ timeout: 1_000 });
         }, 'แก้ไขข้อมูล Visit แล้วปุ่มบันทึกต้องกดได้').toPass({ timeout: 60_000 });
         await markEvidence(filled(mail), clicked(save));

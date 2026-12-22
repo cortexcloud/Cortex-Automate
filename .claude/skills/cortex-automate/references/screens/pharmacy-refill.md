@@ -9,6 +9,7 @@
 - ห้องยา: สร้าง / ย้อนกลับ / ยกเลิก ใบยา (dev-x 21 ต.ค. 2026 · ไฟล์แอป `index-Dq4SviXG.js` ·
 - ยานอกบัญชีเหตุผล F / Co-pay / ยอดเบิก (dev-x 23 ต.ค. 2026 · ไฟล์แอป `index-lxAFBBM4.js` → 
 - ยาที่ต้องขอ PA / DUE — ตั้งค่าที่ไหน · เช็กอย่างไร · รายการยาติด PA บน dev-x (20 พ.ย. 2026 · ไฟล์แอป `index-BKBBEtXY.js`)
+- รหัสช่องวางยา (Shelf Code) บนฉลากยา (SBH Dev 11 ธ.ค. 2026 · SBH-4364)
 
 ---
 
@@ -126,6 +127,7 @@
 - ราคา / เครดิต UC ที่ใช้ได้บน dev-x: MEGROL 160 med0000016 43 / 37 / ต้องชำระ 6 · DUOCETZ `315100209275952701` เหตุผล B ต้องชำระเต็ม 4.25 ต่อเม็ด · med0000007 เหตุผล F 4.75 เครดิต 0 · LINCOMYCIN med0000006 1 vial เบิกเต็ม 3.50 · ECG 89.52 ต้องชำระ 300 · A4701 Introducer Sheath 800 / 600 / 200 · **BETAMED med0000005 สั่งไม่ได้** (Route "other" → `ErrInvalidAdministrativeRoute`) · SBHACT143 เบิกเต็ม 60 แต่ส่งคำสั่งไม่ได้ (activity category 11 inactive) · อ่านราคา + เพดาน UC: `/generated-emr-api/products?filter[code][equals]=` + `/cortex-api/products/benefits?ids=<id>&insurancePlanIds=3`
 - **เพิ่มอุปกรณ์ / เวชภัณฑ์ (Instrument):** มีเฉพาะใต้ Order Activity ในตาราง CPOE โหมด "ขยาย" → ส่วน ICD9 / Instrument (ไม่อยู่ใน `.ant-card` เสมอ) · combobox หาด้วย `getByText('Instrument',{exact:true})` → `xpath=following::input[@role="combobox"][1]` (อย่าใช้ placeholder `ค้นหา` — ชนช่อง Order Search) · พิมพ์ ≥ 2 ตัวอักษร (พิมพ์รหัส) · เลือกแล้ว `UpsertInstrumentChargeItem` ทันที · แถวรวมค่าใช้จ่ายเพิ่ม `INSTRUMENT/MED SUPPLY`
 - ยกเลิกรายการใน CPOE: ปุ่ม `ยกเลิก` ของแถว → popconfirm `ยืนยัน` (`cancelOpdMedicationRequestById`) · ปุ่มบันทึกของฟอร์มแก้ไข: `locator('button').filter({hasText:/^\s*บันทึก\s*$/})`
+- **ช่องทางเคลมมาจากค่าตั้งสิทธิ** (`GET /generated-emr-api/insurance-plans` ฟิลด์ `claimOpdPlatform` / `claimIpdPlatform` · ตรวจบน SBH Dev 8 ธ.ค. 2026): H03 สิทธิ UC = OPD **FDH** / IPD E_CLAIM (UC ส่วนใหญ่ H04–H09 / H33 / H35 / H36 / H42 เหมือนกัน) · OPD ไป E_CLAIM เฉพาะ H10 / H13 / H24 / H26 อปท. / H27 / H37 / H43 / H48 · ข้าราชการ H20 = CSOP · ประกันสังคม H12 = SSOP → TC ที่เขียน "E-Claim OPD" กับสิทธิ UC จะไม่เจอ Visit ในหน้า E-Claim เป็นปกติ (SBH Prod CLM-003 ก็ได้เคลม FDH)
 - **Claim OPD สิทธิ UC บน dev-x เป็น exportType FDH** → อยู่หน้า `/cortex/claim/opd-fdh-list` (ไม่ใช่ `opd-eclaim-list`) · ค้นด้วยช่อง `ค้นหา VN` · คอลัมน์ Total Credit · แถวไม่มีปุ่มในคอลัมน์ จัดการ · API อ่านอย่างเดียว `GET /generated-emr-api/claims?filter[vn][equals]=` (`totalCredit` · `credits[{credit, productCategoryCode}]`) — Claim เกิดตอนปิด Visit
 
 ### SBH Dev — ชื่อแท็บห้องยาใหม่ (29 ต.ค. 2026)
@@ -159,3 +161,69 @@
 - dev-x: M (#4) อยู่ QSU 323 (L M P R REF S) · P001 ห้องยาชั้น 1 (location 2) → QSU 3 `q-cash-phar` มีแค่ CO · P002 ห้องยา A (4) + PHAO1 (188) → QSU 323 · P001 แก้ล่าสุด 26 พ.ย. 17:31 โดย system (ยังไม่ยืนยันว่าแก้ช่อง QSU หรือค่าเดิมคือ 323) · คลินิกที่ส่งไป P001: 11 · 349 · 346 · 345 · 7 · 1
 - API อ่าน: `GET /generated-emr-api/queue-types|queue-service-units|locations?page=1&perPage=100&filter[<field>][equals]=<ค่า>` · `GET /cortex-api/pharmacy-room-routings` + `/rooms` · หน้าตั้งค่า `/cortex/setting/admin/queue-types` · `queue-types.updatedAt` ของทุกแถวที่อ่านตรงกันเวลา 05:00 (น่าจะ reset รายวัน) ใช้ดูว่าใครแก้ไม่ได้
 - ตรวจซ้ำหลังแก้: `npx playwright test -c playwright.mock.config.ts _explore-pharmacy-queue-type`
+
+### รหัสช่องวางยา (Shelf Code) บนฉลากยา (SBH Dev 11 ธ.ค. 2026 · การ์ด SBH-4364)
+- ตั้งค่าที่ `ตั้งค่า › ทะเบียนยา` `/cortex/setting/pharmacy/medication-master/<id>/edit` → แท็บ **คลังยา** → ช่อง Shelf Code ของแถวคลัง → บันทึก (`PUT /cortex-api/medications/<id>`) · อ่านค่าแถวคลัง location 2 (P001 ห้องยาชั้น 1)
+- ฉลาก = `GET /cortex-api/prescriptions/<id>/labels/pdf` · รหัสพิมพ์ตัวหนามุมล่างขวา (x 203–229 / 241 pt · y 154 / 173 pt) · ยาไม่มีรหัส = มุมล่างขวาว่าง ไม่มี null · ข้อมูลอื่นไม่เลื่อน
+- **พิมพ์ฉลากซ้ำใช้รหัสค่าปัจจุบัน** (ไม่ใช่ค่าตอนสร้างใบยา) · ทางพิมพ์ซ้ำ: ใบยารอจัด › แถว › "พิมพ์ใบยา ▾" › "พิมพ์ฉลากยาทั้งหมด" — หน้ารวมทุกใบยาของ Visit ต้องเลือกปุ่มตามตำแหน่งใต้หัว "ใบยาเลขที่ xxxxx"
+- PDF ฉลาก: หน้าแรก 1–2 หน้าเป็นใบสรุป · หน้าฉลากจริงขึ้นต้น "โรงพยาบาลสระบุรี โทร…" · pdf.js รวม "(10) n/3" กับชื่อยาเป็นบรรทัดเดียว width ติดลบ
+- SBH Dev สร้างใบยาด้วยยาไม่มีสต็อกในคลังยา A → 400 "warehouse is not allowed for pharmacy room" (ตรวจล่วงหน้า graphql `prescriptionItemWarehouseOptions(input:{pharmacyLocationId:2, productCode})`) · NSS / CHLORPHENIRAMINE / CALCITONIN ไม่มีสต็อก · ยามีสต็อก + รหัส: PARACETAMOL A1-3-5 / ASPIRIN 81 B2-1-7 / ATORVASTATIN
+
+### Med compare v2 — Panel ประวัติใบยาในหน้าสร้างใบยา (SBH Dev 15 ธ.ค. 2026 · SBH-4438)
+
+- เปิดจากคลิกชื่อยา (`button[class*="medication-history-link"]` ข้อความ "[CODE] NAME") ในหน้าสร้างใบยา · ปุ่มสลับ `getByRole('switch',{name:'Med compare v2'})` ค่าเริ่มต้นปิด จำค่าใน localStorage `cortex.prescription-history-view-version.v1`
+- แอปเก็บสถานะแผงใน URL (`prescriptionHistoryTab` · `…MedicationName` · `…MedicationProductId` · `…From/To`) — Reload แล้วแผงเปิดเองพร้อมยาเดิม → ล้าง param ก่อนถ้าต้องการหน้าสะอาด
+- Grid `data-testid="medication-compare-scroll"` · หัวใบยา `tr[data-row-key="group:<id>"]` (ป้าย "ยากลับบ้าน" · วันที่ · VN · คลินิก · แพทย์ · "N รายการ") · แถวยา `tr[data-row-key^="item:"]` แถวตรง substance มี class `_matched-row_` สีเหลือง rgb(255,229,143) · หัวคอลัมน์ภาษาไทย (# Stock · ชื่อยา · จำนวน · หน่วย · วิธีใช้ · ผู้สั่งยา)
+- แสดงเฉพาะใบยาที่จ่ายแล้ว แต่**ทุกใบ** (ไม่กรองตามยา) · ไม่มียาตรง = alert "ไม่มีใบสั่งยาในรายการนี้ที่มี …" + รายการทั้งหมด · "ไม่มีข้อมูล" เฉพาะผู้ป่วยไม่มีใบยาจ่ายแล้วเลย · หน้าละ 10 เลื่อนถึงท้ายโหลดต่อเอง (บางครั้งช้า >4 วิ)
+- API `GET /cortex-api/prescriptions/medication-compare?hn=&includeLinkedHns=true&page=&perPage=10` + `/match-set?productId=` · ใบยาจริง `GET /cortex-api/prescriptions/<id>`
+- ปิดปุ่มสลับแล้ว (v1) ปุ่มสลับถูกซ่อนบนสุดของแผง → ถ่ายปุ่มทันทีหลังกดปิด
+- SBH Dev: med0000029 (PATBLU paracetamol) สต็อก 0 ตัดติดลบไม่ได้ และหน้าห้องยาแสดงเป็น "[MED0000029] SATMG.SALT 120 ML" (รหัสชนต่างตัวพิมพ์) · `createPrescriptionAt(…, only)` ไม่กรองรายการ ใบยาได้ทุกรายการที่ค้าง
+
+### สูตรยาผสม (Formula Setup) + ตั้งยาผสม / Vehicle ในทะเบียนยา — SBH Dev 15 ธ.ค. 2026 (SBH-2246 · index-Dr6VfabC.js)
+
+- **ทะเบียนยา** `/cortex/setting/pharmacy/medication-master` (ค้น placeholder "Code, name, generic, TMT" · แถวมีปุ่ม แก้ไข) → `/medication-master/<id>/edit` แท็บซ้าย role=tab: ผลิตภัณฑ์ / ราคา / Drug / Clinical / CDSS / Prescription / Workflow / การใช้ยา / คลังยา / Restrictions (title "Required fields complete|missing")
+  - สวิตช์ยาผสม `#compoundable` อยู่ **การใช้ยา › การตั้งค่ายาผสม** (ไม่ใช่เมนู Drug) · Checkbox `#vehicle` อยู่แท็บ Drug กลุ่มเดียวกับ High alert
+  - บันทึก = `PUT /cortex-api/medications/<id>` แล้วกลับหน้ารายการ · แท็บไหน required ขาด = **ไม่ส่ง PUT ไม่มีข้อความ** (ยาที่คลังยาไม่ครบบันทึกไม่ได้) · บางยาได้ 422 `dosePerKg.unit mg/kg`
+  - ⚠ **บันทึกแล้วค่าที่ไม่ได้แก้ถูกเขียนทับ**: `medicationNote` หาย (DEXAMETHASONE MED0000756) · requireNEDReason false→null · targetDiagnosisCode []→null · เติม orderAuthorizationPolicy / atc.name — ก่อนแก้ยาบน env ร่วมเช็คหมายเหตุยาด้วย `GET /cortex-api/medications/<id>` (`data.medicationData`) แล้วเลือกยาที่หมายเหตุว่าง
+- **สูตรยาผสม**: เลือกห้องยาก่อน (`gotoPharmacy`) → `/cortex/pharmacy/medication-master/compound-iv-recipes` · ค้น "ค้นหา รหัส, ชื่อสูตร, ชื่อที่แสดงบนฉลาก" · ตัวกรอง สถานะ (เปิดใช้งาน / ปิดใช้งาน) · แถว `tr.ant-table-row` ใหม่สุดก่อน · คอลัมน์ รหัส(0) ชื่อสูตร(1) ชื่อบนฉลาก(2) … สวิตช์ในแถว = เขียนทันที · ปุ่มแก้ไข
+  - ฟอร์ม: ระบุชื่อสูตรยา / ระบุชื่อที่แสดงบนฉลาก / หน่วยจ่าย (เลือก `bag`) · ส่วน ยาหลัก / ยารอง / สารน้ำ หาจาก `div[class*="_addControl"]` ที่มีคำ "เพิ่มยาหลัก:" / "เพิ่มยารอง:" / "เพิ่มสารน้ำสำหรับผสมยา:" · ค้นด้วย graphql SearchOrderItems (compoundable + vehicle false/true) — รอ response ที่ `keyword` = คำเต็ม
+  - ตัวแรกที่เพิ่มถูกตั้งค่าตั้งต้นเอง · ยาหลัก / ยารองไม่มีช่องปริมาณ · สารน้ำมี "up to" + `input[role=spinbutton]` (min 0.0001 — **0 / ติดลบถูกปัดเป็น 0.0001 แล้วบันทึกได้** · บั๊ก TC-027/028) · ยาตัวเดียวกันเป็นยาหลัก + ยารอง → toast "ผลิตภัณฑ์เดียวกันเป็นทั้งตัวยาหลักและตัวยารองไม่ได้"
+  - บันทึกใหม่ = `POST /cortex-api/compound-recipe-templates/with-initial-version` 201 (รหัส FML-xxxxxx) · แก้ไข = `PUT …/<id>` + `POST …/<id>/versions` · หน้าแก้ไข ปุ่มบันทึก disabled จนกว่าจะแก้ · หน้าแก้ไขเคยขึ้นว่างทั้งหน้าครั้งหนึ่ง → รอช่องชื่อสูตรมีค่าก่อนกรอก
+  - API `GET /cortex-api/compound-recipe-templates` (ทั้งหมด) · VEHICLE `allowedProducts[].productCode` เป็น null — รหัสอยู่ที่ `component.productCode`
+
+### Work Area ห้องยากลาง / ห้องผสมยา — จัดรายการสั่งยา (SBH Dev 16 ธ.ค. 2026 · SBH-2247)
+
+- หน้า ห้องยา › จัดรายการสั่งยา มีตัวสลับ `.ant-segmented` "ห้องยากลาง / ห้องผสมยา" · แท็บห้องยากลาง: Order รอยืนยัน · ใบยารอจัด · ใบยาจัดแล้ว · **ใบยารอจ่าย · ใบยาจ่ายแล้ว** (การ์ดเขียน "ใบจ่าย / จ่ายยาแล้ว" — Failed TC-003/004) · ยกเลิกใบยา · ยาไปรษณีย์ · Order เติมยา · ใบกลับมาซื้อยา · ห้องผสมยามีแท็บ ใบยารอผสม / ใบยาผสมแล้ว เพิ่ม
+- Order รอยืนยันของห้องยากลางมี Checkbox "เฉพาะ Order ที่มียาผสม" + Label "มียาผสม" ที่แถว (หายเมื่อสร้างใบยาผสมครบ) · รายการแบ่งตามประเภทใบยา (Dropdown ประเภทใบยา ยาผสม / ยาปกติ)
+- หน้าสร้างใบยามีปุ่มเลือกเร็ว "เฉพาะ Compound / เฉพาะ Standard" · สร้างแล้ว 1 Order แยกเป็นใบยาปกติ + ใบยาผสม (เลขต่อกัน)
+- **หน้าใบยา / หน้าสร้างใบยาแสดงทุกใบยาของ Visit + ส่วน "รับออเดอร์" ต่อกัน** — นับแถว Compound ต้องจำกัดในกล่องของใบยานั้น (`tr[data-row-key^="compound:"]` key 2 ส่วน = แถวแม่)
+- ใบยาผสม: ใบยารอจัด → จัดยาแล้ว → ส่งไปใบยารอผสม → "ผสมเสร็จสิ้น" (หน้าต่างหมายเหตุการผสม ไม่บังคับ 0/1000) → ใบยารอจ่าย → จ่ายยา (ค้าง "รอชำระ" = ต้องชำระที่การเงินก่อน · UC ยอด 0 ก็ต้องออกใบแจ้งหนี้)
+- ยาที่ "ไม่ Stock" ในคลังของห้องยา (เช่น 1031095 ในคลังยา A ห้องยาชั้น 1) สั่งได้ แต่กดสร้างใบยาได้ **400 `warehouse is not allowed for pharmacy room`** · ปุ่ม ⇆ ที่แถวเปิด "เลือกคลังยาสำหรับหักสต็อกของรายการนี้" (แท็บ คลังในห้องยา / คลังอื่น)
+
+
+### หมายเหตุยา (medicationNote) แสดงที่ไหน — SBH Dev 16 ธ.ค. 2026 (SBH-5048 · index-Dr6VfabC.js)
+
+- หน้าแก้ไขทะเบียนยา **ไม่มีช่องหมายเหตุยา** และกดบันทึกแล้ว PUT ส่ง `medicationNote: null` (บั๊ก SBH-5048)
+- แสดงเป็นไอคอน ⓘ + tooltip (`[class*="medication-note-icon"]` · มาจาก fragment `OpdCommittedMedication.medicationNote` อ่านจากทะเบียนยาปัจจุบัน ไม่ใช่สำเนาตอนสั่ง) เฉพาะ 2 จุด:
+  1. EMR OPD › คำสั่งการรักษา **รูปแบบเดิม + สวิตช์ "ขยาย"** (หัวตาราง "ยา" · `getByText('ขยาย').following button[role=switch]`) — ตารางตั้งต้น / Compact / หน้าผู้ป่วยไม่มี preset **ไม่แสดง**
+  2. ห้องยา › Order รอยืนยัน › หน้ารับออเดอร์ (ก่อนกด สร้างใบยา)
+- spec `tests/modules/opd/SBH-5048-medication-note-lost.spec.ts` มีตัวช่วย `openOrderExpanded` / `openPharmacyOrder` (อ่านอย่างเดียว) · ยาทดสอบที่มีหมายเหตุสั้นและบันทึกได้: MED0000762 (id 46667 · 47 ตัวอักษร)
+
+### ยา Inactive / คลังเหลือ 0 กับ สั่งยาปกติ / Remed / Refill — SBH Dev 16 ธ.ค. 2026 (SBH-1180 · index-Dr6VfabC.js)
+
+- **ตั้ง Inactive**: ปุ่ม "ปิดการใช้งาน" ในรายการทะเบียนยา → `DELETE /cortex-api/medications/<id>` 405 (ยาไม่เปลี่ยน) · ใช้หน้าแก้ไข `/cortex/setting/pharmacy/medication-master/<id>/edit` สวิตช์ `button#active[role=switch]` + บันทึก (PUT 200) — `setMedicationActiveViaEdit` ใน `helpers/functions/medication-master.ts` · การบันทึกผ่านหน้าแก้ไขเขียนทับช่องอื่นด้วย (ตัดช่องว่างท้ายชื่อ · `benefitPlanConditions` สร้างใหม่ id ใหม่ · เติม `orderAuthorizationPolicy` / `injectionData`) — เก็บ GET ก่อนแก้ทุกครั้ง
+- **เปิดใช้งานคืน**: ต้องมีคลังที่ "สั่งได้" ≥ 1 แห่ง หรือ "อนุญาตให้สั่งโดยไม่มีสต็อก" (ส่วน คลังยา มีจุดแดง · กดบันทึกแล้วไม่ส่ง PUT ไม่มีข้อความ) — ยาเก่าที่ไม่มี `medicationWarehouseStatus` (เช่น med0000007) ต้องเปิด "สั่งได้" ห้องยาชั้น 1 เพิ่ม
+- **สั่งยาปกติ**: ยา Inactive ค้นไม่พบในช่องค้นหาคำสั่งการรักษา · ยาคลัง 0 ค้นพบ + เพิ่มลงตะกร้าได้ (มีแค่ "คงเหลือ 0" สีแดงใต้จำนวน)
+- **หน้าต่าง Remed** (ปุ่ม Remed ในคำสั่งการรักษา): หัว "Re-medication from Prescription History" · ซ้ายเป็นใบยาที่จ่ายแล้ว `input[type=checkbox][value="<เลขใบยา>"]` · ขวา `tr[data-row-key]` ยาต่อแถว + checkbox · ปุ่ม `Cancel` / `Confirm (n)` · จำนวนใช้ตามใบยาเดิม (แก้ไม่ได้)
+  - Remed ยา Inactive → `UpsertOpdOrder` errors `medication codes not found for permission check: [med…]` → แจ้งเตือน "เกิดข้อผิดพลาดในระบบ" + "ต้องตรวจสอบผลการบันทึกยา" (ไม่มีชื่อยา) · หน้าต่าง Remed ค้าง · **ยา Active ที่เลือกพร้อมกันก็ไม่เข้า** (ทั้งชุดล้ม)
+  - ล้มแล้วแอปตั้ง sessionStorage `opd-remedication-pending:v1:<sha256>` (ไฟล์ `useUpsertOpdOrder-*.js`) → Remed ครั้งต่อไปในแท็บเดิมขึ้น "ต้องตรวจสอบผลการบันทึกยา" ไม่ส่งคำสั่ง แม้โหลดหน้าใหม่ — เทสต้องลบ key ก่อน Remed รอบถัดไป
+  - Remed ยาคลัง 0 → เข้าตะกร้า + ส่งคำสั่งได้ (ไม่มีแจ้งเตือน)
+- **Refill (Order เติมยา)**: หน้าต่าง "ยืนยันการสร้างใบยา" ไม่เตือนยา Inactive / คลัง 0 · กด "สร้างใบยา" → ยา Inactive: `POST /cortex-api/opd/prescriptions` 500 (`medication codes not found for permission check`) สร้างไม่ได้ทั้งใบ · ยาคลัง 0: 400 `ErrStockInsufficient` + แจ้งเตือน "<ชื่อยา> มีจำนวนไม่พอสำหรับจ่ายที่ คลังยา A" · ช่องวันสิ้นสุด `.ant-picker-range input` nth(1) เป็น พ.ศ. กรอกแล้วบางรอบไม่ติด → วนจน `inputValue()` ตรง
+- spec `tests/modules/opd/SBH-1180-inactive-stock-alert.spec.ts` · เตรียมข้อมูล `mock-data/_prep-1180.spec.ts` (`@PREP1180-P1` / `-P2` / `-OFF` / `-ON`)
+
+### ยอดเบิกได้ของสิทธิ UC ที่ห้องยา / ใบยา / การเงิน + รหัสยาชนตัวพิมพ์ — SBH Dev 22 ธ.ค. 2026 (SBH-2810 · index-CXtwekIS.js)
+
+- ยอดของ UC เป็น **เครดิต** ไม่ใช่ "เบิกได้": CPOE และการเงินแสดงคอลัมน์ เครดิต ถูกต้อง · ห้องยา (หน้าสร้างใบยา) มีคอลัมน์ ราคารวม / เบิกได้ / เบิกไม่ได้ · หน้าใบยามี ราคารวม / เบิก / ชำระ → ทั้ง 2 หน้าและเอกสารข้อมูลใบยาแสดงเบิกได้ 0.00
+- `GET /cortex-api/prescriptions/<id>/coverage-amounts` คืน `totalCredit` ถูก แต่ `showCredit:false` (`lockReason: CONFIG_DISABLED`) → แอปซ่อนคอลัมน์เครดิต · น่าจะคุมด้วย Application Config `pharmacy.showPharmacyCoverageCredit` (COR-7345 · อ่านค่า config ตรงๆ ไม่ได้ เป็นการอนุมาน)
+- **รหัสยาที่ต่างแค่ตัวพิมพ์ชนกันบนหน้าสร้างใบยา**: สั่ง `med0000006` LINCOMYCIN แต่ `GET /cortex-api/opd/pending-medication-orders/<VN>` คืนชื่อ / productId ของ `MED0000006` DEXTROSE 5 % (Inactive) + "ไม่พบข้อมูลคลัง" · หลังสร้างใบยาแล้วชื่อยาถูก · locator รหัสยาบนหน้านี้ต้องไม่แยกตัวพิมพ์ (`/…/i`) แต่ต้อง assert ชื่อยาแยก · คู่อื่นที่ชน: med0000008 · med0000029
+- แก้ไข Visit: ปุ่มบันทึกของฟอร์มใช้ `button.ant-btn-primary:not([disabled])` ข้อความ `บันทึก` ตัวท้าย (แถบเลย์เอาต์ด้านล่างมีปุ่ม "บันทึก" ที่ disabled อีกตัว) · ลากลำดับสิทธิแล้วบันทึก ลำดับคงอยู่ และห้องยาใช้สิทธิลำดับ 1 เป็นค่าตั้งต้น

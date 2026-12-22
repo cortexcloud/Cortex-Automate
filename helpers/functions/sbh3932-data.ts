@@ -260,9 +260,14 @@ export async function addVaccine(page: Page, visit: ErVisit, opts: { search?: st
   await expect(dialog).toBeVisible();
   await dialog.getByRole('combobox', { name: 'ชื่อวัคซีน' }).fill(opts.search ?? 'vac');
   const vaccineOption = page.locator('.ant-select-dropdown:visible .ant-select-item-option').first();
-  await expect(vaccineOption, 'ค้นชื่อวัคซีนต้องเจอ').toBeVisible({ timeout: 20_000 });
-  const vaccineName = norm(await vaccineOption.innerText());
-  await vaccineOption.click();
+  let vaccineName = opts.search ?? 'vac';
+  // SBH Prod 15 ธ.ค. 2026: ชื่อวัคซีนเป็นช่องพิมพ์เอง ไม่มีรายการให้เลือก (หมวด ACT ก็พิมพ์เอง) → ใช้ข้อความที่พิมพ์
+  if (await vaccineOption.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false)) {
+    vaccineName = norm(await vaccineOption.innerText());
+    await vaccineOption.click();
+  } else {
+    await dialog.getByText('ยี่ห้อ/แบรนด์', { exact: true }).click();
+  }
   const select = (label: string) => dialog.locator('.ant-select').filter({ has: page.getByRole('combobox', { name: label }) });
   await select('ตำแหน่งที่ฉีด').click();
   const siteOption = options(page).filter({ hasText: 'ต้นแขนซ้าย' }).first();
@@ -512,10 +517,13 @@ export interface TreatmentNoteSaved {
  * (กด "เสร็จสิ้น" ที่รายการงานพยาบาล ER = แค่งานพยาบาล DONE ไม่ขึ้นใน Treatment Note)
  * อ่านย้อนหลัง: graphql `ActivityTasks {filter:{hn}}` (แผงหัตถการ — ใน EMR ส่ง includeLinkedHns:true) · `ActivityTaskItems` (หน้าต่าง Treatment Note)
  */
-export async function addTreatmentNote(page: Page, visit: ErVisit, opts: { code?: string; room?: string; note?: string; urgency?: RegExp } = {}): Promise<TreatmentNoteSaved> {
+export async function addTreatmentNote(page: Page, visit: ErVisit, opts: { code?: string; room?: string; note?: string; urgency?: RegExp; ordered?: string } = {}): Promise<TreatmentNoteSaved> {
   const code = opts.code ?? '89.52';
   const room = opts.room ?? 'ห้องหัตถการรวม';
   const note = opts.note ?? `AUTO-3932 Treatment note ${code}`;
+  // ordered: ชื่อรายการที่สั่งไปแล้ว (SBH Prod 15 ธ.ค. 2026 · ทำต่อจากห้องหัตถการโดยไม่สั่งซ้ำ)
+  const item = opts.ordered ? { label: opts.ordered } : await orderTreatment();
+  async function orderTreatment() {
   await gotoVisit(page, visit);
   await openOneDayOrder(page);
   // urgency: ความเร่งด่วนที่เลือกแทนค่าตั้งต้น (dev-x 30 พ.ย. 2026: ค่าตั้งต้น Elective → API ปฏิเสธ "unknown activity request urgency priority: elective")
@@ -530,6 +538,8 @@ export async function addTreatmentNote(page: Page, visit: ErVisit, opts: { code?
     await pick(options(page).filter({ hasText: new RegExp(`^${escapeRe(wanted)}$`) }).first());
   } : undefined);
   await submitOrders(page, [], { resume: true });
+  return item;
+  }
 
   await gotoActivityTaskList(page, room);
   const panel = main(page);
@@ -556,7 +566,7 @@ export async function addTreatmentNote(page: Page, visit: ErVisit, opts: { code?
     await expectOk(await assigned, 'กำหนดสถานที่ทำหัตถการ');
   }
   const checkIn = await runActivityTaskAction(page, row, 'เช็คอิน');
-  expect(checkIn.status(), `เช็คอินงานหัตถการ ${checkIn.status()}`).toBeLessThan(300);
+  expect(checkIn.status(), `เช็คอินงานหัตถการ ${checkIn.status()} ${(await checkIn.text().catch(() => '')).slice(0, 300)}`).toBeLessThan(300);
 
   await panel.getByRole('tab', { name: /^กำลังดำเนินการ/ }).click();
   await expect(row).toBeVisible({ timeout: 30_000 });
@@ -681,7 +691,8 @@ export interface MedicineOrdered {
  * อ่านย้อนหลัง: `GET /cortex-api/patients/<HN>/drug-profile?statuses=ACTIVE,UNKNOWN` (Drug profile)
  */
 export async function orderMedicine(page: Page, visit: ErVisit, code = 'med0000008'): Promise<MedicineOrdered> {
-  if (!/^med000000[5-8]$/.test(code)) throw new Error(`ยาบน dev-x ใช้ได้เฉพาะ med0000005–med0000008 (R25) — ได้ ${code}`);
+  // R25 ใช้กับ dev-x · SBH Prod (SBH-3932 15 ธ.ค. 2026 ผู้ใช้อนุญาตสั่งจริง) ใช้รหัสที่ค้นยืนยันบน Prod แล้ว
+  if (!new URL(page.url() || 'https://x').host.includes('srbrhospital') && !/^med000000[5-8]$/.test(code)) throw new Error(`ยาบน dev-x ใช้ได้เฉพาะ med0000005–med0000008 (R25) — ได้ ${code}`);
   await gotoVisit(page, visit);
   await openOneDayOrder(page);
   await addMedicineToCart(page, code);

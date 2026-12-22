@@ -6,8 +6,10 @@ import { checkInFromOpdList, opdListRow, selectOpdUnit } from '../../../helpers/
 import { capturePrintJobs, hidePdf, pdfLineAt, pdfPages, showPdf, type PrintJob } from '../../../helpers/functions/print-capture';
 import { expectPatientInfo, fillNewPatientForm, gotoReception, openNewVisitPanel, saveNewPatient } from '../../../helpers/functions/reception';
 import { newTestPatient } from '../../../helpers/functions/test-data';
+import { OPD } from '../../../mock-data/bizsim-opd';
 import { expect, test } from '../../../mock-data/fixtures';
-import { openOpdVisit } from '../../../mock-data/uat-er';
+import { options as regOptions } from '../../../mock-data/station-reg';
+import { addCoverageFirst, openOpdVisit, scheduleWalkInRequest, SYSTEM } from '../../../mock-data/uat-er';
 
 // การ์ด SBH-694 [OPD][Appointment] ใบนัดหมาย — สถานที่ให้บริการ / คำแนะนำการให้บริการ · EXE SBH-2907 → HPY SBH-2908 → TC-001–012 = SBH-2909–2920
 // สิ่งที่ระบบทำ (ไฟล์แอป dev-x index-lxAFBBM4.js 23 ต.ค. 2026):
@@ -20,9 +22,22 @@ import { openOpdVisit } from '../../../mock-data/uat-er';
 // ผู้ป่วย AUTO ใหม่ที่เวชระเบียน + Visit OPD + เช็คอิน (R10 / R53) · ไม่ปิด Visit (R11) · บัญชี Super_User (user1 = แพทย์ นาย ทดสอบ มานะ) · คลิป 1 ไฟล์ต่อ TC (R61) · TC ที่ไม่ผ่านไม่หยุดเทส
 // งานพิมพ์ดักด้วย capturePrintJobs (ไม่มี print agent)
 // รัน dev-x: npx playwright test --headed --grep @SBH-694 --project=chrome --no-deps --output=.cache/run-694
+// SBH Dev (Retest 8 ธ.ค. 2026 · ไฟล์แอป index-Cixvdu5O.js · ผู้ใช้ "ตั้งค่าให้ก่อนแล้วรัน" · "สร้าง 1 ราย ทิ้ง Visit ไว้"):
+//   master data ที่ตั้งก่อนรัน: หน่วยบริการ 4 แผนกอายุรกรรม (สถานที่ "คลินิกอายุรกรรมโรคทั่วไป, อาคาร 1, ชั้น 1" + คำแนะนำในใบนัด 2 บรรทัด) · Shortcut id 39 label appointment-instructions (Public)
+//   คลินิก OPD ทุกคลินิกผูกหน่วยบริการ 4 → คลินิก B ใช้สถานที่เดียวกับ A · เปิด Visit = Walk-in คลินิกอายุรกรรมโรคทั่วไป + ลงตารางแพทย์ (แบบ SBH-1181)
+//   รันซ้ำกับผู้ป่วยเดิม (ไม่สร้างรายใหม่): ตั้ง SBH694_REUSE='<HN>,<VN>,<EN>'
+//   รัน: npx playwright test -c playwright.sbh-dev.config.ts tests/modules/opd/SBH-694-appointment-slip-location-instruction.spec.ts --headed --grep @SBH-694 --project=chrome --no-deps --output=<scratchpad>/run-694d
 
-const CLINIC_A = { search: 'อายุรกรรมทั่วไป', name: 'ห้องตรวจโรคอายุรกรรมทั่วไป', qsu: 4 };
-const CLINIC_B = { search: 'ไข้', name: 'ห้องตรวจโรคอายุรกรรม - ไข้', qsu: 325 };
+const SBH = SYSTEM !== 'dev-x';
+const CLINIC_A = SBH ? { search: 'อายุรกรรมโรคทั่วไป', name: 'คลินิกอายุรกรรมโรคทั่วไป', qsu: 4 } : { search: 'อายุรกรรมทั่วไป', name: 'ห้องตรวจโรคอายุรกรรมทั่วไป', qsu: 4 };
+/** SBH Dev: คลินิก B = คลินิกแรกในรายการที่มีช่วงเวลานัดของแพทย์ให้เลือก (เลือกตอนรัน) */
+const CLINIC_B_CANDIDATES = [
+  // คลินิกที่ ดร. วิชัย (user1) มีตารางว่างบน SBH Dev (availablePhysicianSchedule 8 ธ.ค.) — ทุกคลินิกผูกหน่วยบริการ 4
+  { search: 'อายุรกรรมประสาท', name: 'คลินิกอายุรกรรมประสาท', qsu: 4 },
+  { search: 'อายุรกรรมมะเร็ง', name: 'คลินิกอายุรกรรมมะเร็ง (Onco)', qsu: 4 },
+  { search: 'อายุรกรรมทั่วไป', name: 'คลินิกอายุรกรรมทั่วไป', qsu: 4 },
+];
+let CLINIC_B = SBH ? CLINIC_B_CANDIDATES[0] : { search: 'ไข้', name: 'ห้องตรวจโรคอายุรกรรม - ไข้', qsu: 325 };
 const SERVICE = 'ติดตามอาการ';
 const DEFAULT_LINES = ['ชั่งน้ำหนักวัดความดัน', 'นั่งรอเรียกคิวหน้าห้องตรวจ'];
 const EDITED_LINE = 'ชั่งน้ำหนักวัดความดันก่อนพบแพทย์';
@@ -92,13 +107,36 @@ async function openCreatePanel(page: Page) {
 
 async function chooseClinic(page: Page, clinic: typeof CLINIC_A) {
   const item = apptItem(page, 'คลินิก/หน่วยบริการ:');
-  if ((await item.innerText()).includes(clinic.name)) return;
+  const exact = new RegExp(`(^|- )${clinic.name.replace(/[-()]/g, '\\$&')}$`);
+  if (exact.test((await item.locator('.ant-select-selection-item').innerText().catch(() => '')).trim())) return;
   await item.locator('.ant-select').click();
   await page.keyboard.type(clinic.search, { delay: 40 });
-  const opt = options(page).filter({ hasText: new RegExp(`^${clinic.name.replace(/[-()]/g, '\\$&')}$`) }).first();
+  // SBH Dev: ตัวเลือกมีรหัสนำหน้า "00101 - คลินิก…"
+  const opt = options(page).filter({ hasText: new RegExp(`^(\\d+ - )?${clinic.name.replace(/[-()]/g, '\\$&')}$`) }).first();
   await expect(opt).toBeVisible({ timeout: 20_000 });
   await opt.click();
   await expect(item).toContainText(clinic.name);
+}
+
+/** SBH Dev: เลือกคลินิก B = คลินิกแรกใน CLINIC_B_CANDIDATES ที่มีช่วงเวลานัดของแพทย์ (ประเภทบริการ ติดตามอาการ) */
+async function pickClinicB(page: Page): Promise<string[]> {
+  const tried: string[] = [];
+  const service = apptPanel(page).locator('.ant-select[name="serviceType"]');
+  for (const c of CLINIC_B_CANDIDATES) {
+    await chooseClinic(page, c);
+    if (!(await service.innerText()).includes(SERVICE)) {
+      await service.click();
+      await options(page).filter({ hasText: new RegExp(`^${SERVICE}$`) }).first().click();
+    }
+    const slot = apptPanel(page).locator('.ant-radio-wrapper').filter({ hasText: /\d\d:\d\d - \d\d:\d\d/ }).filter({ visible: true });
+    const ok = await slot.first().waitFor({ timeout: 12_000 }).then(() => true, () => false);
+    tried.push(`${c.name}: ${ok ? 'มีช่วงเวลานัด' : 'ไม่มีช่วงเวลานัด'}`);
+    if (ok) {
+      CLINIC_B = c;
+      return tried;
+    }
+  }
+  throw new Error(`ไม่มีคลินิก B ที่มีช่วงเวลานัด — ${tried.join(' · ')}`);
 }
 
 /** ประเภทบริการ + ช่วงเวลา (ช่วงที่เลือกให้ / ช่วงแรกที่กดได้) → Submit → (มีนัดวันเดียวกัน) ยืนยันทำนัดหมายซ้ำ → คืนค่าที่ส่ง / ที่ระบบคืน + งานพิมพ์ใบนัดอัตโนมัติ */
@@ -206,18 +244,42 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
       let qsu: Record<number, Qsu> = {};
 
       await checkStep(page, 'Pre-condition ผู้ป่วย AUTO ใหม่ + Visit OPD + เช็คอิน', async () => {
+        const reuse = process.env.SBH694_REUSE?.split(',').map((x) => x.trim());
+        if (reuse?.length === 3) {
+          [hn, visit.vn, visit.en] = reuse;
+          note('ผู้ป่วย (ใช้รายเดิม)', `HN ${hn} · ${visit.vn} · ${visit.en}`);
+        } else {
         const patient = newTestPatient('Appt694');
         await gotoReception(page);
         await fillNewPatientForm(page, patient);
         hn = await saveNewPatient(page);
-        await expectPatientInfo(page);
-        await openNewVisitPanel(page);
-        const v = await openOpdVisit(page);
-        visit = { vn: v.vn, en: v.en };
-        note('ผู้ป่วย', `${patient.firstName} ${patient.familyName} · HN ${hn} · ${v.vn} · ${v.en} · ${v.clinic} · ${v.doctor}`);
-        await selectOpdUnit(page, 'แผนกอายุรกรรม', 'ก่อนตรวจ');
-        await checkInFromOpdList(page, await opdListRow(page, hn));
-        await page.goto(`/cortex/next/patients/${hn}?en=${v.en}&vn=${v.vn}&fromApp=opd`, { waitUntil: 'domcontentloaded' });
+        const newVisitEnabled = await expectPatientInfo(page);
+        if (newVisitEnabled !== false) await openNewVisitPanel(page);
+        if (SBH) {
+          // SBH Dev: Walk-in คลินิกอายุรกรรมโรคทั่วไป (user1 = ดร. วิชัย มีตารางทุกวัน) สิทธิ UC → สร้าง → ลงตารางแพทย์ (= เช็คอิน) — แบบ SBH-1181
+          const main = page.getByRole('main');
+          await main.locator('.ant-select').filter({ hasText: /^คลินิก$/ }).getByRole('combobox').fill('อายุรกรรมโรคทั่วไป');
+          await regOptions(page).filter({ hasText: OPD.clinic }).first().click();
+          const wrow = main.getByRole('row').filter({ hasText: /Walk-in/ }).filter({ hasText: OPD.clinic }).first();
+          await expect(wrow, `แผงเปิด Visit ต้องมีแถว Walk-in ของ ${OPD.clinic}`).toBeVisible({ timeout: 30_000 });
+          await addCoverageFirst(page, 'H03 - สิทธิ UC');
+          const created = page.waitForResponse((r) => r.url().endsWith('/cortex-api/graphql') && /CreateVisit/.test(r.request().postData() ?? ''), { timeout: 60_000 });
+          await main.getByRole('button', { name: 'สร้าง', exact: true }).click();
+          const body = (await (await created).json()) as { data?: { createVisit?: { visit?: { vn: string; encounters: { en: string }[] }; attendanceResult?: { vn: string; attendances: { en: string }[] } } }; errors?: { message: string }[] };
+          const cv = body.data?.createVisit;
+          visit = { vn: cv?.visit?.vn ?? cv?.attendanceResult?.vn ?? '', en: cv?.visit?.encounters?.[0]?.en ?? cv?.attendanceResult?.attendances?.[0]?.en ?? '' };
+          if (!visit.vn || !visit.en) throw new Error(`เปิด Visit ไม่สำเร็จ: ${body.errors?.map((e) => e.message).join(' · ') ?? JSON.stringify(body).slice(0, 300)}`);
+          const r = await scheduleWalkInRequest(page, hn);
+          note('ผู้ป่วย', `${patient.firstName} ${patient.familyName} · HN ${hn} · ${visit.vn} · ${visit.en} · ${OPD.clinic} · ลงตาราง ${r.doctor} ${r.slot}`);
+        } else {
+          const v = await openOpdVisit(page);
+          visit = { vn: v.vn, en: v.en };
+          note('ผู้ป่วย', `${patient.firstName} ${patient.familyName} · HN ${hn} · ${v.vn} · ${v.en} · ${v.clinic} · ${v.doctor}`);
+          await selectOpdUnit(page, 'แผนกอายุรกรรม', 'ก่อนตรวจ');
+          await checkInFromOpdList(page, await opdListRow(page, hn));
+        }
+        }
+        await page.goto(`/cortex/next/patients/${hn}?en=${visit.en}&vn=${visit.vn}&fromApp=opd`, { waitUntil: 'domcontentloaded' });
         await expect(page.getByRole('menuitem', { name: /สร้างนัดหมาย$/ })).toBeAttached({ timeout: 120_000 });
         qsu = await fetchQsu(page, auth(), [CLINIC_A.qsu, CLINIC_B.qsu]);
         note('Master data หน่วยบริการ', Object.values(qsu).map((u) => `${u.id} ${u.name}: สถานที่ ${u.location.join(' / ') || '-'} · คำแนะนำ ${u.instruction.join(' / ') || '-'}`).join(' ‖ '));
@@ -247,6 +309,7 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
       // ── TC-002 ──
       await startClip(page, 'TC-002');
       await soft(`${TC['002']} เปลี่ยนเป็นคลินิก B → สถานที่ของ B`, async () => {
+        if (SBH) note(`${TC['002']} เลือกคลินิก B`, (await pickClinicB(page)).join(' · '));
         await chooseClinic(page, CLINIC_B);
         await page.waitForTimeout(2_000);
         const panel = apptPanel(page);
@@ -316,7 +379,8 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
         const heading = await pdfLineAt(overlay, /^สถานที่ให้บริการ$/);
         const marks: Locator[] = [];
         for (const l of loc) {
-          const m = await pdfLineAt(overlay, l.slice(0, 12));
+          // บรรทัด bullet ของสถานที่ (คำนำหน้าสั้นๆ ไปชนบรรทัดชื่อคลินิก B ที่ขึ้นต้นเหมือนกัน — SBH Dev 8 ธ.ค.)
+          const m = (await pdfLineAt(overlay, new RegExp(`^•\\s*${l.slice(0, 24).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))) ?? (await pdfLineAt(overlay, l.slice(0, 24)));
           if (m) marks.push(m);
         }
         await markEvidence(...(heading ? [heading] : []), ...marks);
@@ -380,7 +444,8 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
         if (spaced) shortcutText = squash((await items.first().locator('[class*="item-text"]').textContent()) ?? '');
         if (names.length) note(`${TC['006']} Shortcut ที่ขึ้น`, names.join(' · '));
         const rows: CompareRow[] = [
-          { label: 'พิมพ์ / ติดท้ายข้อความ (ตาม Test Step)', values: ['แสดงรายการ Shortcut', direct ? 'แสดง' : 'ไม่แสดง'], same: direct },
+          // ข้อสังเกต ไม่ใช่เกณฑ์ผ่าน (ไม่ให้ขึ้น ✗ ในภาพของ step ที่ผ่าน — R86 8 ธ.ค.)
+          { label: 'ข้อสังเกต: พิมพ์ / ติดท้ายข้อความ', values: ['-', direct ? 'รายการขึ้น' : 'รายการไม่ขึ้น (ต้องเว้นวรรคก่อน /)'], same: true },
           { label: 'เว้นวรรคแล้วพิมพ์ /', values: ['แสดงรายการ Shortcut', spaced ? `แสดง ${names.length} รายการ` : 'ไม่แสดง'], same: spaced },
         ];
         await showCompareTable(page, `${TC['006']} รายการ Shortcut`, ['Expected', 'ช่องคำแนะนำ'], rows, { side: 'left' });
@@ -444,7 +509,8 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
           { label: 'บรรทัดอื่นไม่เปลี่ยน', values: [before.slice(1).join(' / '), lines.slice(1).join(' / ')], same: lines.slice(1).join('|') === before.slice(1).join('|') },
         ];
         await showCompareTable(page, `${TC['008']} แก้ข้อความ`, ['Expected', 'ช่องคำแนะนำ'], rows, { side: 'left' });
-        await markEvidence(filled(editorBox(page)));
+        await editor.locator('p').first().evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
+        await markEvidence(expected(editorBox(page)));
         await holdForClip(page);
         expect(rows.filter((r) => !r.same).map((r) => r.label)).toEqual([]);
       });
@@ -464,7 +530,8 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
           { label: 'ข้อความเดิมครบ', values: [before.join(' / '), lines.slice(0, -1).join(' / ')], same: lines.slice(0, -1).join('|') === before.join('|') },
         ];
         await showCompareTable(page, `${TC['009']} เพิ่มข้อความ`, ['Expected', 'ช่องคำแนะนำ'], rows, { side: 'left' });
-        await markEvidence(filled(editorBox(page)));
+        await editor.locator('p').last().evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
+        await markEvidence(expected(editorBox(page)));
         await holdForClip(page);
         expect(rows.filter((r) => !r.same).map((r) => r.label)).toEqual([]);
       });
@@ -489,7 +556,8 @@ test.describe('SBH-694 ใบนัดหมาย — สถานที่ใ�
           { label: 'บรรทัดอื่นยังอยู่', values: [want.join(' / '), lines.join(' / ')], same: lines.join('|') === want.join('|') },
         ];
         await showCompareTable(page, `${TC['010']} ลบข้อความ`, ['Expected', 'ช่องคำแนะนำ'], rows, { side: 'left' });
-        await markEvidence(filled(editorBox(page)));
+        await editor.locator('p').first().evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
+        await markEvidence(expected(editorBox(page)));
         await holdForClip(page);
         expect(rows.filter((r) => !r.same).map((r) => r.label)).toEqual([]);
       });

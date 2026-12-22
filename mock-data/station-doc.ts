@@ -209,7 +209,7 @@ export async function closePanelTab(page: Page, name: string) {
 
 /** ตัวแสดง PDF ของแถวเอกสาร → ปุ่ม Print → ภาพหน้าที่จะพิมพ์ (`.rpv-print__zone`) */
 export async function viewAndPrint(page: Page, row: Locator): Promise<{ viewer: Locator; viewerText: string; printCalls: number; printImages: string[]; error?: string }> {
-  await row.getByRole('button', { name: 'View' }).click();
+  await row.getByRole('button', { name: /^(View|ดูข้อมูล)$/ }).click(); // SBH Dev (8 ธ.ค.) ปุ่มชื่อ ดูข้อมูล
   const viewer = page.locator('.ant-modal-container').filter({ visible: true }).last();
   await expect(viewer).toBeVisible({ timeout: 30_000 });
   const err = viewer.locator('.rpv-core__doc-error-text');

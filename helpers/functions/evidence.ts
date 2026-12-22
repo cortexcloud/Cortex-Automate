@@ -42,7 +42,7 @@ export function checkStep<T>(page: Page, title: string, body: () => Promise<T>):
 }
 
 /** ป้ายบนกรอบแดง (R23): ข้อมูลที่กรอก · ปุ่มที่กด · ข้อความแจ้งเตือนหลังกด · Expected Result */
-export type EvidenceLabel = 'กรอก' | 'กด' | 'แจ้งเตือน' | 'Expected';
+export type EvidenceLabel = 'กรอก' | 'กด' | 'แจ้งเตือน' | 'Expected' | 'Actual';
 /** `note` = คำอธิบายสั้นต่อท้ายป้าย (24 ต.ค. 2026 — ผู้ใช้ทักว่าภาพ Expected ไม่สื่อความหมาย): ป้ายจะเป็น `Expected: บัญชียา = NED` แทน `Expected` เฉยๆ */
 export type EvidenceMark = { target: Locator; label?: EvidenceLabel; note?: string };
 
@@ -52,6 +52,8 @@ export const filled = mark('กรอก');
 export const clicked = mark('กด');
 export const alerted = mark('แจ้งเตือน');
 export const expected = mark('Expected');
+/** สิ่งที่ระบบแสดงจริงในภาพ Fail (ไม่ใช่ Expected) — ตรวจหลักฐาน PHA-015 4 ธ.ค. 2026: กล่อง error ติดป้าย Expected ทำให้อ่านผิด */
+export const actualMark = mark('Actual');
 
 /** ค้างจอหลังตีกรอบ / ขึ้นตารางเทียบ (มิลลิวินาที) — env `EVIDENCE_HOLD_MS` · 0 = ปิด (เช่น รันสำรวจ) · ตั้งต้น 1200 = holdForClip() */
 const HOLD_MS = process.env.EVIDENCE_HOLD_MS === undefined ? 1_200 : Math.max(0, Number(process.env.EVIDENCE_HOLD_MS) || 0);

@@ -1,0 +1,96 @@
+{
+    "refer_out_no": "0117/69",
+    "his_id": "ea80c6fd-718d-494e-b3a3-9d3ab641358f",
+    "refer_expire_type": "date",
+    "refer_date": "2026-12-21 19:10",
+    "refer_expire_date": "2027-01-20 23:59",
+    "hcode_origin": "22810",
+    "hcode_destination": "10661",
+    "opd_or_ipd": "IPD",
+    "patient_type": "3",
+    "emergency": "2",
+    "doctor_cid": "1101700203450",
+    "medical_coverage": {
+        "maininscl": "UCS",
+        "ref_name": "สิทธิหลักประกันสุขภาพแห่งชาติ",
+        "hcode_main": "10661",
+        "hcode_sub": "10695",
+        "no": "13475",
+        "hcode_payment": "10661"
+    },
+    "hospital_origin_phone": "022577000",
+    "patient": {
+        "profile": {
+            "hn": "UAT000117",
+            "cid": "1101700205177",
+            "title_name": "นาย",
+            "first_name": "UAT",
+            "middle_name": "",
+            "last_name": "MANUAL-05",
+            "gender": "M",
+            "birthdate": "1990-05-15",
+            "mobile_no": "0812349929"
+        },
+        "address": {
+            "no": "137/10",
+            "village_no": "1",
+            "street": "ถนนพระราม 4",
+            "subdistrict": "ลุมพินี",
+            "district": "ปทุมวัน",
+            "province": "กรุงเทพมหานคร",
+            "remark": "ข้อมูลสมมติสำหรับ UAT"
+        }
+    },
+    "request_type": "1",
+    "record_illness_past": "ปฏิเสธโรคประจำตัว · ปฏิเสธแพ้ยา",
+    "record_illness_present": "ปวดท้องรอบสะดือ 1 วัน ย้ายมาปวดท้องน้อยขวา มีไข้ คลื่นไส้",
+    "test_results": "WBC 16,800 | Neutrophil 86% | Tenderness RLQ, rebound tenderness +",
+    "initial_diagnosis_free_text": "Suspected acute appendicitis",
+    "initial_diagnosis": [
+        {
+            "icd10": "K35.3",
+            "dx_name": "Acute appendicitis with localized peritonitis",
+            "dx_type": "PP"
+        }
+    ],
+    "procedure": [],
+    "medication_history": [
+        {
+            "start_time": "2026-12-21 18:40",
+            "end_time": "2026-12-21 18:40",
+            "code": "NSS1000",
+            "name": "0.9% NSS 1000 ml",
+            "description": "IV 100 ml/hr"
+        }
+    ],
+    "treatment_provided": "NPO, IV fluid, ส่งต่อพบศัลยแพทย์",
+    "reason_refer": "ส่งต่อศัลยแพทย์เพื่อประเมินผ่าตัด",
+    "more_detail": "ข้อมูลสมมติสำหรับทดสอบ UAT | ใบส่งตัวสำหรับทำคู่มือ ER",
+    "infective_disease": "",
+    "vital_sign": {
+        "systolic_bp": "132",
+        "diastolic_bp": "84",
+        "heart_rate": "104",
+        "oxygen_saturation": "98",
+        "pain_score": "7",
+        "respiratory_rate": "20",
+        "temperature": "38.2",
+        "e": "4",
+        "v": "5",
+        "m": "6",
+        "weight": "68",
+        "height": "172",
+        "entry_datetime": "2026-12-21 19:10"
+    },
+    "is_signing": false,
+    "is_test_signing": false,
+    "is_close_qrcode_signing": false,
+    "signature": [],
+    "illness_file_list": [
+        {
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAPAAAACgCAIAAAC9uXYyAAABRUlEQVR42u3SMQ0AAAgEsfcvkJEZGahgIU2q4HKpHngjEmBoMDQYGgyNocHQYGgwNBgaQ4OhwdBgaDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYGQ4OhMTQYGgwNhgZDY2gwNBgaDI2hwdBgaDA0GBpDg6HB0GBoMDSGBkODocHQYGgMDYYGQ4OhwdAYGgwNhgZDg6ExNBgaDA2GBkNjaDA0GBoMDYbG0GBoMDQYGkODocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaQ6uAocHQYGgwNIYGQ4OhwdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoMDYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBgaDA0hgZDg6HB0GBoDA2GBkPDjQUzwH7qLGW4UQAAAABJRU5ErkJggg==",
+            "file_name": "lab-result.png",
+            "file_type": "LAB"
+        }
+    ]
+}

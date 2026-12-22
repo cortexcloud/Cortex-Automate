@@ -1,7 +1,14 @@
 import { type Page, type Response } from '@playwright/test';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { gotoCashierAccount } from '../../../helpers/functions/cashier';
+import { addChargeItems, closeVisitAtCashier, gotoCashierAccount, payAllInCash } from '../../../helpers/functions/cashier';
+import { createAdmissionWithoutBed, createAdmitRequest, nurseSubmitAdmitDraft } from '../../../helpers/functions/er-admit';
+import { addTreatmentNote, addVaccine, createAppointment, createPrescriptionEr, orderLabAndImaging, orderMedicine, orderThalassemia, reconcileMed } from '../../../helpers/functions/sbh3932-data';
+import { finishLabTask, firstLabTaskId, labList } from '../../../mock-data/station-lab';
+import { dispenseOpenRx, openPharmacy, openRx, rxStep } from '../../../mock-data/station-pha';
+import { fillVaccine, openVaccineDialog } from '../../../mock-data/station-act';
+import { cancelAppt, historyRows, openHistory, thaiDate } from '../../../mock-data/station-apt';
+import { ipdDischarge, putToBed } from '../../../helpers/functions/ipd-admit';
 import { confirmOpenErVisit, dismissToast, expectOk, gotoErDashboard, waitForApi, type ErVisit } from '../../../helpers/functions/er';
 import { trackAuthorization } from '../../../helpers/functions/er-report';
 import { physicianNotePanel, physicianNoteSaveButton, waitPhysicianNoteForm } from '../../../helpers/functions/er-physician-note';
@@ -25,7 +32,8 @@ const STATE_FILE = path.join(ROOT, '.cache/3932/state-sbh-prod.json');
 const CLOSED_LOG = path.join(ROOT, 'mock-data/closed-visits.md');
 type Person = { label: string; name: string; hn: string; vn?: string; en?: string; cid?: string; steps: string[]; data?: Record<string, string[]>; patient?: NewPatient };
 type State = Record<string, Person>;
-const ALIASES: Record<string, string[]> = { P1: ['P3', 'P4', 'P5'], S1: ['S3', 'S4', 'S5n'], S8: ['S11'] };
+// Retest 15 ธ.ค. 2026: + P2 / S2a (TC-042 · HN รองตัวที่ 2 = S2b ของจริง) · S6 / S7d เป็นผู้ป่วยของตัวเอง
+const ALIASES: Record<string, string[]> = { P1: ['P2', 'P3', 'P4', 'P5'], S1: ['S2a', 'S3', 'S4', 'S5n'], S8: ['S11'] };
 
 const readState = (): State => (existsSync(STATE_FILE) ? (JSON.parse(readFileSync(STATE_FILE, 'utf8')) as State) : {});
 function saveState(st: State) {
@@ -158,6 +166,32 @@ async function openNoteOverview(page: Page, visit: ErVisit) {
   await expect(overview, 'กดเมนูขวา Overview แล้วต้องมีแผง Clinical Information').toBeVisible({ timeout: 60_000 });
 }
 
+/** ER Physician Note บน Prod (ตามที่ผ่านใน Retest SBH-4505 1 ธ.ค.): กรอก PE + GA ก่อน → Diagnosis K30 → บันทึก 1 ครั้ง */
+const TRIAGE_ILLNESS = 'ปวดท้องใต้ลิ้นปี่ 2 ชั่วโมงก่อนมา คลื่นไส้ ไม่มีไข้ (UAT)';
+async function noteWithPe(page: Page, visit: ErVisit): Promise<Record<string, string[]>> {
+  const text = { illness: 'AUTO-3932 ปวดท้องใต้ลิ้นปี่ 1 วัน ไม่มีไข้', pe: 'AUTO-3932 PE หน้าท้องนุ่ม กดเจ็บใต้ลิ้นปี่เล็กน้อย', ga: 'AUTO-3932 GA รู้สึกตัวดี', dxNote: 'AUTO-3932 สรุปวินิจฉัย อาหารไม่ย่อย' };
+  const panel = physicianNotePanel(page);
+  const pe = panel.locator('physical-examination-freetext-general-v1').first();
+  const editor = pe.locator('[contenteditable="true"]').first();
+  const cells = pe.locator('input:not([type="file"]):not([type="color"]):not([type="checkbox"])');
+  await openNoteOverview(page, visit);
+  await waitPhysicianNoteForm(page);
+  await expect(editor, 'ช่องข้อความ PE ต้องขึ้น').toBeVisible({ timeout: 60_000 });
+  await expect(cells.nth(1), 'แถว GA ต้องขึ้น').toBeVisible({ timeout: 30_000 });
+  await editor.click();
+  await page.keyboard.type(text.pe, { delay: 25 });
+  await cells.nth(1).click();
+  await cells.nth(1).pressSequentially(text.ga, { delay: 25 });
+  await page.keyboard.press('Tab');
+  await expect(editor).toContainText(text.pe);
+  await page.waitForTimeout(3_000);
+  const r = await savePhysicianNoteFull(page, { dx: 'K30', chip: false, illness: text.illness, diagnosisNote: text.dxNote, otherText: '', saveTries: 1 });
+  console.log(`  Physician Note บันทึกแล้ว · Diagnosis ${r.dx}`);
+  await page.waitForTimeout(5_000);
+  // Present illness ใช้ช่องเดียวกับฟอร์มคัดกรอง — คัดกรองเติมไว้แล้ว ฟอร์มแพทย์จึงข้าม ("มีค่าเดิม") → ค่าที่บันทึกจริง = ข้อความของคัดกรอง (Prod 15 ธ.ค. TC-009)
+  return { diagnosis: ['K30'], notes: [TRIAGE_ILLNESS, text.pe] };
+}
+
 test.describe('SBH-3932 เตรียมผู้ป่วยใหม่ (SBH Prod)', () => {
   test.skip(SYSTEM !== 'sbh-prod', 'เฉพาะ SBH Prod (Dev-X ใช้ SBH-3932-prep.spec.ts)');
   test.describe.configure({ timeout: 1_200_000 });
@@ -230,12 +264,255 @@ test.describe('SBH-3932 เตรียมผู้ป่วยใหม่ (SBH
     });
   });
 
+  // Retest 15 ธ.ค. 2026 (R292 "ครบทุกใบจริงๆ"): B ได้ข้อมูลครบข้อ G บน Prod — สั่งจริง (ยา / Lab / Imaging / ธาลัสซีเมีย / หัตถการ) + ลงผล Lab + ใบยา
+  // รหัสค้นยืนยันบน Prod 15 ธ.ค. (graphql SearchOrderItems): ASPIRIN MED0000489 · CBC H001 · CHEST IMG0000012 · Hb Typing H021 · ทำแผล ACT0004950 (ECG ACT0005224 ไม่มีหน่วยปลายทางบน Prod)
+  // Patho: Prod ไม่มีหมวดสั่ง (SBH-1638) → ไม่สั่ง (TC-022 ตรวจไม่ได้ · TC-021 Canceled) · ขั้นล้ม = จดแล้วทำขั้นถัดไป · ขั้นที่ส่งคำสั่งจด `<ขั้น>-started` ก่อนกด (รันซ้ำไม่สั่งซ้ำ)
+  test('B (S1) ข้อมูลครบข้อ G: Physician Note · วัคซีน · Reconcile · นัด · ยา · Lab + ผล · Imaging · ธาลัสซีเมีย · หัตถการ · ใบยา (Visit ยังเปิด)', { tag: ['@SBH-3932-PROD-B2'] }, async ({ page }) => {
+    test.setTimeout(3_600_000);
+    const auth = await preflight(page);
+    const st = readState();
+    expect(st.S1?.steps ?? [], 'ต้องเตรียม B ส่วนแรก (-B) ก่อน').toContain('history-ud');
+    expect(st.S1.steps, 'Visit ของ B ต้องยังเปิด').not.toContain('closed');
+    const visit = visitOf(st.S1);
+    const failed: string[] = [];
+    const stage = async (step: string, body: () => Promise<Record<string, string[]> | void>, opts: { needs?: string[]; guard?: boolean } = {}) => {
+      if (st.S1.steps.includes(step)) return;
+      const missing = (opts.needs ?? []).filter((n) => !st.S1.steps.includes(n));
+      if (missing.length) return void failed.push(`${step}: รอ ${missing.join(', ')}`);
+      if (opts.guard && st.S1.steps.includes(`${step}-started`)) return void failed.push(`${step}: เคยเริ่มส่งแล้ว ไม่รู้ผล — ตรวจในระบบก่อน ห้ามส่งซ้ำ`);
+      try {
+        await once(st, 'S1', step, async () => {
+          if (opts.guard) {
+            st.S1.steps.push(`${step}-started`);
+            saveState(st);
+          }
+          return body();
+        });
+      } catch (e) {
+        const message = String((e as Error).message ?? e).replace(/\[[0-9;]*m/g, '').split('\n')[0].slice(0, 300);
+        console.log(`  ✗ ${step}: ${message}`);
+        failed.push(`${step}: ${message}`);
+        await page.screenshot({ path: path.join(ROOT, `.cache/3932/prod-b2-error-${step}.png`) }).catch(() => undefined);
+      }
+    };
+    await expectTriaged(page, auth(), visit.en);
+    await stage('note', async () => noteWithPe(page, visit), { guard: true });
+    await stage('vaccine', async () => {
+      // Prod 15 ธ.ค. 2026: ชื่อวัคซีนพิมพ์เอง · ตำแหน่งที่ฉีด / วิธีฉีด ไม่มีตัวเลือก → ใช้ตัวกรอกของหมวด ACT (Station-OPD ACT-003 บันทึกผ่านบน Prod)
+      await gotoVisit(page, visit);
+      const dialog = await openVaccineDialog(page);
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
+      await fillVaccine(page, dialog, `${Number(today.slice(0, 4)) + 543}/${today.slice(5, 7)}/${today.slice(8)}`);
+      const name = 'Influenza AUTO-3932';
+      await dialog.locator('#vaccineName').fill(name);
+      await dialog.locator('#note').fill('AUTO-3932 วัคซีน');
+      const res = page.waitForResponse((r) => r.request().method() === 'POST' && /\/patients\/\d+\/vaccines/.test(r.url()), { timeout: 60_000 });
+      await dialog.getByRole('button', { name: /^บันทึก$/ }).click();
+      const saved = await res;
+      expect(saved.status(), `บันทึกวัคซีน ${saved.status()} ${(await saved.text().catch(() => '')).slice(0, 200)}`).toBeLessThan(300);
+      console.log(`  วัคซีน ${name} · ${today}`);
+      return { vaccine: [name] };
+    }, { guard: true });
+    await stage('reconcile', async () => {
+      // Prod 15 ธ.ค.: TMT ค้น "aspirin 81" ไม่เจอ → ลองหลายคำ (ล้มก่อนกดยืนยัน = ไม่มีอะไรบันทึก)
+      let r: Awaited<ReturnType<typeof reconcileMed>> | undefined;
+      for (const drugSearch of ['aspirin', 'ASPENT', 'amlodipine', 'AMLOPINE']) {
+        r = await reconcileMed(page, visit, { drugSearch, remark: 'AUTO-3932 Reconcile' }).catch((e: Error) => {
+          if (!/ใน TMT ต้องเจอ/.test(e.message)) throw e;
+          console.log(`    Reconcile ค้น "${drugSearch}" ไม่เจอ`);
+          return undefined;
+        });
+        if (r) break;
+      }
+      if (!r) throw new Error('Reconcile: ค้นยาใน TMT ไม่เจอทุกคำ');
+      console.log(`  Reconcile ${r.drug}`);
+      return { reconcile: [r.drug.split(/\s+/)[0]] };
+    }, { guard: true });
+    await stage('appointment', async () => {
+      const a = await createAppointment(page, visit, { note: 'AUTO-3932 นัดติดตามอาการ' });
+      console.log(`  นัด ${a.appointmentId} · ${a.date} ${a.slot} · ${a.clinic}`);
+      return { appointment: ['AUTO-3932 นัดติดตามอาการ'] };
+    }, { guard: true });
+    await stage('medication', async () => {
+      const m = await orderMedicine(page, visit, 'MED0000489');
+      console.log(`  ยา ${m.row}`);
+      return { medication: ['ASPIRIN'], drugProfile: ['ASPIRIN'] };
+    }, { guard: true, needs: ['note'] });
+    await stage('lab-imaging', async () => {
+      const o = await orderLabAndImaging(page, visit, ['H001', 'IMG0000012']);
+      console.log(`  Lab / Imaging ${o.items.map((i) => `${i.code} ${i.label}`).join(' · ')} · Specimen ${JSON.stringify(o.specimens).slice(0, 200)}`);
+      return { lab: ['Complete blood count'], imaging: ['CHEST'] };
+    }, { guard: true, needs: ['note'] });
+    // Prod 15 ธ.ค. 2026: schema graphql ไม่มีฟิลด์ Lab.isThalassemia (สั่งธาลัสซีเมียไม่ได้ · H021 ไม่ใช่ธาลัส) · API ประวัติธาลัสตอบ items ว่าง → ไม่สั่ง (TC ข้อธาลัสตรวจไม่ได้)
+    if (process.env.SBH3932_THAL) await stage('thalassemia', async () => {
+      const t = await orderThalassemia(page, visit, { code: process.env.SBH3932_THAL, note: 'AUTO-3932 Thalassemia' });
+      console.log(`  ธาลัสซีเมีย ${t.code} ${t.name} · ${JSON.stringify(t.history).slice(0, 200)}`);
+      return { thalassemia: [t.code] };
+    }, { guard: true, needs: ['note'] });
+    await stage('procedure', async () => {
+      const t = await addTreatmentNote(page, visit, { code: 'ACT0004950', room: 'ห้องทำแผล (mock)', note: 'AUTO-3932 ทำแผลแห้ง', urgency: /^(Routine|ปกติ|Urgent|Stat)/i, ...(st.S1.steps.includes('procedure-ordered') ? { ordered: 'การทำแผล' } : {}) });
+      console.log(`  หัตถการ ${t.procedure} · ${t.room} · ${t.performedAt}`);
+      return { procedure: [t.procedure.split(/\s+/)[0]] };
+    }, { needs: ['note'] }); // 15 ธ.ค.: รอบแรกสั่งแล้ว (procedure-ordered) ค้างหน้าเลือกห้อง → ทำต่อโดยไม่สั่งซ้ำ
+    // Prod 15 ธ.ค. 2026: เช็คอินงาน Lab แล้วขึ้น "LIS: INTERNAL_ERROR" ปุ่ม เก็บแล้ว กดไม่ได้ → ลงผล Lab ไม่ได้ (ใส่ SBH3932_LABRESULT=1 เมื่อ LIS กลับมา)
+    if (process.env.SBH3932_LABRESULT) await stage('lab-result', async () => {
+      await labList(page, visit.hn);
+      const id = await firstLabTaskId(page);
+      if (!id) throw new Error(`ไม่พบงาน Lab ของ HN ${visit.hn} ในแท็บ รอเช็คอิน`);
+      const r = await finishLabTask(page, visit.hn, id, {});
+      console.log(`  งาน Lab ${id}: ${r}`);
+      const sp = await page.request.get(`/cortex-api/lab-tasks/specimen-containers?hn=${visit.hn}&status=collected`, { headers: { authorization: auth() } });
+      console.log(`  Specimen ที่เก็บแล้ว ${sp.status()} ${(await sp.text()).slice(0, 400)}`);
+      return { labTask: [String(id)] };
+    }, { guard: true, needs: ['lab-imaging'] });
+    await stage('prescription', async () => {
+      const rx = await createPrescriptionEr(page, visit.hn, 'ห้องยาชั้น 1');
+      console.log(`  ใบยา ${rx.prescriptionId} · ${rx.room} ช่อง ${rx.counter}`);
+      return { prescriptionId: [rx.prescriptionId] };
+    }, { guard: true, needs: ['medication'] });
+    console.log(`\n===== B ${visit.hn} เสร็จ: ${st.S1.steps.join(', ')}${failed.length ? `\n===== ค้าง:\n  ${failed.join('\n  ')}` : ''}`);
+    expect(failed, 'ขั้นที่ยังไม่สำเร็จ').toEqual([]);
+  });
+
+  // ปิด Visit ของ B หลัง TC-033: มียอด = ชำระเงินสด ≤ 500 บาท (R292) → จ่ายยาที่ห้องยาชั้น 1 → ปิด Visit
   test('ปิด Visit ของ B (หลัง TC-033)', { tag: ['@SBH-3932-PROD-CLOSE-B'] }, async ({ page }) => {
+    test.setTimeout(1_800_000);
     const auth = await preflight(page);
     const st = readState();
     expect(st.S1?.steps ?? [], 'ต้องเตรียม B ครบก่อน').toContain('history-ud');
     expect((await fetchLinks(page, auth(), st.S1.hn)).role, 'B ต้องยังไม่เชื่อมโยง').toBe('NONE');
-    await once(st, 'S1', 'closed', () => closeZeroBalance(page, st.S1));
+    const p = st.S1;
+    await once(st, 'S1', 'paid', async () => {
+      await gotoCashierAccount(page, p.hn, p.vn!);
+      await page.waitForTimeout(5_000);
+      const invoiceAll = page.getByRole('main').getByRole('button', { name: 'สร้างใบแจ้งหนี้ทั้งหมด' });
+      if (!(await invoiceAll.isEnabled().catch(() => false))) return console.log('  B ไม่มีรายการรอสร้างใบแจ้งหนี้');
+      const paid = await payAllInCash(page, { maxAmount: 500 });
+      console.log(`  B ชำระเงินสด ${paid.amount} บาท · ใบเสร็จ ${paid.receiptId}`);
+      return { paid: [String(paid.amount)] };
+    });
+    const rx = p.data?.prescriptionId?.[0];
+    if (rx) await once(st, 'S1', 'dispensed', async () => {
+      await openPharmacy(page);
+      await openRx(page, p.hn, rx, 'ใบยารอจัด');
+      console.log(`  จัดยา ${await rxStep(page, rx, 'จัดยาแล้ว', 'pack')}`);
+      await openRx(page, p.hn, rx, 'ใบยาจัดแล้ว');
+      console.log(`  ยืนยันรอจ่าย ${await rxStep(page, rx, 'ยืนยันรอจ่าย', 'verify')}`);
+      await openRx(page, p.hn, rx, 'ใบรอจ่าย');
+      const d = await dispenseOpenRx(page, rx);
+      console.log(`  จ่ายยา ${d.status} · ${d.review}`);
+      expect(d.status, 'จ่ายยาต้องสำเร็จ').toBeLessThan(300);
+    });
+    await once(st, 'S1', 'closed', async () => {
+      const r = await closeVisitAtCashier(page, p.hn, p.vn!);
+      console.log(`  B ปิด Visit: ${r.result}${r.outstanding ? ` (คงเหลือ ${r.outstanding})` : ''}`);
+      expect(r.outstanding ?? '0', 'ปิด Visit ของ B ต้องไม่มียอดค้าง').toMatch(/^0(\.0+)?$/);
+      const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+      appendFileSync(CLOSED_LOG, `| ${now} | ${SYSTEM} | ${p.name} | ${p.hn} | ${p.vn} | ${p.en} | ปิดแล้ว (SBH-3932 Retest 15 ธ.ค. · ชำระ ${p.data?.paid?.[0] ?? 0} บาท) |\n`);
+    });
+  });
+
+  // S2 (key S2b) = HN รองตัวที่ 2 ของ A (TC-042 · S2a = B) — ไม่ระบุตัวตน · คัดกรอง · ปิด Visit (ไม่มียอด)
+  test('S2 (S2b) HN รองตัวที่ 2: ไม่ระบุตัวตน · คัดกรอง · ปิด Visit', { tag: ['@SBH-3932-PROD-S2'] }, async ({ page }) => {
+    const auth = await preflight(page);
+    const st = readState();
+    expect(st.P1?.steps ?? [], 'ต้องสร้าง A ก่อน').toContain('closed');
+    await createPatient(page, st, 'S2b', 'S23932P', 'unidentified');
+    await once(st, 'S2b', 'triage', async () => {
+      await triageAndWait(page, visitOf(st.S2b), '122', '78');
+      await expectTriaged(page, auth(), st.S2b.en!);
+      return { vitals: ['122/78'] };
+    });
+    await once(st, 'S2b', 'closed', () => closeZeroBalance(page, st.S2b));
+  });
+
+  // S6 = TC-034 HN รองมี Admission ที่ยังไม่จำหน่าย (ไม่ลงเตียง) — ท้ายงานยกเลิก / จำหน่าย Admission นี้อย่างเดียว (R292 เก็บกวาด)
+  test('S6 TC-034: ไม่ระบุตัวตน · คัดกรอง · คำขอ Admit → AN (ไม่ลงเตียง)', { tag: ['@SBH-3932-PROD-S6'] }, async ({ page }) => {
+    const auth = await preflight(page);
+    const st = readState();
+    await createPatient(page, st, 'S6', 'S63932P', 'unidentified');
+    const visit = visitOf(st.S6);
+    await once(st, 'S6', 'triage', async () => {
+      await triageAndWait(page, visit, '124', '76');
+      await expectTriaged(page, auth(), visit.en);
+    });
+    if (st.S6.steps.includes('admit-started') && !st.S6.steps.includes('admit')) throw new Error('เคยเริ่ม Admit แล้ว ไม่รู้ผล — ตรวจ Admission Management ก่อน ห้ามทำซ้ำ');
+    await once(st, 'S6', 'admit-started', async () => undefined);
+    await once(st, 'S6', 'admit', async () => {
+      await gotoVisit(page, visit);
+      const req = await createAdmitRequest(page, 'AUTO-3932 ปวดท้อง', { visit, auth });
+      console.log(`  S6 คำขอ Admit ${JSON.stringify(req).slice(0, 200)}`);
+      if (/drafted/i.test(JSON.stringify(req))) await nurseSubmitAdmitDraft(page, visit, auth);
+      await gotoVisit(page, visit);
+      const an = await createAdmissionWithoutBed(page);
+      console.log(`  S6 AN ${an}`);
+      return { an: [String(an)] };
+    });
+  });
+
+  // S7d = TC-035 บัญชีปิดแบบค้างชำระ + ปลดล็อค (ผู้ใช้ 15 ธ.ค. "ทำปกติได้เลยไม่ต้องทำยอดเล็กก็ได้" · ยอดค้างปล่อยไว้)
+  test('S7d TC-035: ไม่ระบุตัวตน · เพิ่มค่าใช้จ่าย → ใบแจ้งหนี้ไม่ชำระ → ปิด Visit ค้างชำระ → ปลดล็อค', { tag: ['@SBH-3932-PROD-S7'] }, async ({ page }) => {
+    await preflight(page);
+    const st = readState();
+    await createPatient(page, st, 'S7d', 'S73932P', 'unidentified');
+    const p = st.S7d;
+    // Prod 15 ธ.ค. 2026: หน้าต่าง "เพิ่มรายการ" ของการเงินค้นรายการไม่ได้ (graphql SearchProducts error "failed to count products")
+    // → สร้างค่าใช้จ่ายด้วยการสั่ง Imaging CHEST (IMG0000012) จาก ER (One Day Order ใช้ SearchOrderItems ซึ่งยังใช้ได้ · B ค้างจ่าย 100 บาทจากรายการนี้)
+    await once(st, 'S7d', 'triage', async () => {
+      await triageAndWait(page, visitOf(p), '118', '76');
+      return { vitals: ['118/76'] };
+    });
+    await once(st, 'S7d', 'note', async () => noteWithPe(page, visitOf(p)));
+    if (p.steps.includes('order-started') && !p.steps.includes('order')) throw new Error('เคยเริ่มสั่ง Imaging แล้ว ไม่รู้ผล — ตรวจ Order Summary ก่อน ห้ามสั่งซ้ำ');
+    await once(st, 'S7d', 'order-started', async () => undefined);
+    await once(st, 'S7d', 'order', async () => {
+      const o = await orderLabAndImaging(page, visitOf(p), ['IMG0000012']);
+      console.log(`  S7d สั่ง ${o.items.map((i) => `${i.code} ${i.label}`).join(' · ')}`);
+      return { imaging: ['CHEST'] };
+    });
+    if (p.steps.includes('debt-started') && !p.steps.includes('debt')) throw new Error('เคยเริ่มสร้างใบแจ้งหนี้แล้ว ไม่รู้ผล — ตรวจหน้าบัญชีก่อน');
+    await once(st, 'S7d', 'debt-started', async () => undefined);
+    await once(st, 'S7d', 'debt', async () => {
+      await gotoCashierAccount(page, p.hn, p.vn!);
+      await page.waitForTimeout(3_000);
+      const invoiced = waitForApi(page, 'POST', '/cortex-api/patient-invoices', 60_000);
+      await page.getByRole('button', { name: /สร้างใบแจ้งหนี้ทั้งหมด/ }).click();
+      const confirm = page.getByRole('dialog', { name: /ยืนยันการสร้างใบแจ้งหนี้/ });
+      await expect(confirm).toBeVisible();
+      await confirm.getByRole('button', { name: 'ยืนยัน' }).click();
+      await expectOk(await invoiced, 'สร้างใบแจ้งหนี้ (ไม่ชำระ)');
+      const pay = page.getByRole('dialog', { name: /^ชำระเงิน/ });
+      const asked = await pay.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
+      if (!asked) throw new Error('สร้างใบแจ้งหนี้แล้วไม่มีหน้าต่างชำระเงิน = ยอดที่ต้องชำระ 0 (สิทธิรับทั้งหมด) — ไม่มียอดค้าง ถามผู้ใช้ก่อนเพิ่มรายการอื่น');
+      const due = (await pay.innerText()).match(/จำนวนเงินที่ต้องชำระ\s*([\d,.]+)/)?.[1] ?? '-';
+      await pay.getByRole('button', { name: 'Close' }).or(pay.locator('.ant-modal-close')).first().click();
+      await expect(pay).toBeHidden({ timeout: 15_000 });
+      console.log(`  S7d ใบแจ้งหนี้ไม่ชำระ ยอด ${due} บาท`);
+      return { debt: [due] };
+    });
+    await once(st, 'S7d', 'closed', async () => {
+      const r = await closeVisitAtCashier(page, p.hn, p.vn!);
+      console.log(`  S7d ปิด Visit: ${r.result} (คงเหลือ ${r.outstanding ?? '-'})`);
+      expect(r.outstanding, 'ปิด Visit ต้องแจ้งยอดค้างชำระ').toBeTruthy();
+      const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+      appendFileSync(CLOSED_LOG, `| ${now} | ${SYSTEM} | ${p.name} | ${p.hn} | ${p.vn} | ${p.en} | ปิดแบบค้างชำระ ${r.outstanding} บาท + ปลดล็อค (SBH-3932 TC-035) |\n`);
+    });
+    await once(st, 'S7d', 'unlock', async () => {
+      await gotoCashierAccount(page, p.hn, p.vn!);
+      const unlock = page.getByRole('main').getByRole('button', { name: 'ปลดล็อค' });
+      const lockAgain = page.getByRole('main').getByRole('button', { name: /^(lock )?ล็อค$/ });
+      await expect(unlock.or(lockAgain).first()).toBeVisible({ timeout: 60_000 });
+      if (await unlock.isVisible()) {
+        await unlock.click();
+        const dlg = page.locator('.ant-modal:visible');
+        if (await dlg.first().isVisible({ timeout: 5_000 }).catch(() => false)) {
+          console.log(`  S7d หน้าต่างปลดล็อค: ${(await dlg.first().innerText()).replace(/\s+/g, ' ').slice(0, 200)}`);
+          await dlg.first().getByRole('button', { name: /ปลดล็อค|ยืนยัน|ตกลง/ }).last().click();
+        }
+      }
+      await expect(lockAgain.first()).toBeVisible({ timeout: 30_000 });
+      console.log('  S7d ปลดล็อคบัญชีแล้ว (มีปุ่ม ล็อค)');
+    });
   });
 
   // ผู้ใช้สั่ง 30 พ.ย. 2026 "เรื่องบันทึก ER Physician Note ไม่ได้ลองดูอีกที" → Visit ใหม่ของ D (เทสสร้างเอง · ไม่เชื่อมโยง) ไม่สร้าง HN เพิ่ม
@@ -461,7 +738,64 @@ test.describe('SBH-3932 เตรียมผู้ป่วยใหม่ (SBH
     await once(st, 'B2', 'linked', async () => undefined);
   });
 
-  // ───────────── Retest SBH-4505 (ผู้ใช้สั่ง 1 ธ.ค. 2026 "ลอง Retest ใหม่บน Prod อีกที Dev แก้ในส่วนของ PE ให้แล้ว") ─────────────
+  // ผู้ใช้สั่ง 15 ธ.ค. 2026 "ทดสอบเลย" (TC-014 ซ้ำ) — รอบ Retest เดิม P1 ไม่มีประวัติทางการแพทย์ของตัวเอง พิสูจน์ "แสดงรวมกับของ HN หลัก" ไม่ได้
+  // ใช้คู่เดิม A (P1) / B (S1) ไม่สร้าง HN เพิ่ม · key A3 = Visit ใหม่ของ A ไว้เพิ่มประวัติ (ประวัติผ่าตัดคนละชื่อกับ Ablation ของ S1 + U/D K30 คนละรหัสกับ I10 ของ S1)
+  // ลำดับ: -T14-HIST → -T14-CLOSE → -T14-LINK → สเปกหลัก (SBH3932_ONLY=TC-014 --grep @SBH-4148) → -CLEANUP (ยกเลิกการเชื่อมโยง)
+  test('TC-014 ซ้ำ 1: เปิด Visit ER ใหม่ให้ A + เพิ่มประวัติผ่าตัด / U/D ของ A เอง', { tag: ['@SBH-3932-T14-HIST'] }, async ({ page }) => {
+    const auth = await preflight(page);
+    const st = readState();
+    for (const key of ['S1', 'P1']) expect((await fetchLinks(page, auth(), st[key].hn)).role, `${key} ต้องไม่ได้เชื่อมโยง`).toBe('NONE');
+    if (st.A3 && !st.A3.vn) throw new Error('เคยเริ่มเปิด Visit ให้ A แล้ว (ไม่รู้ผล) — ตรวจ Visit ของ A ก่อน ห้ามเปิดซ้ำ');
+    if (!st.A3) {
+      st.A3 = { label: 'A Visit 3 (TC-014 ซ้ำ)', name: st.P1.name, hn: st.P1.hn, steps: ['prod-new'] };
+      saveState(st);
+      const opened = await openErVisitForHn(page, st.P1.hn);
+      expect(opened.hn, 'Visit ใหม่ต้องเป็นของ A').toBe(st.P1.hn);
+      Object.assign(st.A3, { vn: opened.vn, en: opened.en });
+      saveState(st);
+      console.log(`  A3 เปิด Visit ${opened.vn} / ${opened.en} ให้ HN ${opened.hn}`);
+    }
+    if (!st.A3.steps.includes('history') && st.A3.steps.includes('history-started')) throw new Error('เคยเริ่มบันทึกประวัติของ A แล้ว (ไม่รู้ผล) — ดูเมนูประวัติทางการแพทย์ของ A ก่อน ห้ามบันทึกซ้ำ');
+    await once(st, 'A3', 'history-started', async () => undefined);
+    await once(st, 'A3', 'history', async () => {
+      const h = await addSurgicalHistory(page, visitOf(st.A3), { surgery: 'Appendectomy', note: 'AUTO-3932 ประวัติผ่าตัดของ HN หลัก', underlying: 'K30' });
+      console.log(`  A ประวัติผ่าตัด ${h.surgery.name} · U/D ${h.underlyingDisease}`);
+      expect(h.surgery.name.toLowerCase(), 'ประวัติผ่าตัดของ A ต้องไม่ซ้ำกับของ S1 (Ablation)').not.toContain('ablation');
+      // จดไว้ที่ P1 ด้วย ให้สเปกหลักใช้เป็นข้อมูลของ HN หลักเอง
+      const own = { medicalHistory: [h.surgery.name], underlying: [h.underlyingDisease ?? 'K30'] };
+      st.P1.data = { ...st.P1.data, ...own };
+      return own;
+    });
+  });
+
+  test('TC-014 ซ้ำ 2: ปิด Visit ใหม่ของ A', { tag: ['@SBH-3932-T14-CLOSE'] }, async ({ page }) => {
+    await preflight(page);
+    const st = readState();
+    expect(st.A3?.steps ?? [], 'ต้องเพิ่มประวัติของ A ครบก่อน').toContain('history');
+    await once(st, 'A3', 'closed', () => closeZeroBalance(page, st.A3));
+  });
+
+  test('TC-014 ซ้ำ 3: เชื่อมโยง B (รอง) เข้า A (หลัก)', { tag: ['@SBH-3932-T14-LINK'] }, async ({ page }) => {
+    const auth = await preflight(page);
+    const st = readState();
+    expect(st.A3?.steps ?? [], 'Visit ใหม่ของ A ต้องปิดแล้ว').toEqual(expect.arrayContaining(['history', 'closed']));
+    if (st.A3.steps.includes('link-started')) throw new Error('เคยเริ่มเชื่อมโยงแล้ว — เช็ก links ก่อน ห้ามเชื่อมซ้ำ (กู้คืนด้วย -CLEANUP)');
+    const { S1, P1 } = st;
+    for (const p of [S1, P1]) expect((await fetchLinks(page, auth(), p.hn)).role, `${p.hn} ต้องไม่ได้เชื่อมโยง`).toBe('NONE');
+    await gotoPatientInfo(page, S1.hn);
+    await openLinkDialog(page);
+    const dlg = await fillLinkDialog(page, { otherHn: P1.hn, currentRole: 'secondary', reason: 'AUTO-3932 ทดสอบ TC-014 ซ้ำ' });
+    await expect(dlg.getByText(LINK_TEXT.summary(P1.hn, S1.hn), { exact: false }).first(), 'ต้องเป็น B รอง → A หลัก').toBeVisible();
+    await once(st, 'A3', 'link-started', async () => undefined);
+    await expectOk(await submitLink(page), `เชื่อมโยง ${S1.hn} → ${P1.hn}`);
+    await expect.poll(async () => (await fetchLinks(page, auth(), S1.hn)).role, { message: 'B ต้องเป็น HN รอง', timeout: 30_000 }).toBe('SECONDARY');
+    const primary = await fetchLinks(page, auth(), P1.hn);
+    expect(primary.role, 'A ต้องเป็น HN หลัก').toBe('PRIMARY');
+    expect((primary.secondaries ?? []).map((s) => s.hn), 'A ต้องมี HN รองแค่ B').toEqual([S1.hn]);
+    await once(st, 'A3', 'linked', async () => undefined);
+  });
+
+  // ───────────── Retest SBH-4505 (ผู้ใช้สั่ง 1 ธ.ค. 2026"ลอง Retest ใหม่บน Prod อีกที Dev แก้ในส่วนของ PE ให้แล้ว") ─────────────
   // ใช้ B (6905192) Visit ใหม่ key B3 (ไม่สร้าง HN เพิ่ม · ไม่สั่ง Order · ไม่เชื่อมโยง) — Visit นี้มี Diagnosis แล้วใช้ตรวจ TC-045 / 005 / 009 ต่อได้
   // ลำดับ: -R-OPEN → -R-LOOK (ไม่กรอก) → -R-SAVE → -R-CLOSE
   test('Retest SBH-4505 1: เปิด Visit ER ใหม่ให้ B + คัดกรองให้ครบ (116/74)', { tag: ['@SBH-4505-R-OPEN'] }, async ({ page }) => {
@@ -679,12 +1013,56 @@ test.describe('SBH-3932 เตรียมผู้ป่วยใหม่ (SBH
     await once(st, 'B3', 'linked', async () => undefined);
   });
 
+  // ปิด Visit OPD ใหม่ของ A ที่ TC-028 เปิด (state P1v2) — รันหลังกลุ่ม D ก่อนกลุ่ม E (R292 เก็บกวาด) · มียอด = หยุดถาม
+  test('ปิด Visit ใหม่ของ A (P1v2 จาก TC-028)', { tag: ['@SBH-3932-PROD-CLOSE-P1V2'] }, async ({ page }) => {
+    await preflight(page);
+    const st = readState();
+    expect(st.P1v2?.vn, 'ยังไม่มี P1v2 (รันกลุ่ม D ก่อน)').toBeTruthy();
+    if (!st.P1v2.steps) st.P1v2.steps = [];
+    await once(st, 'P1v2', 'closed', () => closeZeroBalance(page, st.P1v2));
+  });
+
+  // เก็บกวาด (R292 "เก็บกวาดให้หมด"): ยกเลิกนัด 16 ธ.ค. ของ B (สร้างที่ขั้น appointment) — นัดไม่มี Order
+  test('เก็บกวาด: ยกเลิกนัดของ B', { tag: ['@SBH-3932-PROD-CLEAN-APPT'] }, async ({ page }) => {
+    await preflight(page);
+    const st = readState();
+    const date = process.env.SBH3932_APPT_DATE ?? '2026-12-16';
+    await once(st, 'S1', 'appointment-cancelled', async () => {
+      const h = await openHistory(page, st.S1.hn);
+      console.log(`  ประวัตินัด: ${JSON.stringify(h)}`);
+      const rows = historyRows(page).filter({ hasText: `${thaiDate(date)},` }).filter({ hasText: 'AUTO-3932' });
+      const all = await rows.allInnerTexts();
+      console.log(`  แถวนัด ${date}: ${all.map((t) => t.replace(/\s+/g, ' ')).join(' | ')}`);
+      expect(all.length, `ต้องเจอนัด ${date} ของ B 1 แถว`).toBe(1);
+      const time = all[0].match(/(\d\d:\d\d - \d\d:\d\d)/)?.[1];
+      expect(time, 'อ่านเวลานัดไม่ได้').toBeTruthy();
+      const res = await cancelAppt(page, rows.first(), { date, time: time! }, 'none');
+      console.log(`  ยกเลิกนัด ${date} ${time}: ${JSON.stringify(res)}`);
+    });
+  });
+
+  // เก็บกวาด: S6 มี AN ไม่มีเตียง — cancelPatientAdmission บน Prod ถูกปฏิเสธ (ipd-bed.md) → ลงเตียง SBHAUTO → Discharge → ปิด Visit ER
+  test('เก็บกวาด: S6 ลงเตียง SBHAUTO → จำหน่าย → ปิด Visit', { tag: ['@SBH-3932-PROD-CLEAN-S6'] }, async ({ page }) => {
+    await preflight(page);
+    const st = readState();
+    const ward = 'หออายุรกรรม ชาย';
+    const v = visitOf(st.S6);
+    await once(st, 'S6', 'bed', async () => {
+      const bed = await putToBed(page, v, ward, (t, d) => console.log(`  ${t}: ${d}`));
+      return { bed: [bed] };
+    });
+    await once(st, 'S6', 'discharged', async () => {
+      console.log(`  ${await ipdDischarge(page, st.S6.hn, ward)}`);
+    });
+    await once(st, 'S6', 'closed', () => closeZeroBalance(page, st.S6));
+  });
+
   test('กู้คืน: ยกเลิกการเชื่อมโยงที่เทสทำ + รายงานสถานะทุก HN', { tag: ['@SBH-3932-PROD-CLEANUP'] }, async ({ page }) => {
     const auth = trackAuthorization(page);
     await gotoErDashboard(page);
     const st = readState();
-    for (const key of ['S8', 'S1', 'P1']) if (st[key]?.hn) console.log(`  ${key} ${st[key].hn}: ${await undoLink(page, auth(), st[key].hn, 'AUTO-3932 กู้คืนหลังทดสอบ')}`);
-    for (const key of ['P1', 'S1', 'S8']) {
+    for (const key of ['S8', 'S1', 'S2b', 'S6', 'S7d', 'P1']) if (st[key]?.hn) console.log(`  ${key} ${st[key].hn}: ${await undoLink(page, auth(), st[key].hn, 'AUTO-3932 กู้คืนหลังทดสอบ')}`);
+    for (const key of ['P1', 'S1', 'S2b', 'S6', 'S7d', 'S8']) {
       if (!st[key]?.hn) continue;
       const links = await fetchLinks(page, auth(), st[key].hn);
       const lock = await fetchLockStatus(page, auth(), st[key].hn);
@@ -692,4 +1070,5 @@ test.describe('SBH-3932 เตรียมผู้ป่วยใหม่ (SBH
       expect(links.role, `${key} ต้องไม่เชื่อมโยง`).toBe('NONE');
     }
   });
+
 });

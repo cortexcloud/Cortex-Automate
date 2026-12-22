@@ -108,3 +108,4 @@ Files `0062/69` onward use origin `22810`. `send-refer.mjs` sends every file wit
 | moph-refer-uat-0114-69-general-leg-cellulitis-failed-oral-antibiotic.json | 1 | 3 | IPD | LGO | นายสมศักดิ์ แก้วมณีโชติ | L03.1 | Cellulitis of right lower leg, failed oral antibiotic, uncontrolled diabetes |
 | moph-refer-uat-0115-69-general-neonatal-hyperbilirubinemia.json | 1 | 3 | IPD | UCS | ด.ญ.ชัญญานุช บุญเกิดวงศ์ไทย | P55.1 | Neonatal hyperbilirubinemia from ABO incompatibility, TSB near exchange transfusion level |
 | moph-refer-uat-0116-69-general-rheumatoid-arthritis-opd.json | 1 | 5 | OPD | UCS | นางมาลัยพร สุขสวัสดิ์ชัย | M05.9 | Seropositive rheumatoid arthritis, partial response to methotrexate |
+| moph-refer-uat-0117-69-emergency-acute-appendicitis-manual.json | 3 | 2 | IPD | UCS | นายUAT MANUAL-05 | K35.3 | Suspected acute appendicitis |

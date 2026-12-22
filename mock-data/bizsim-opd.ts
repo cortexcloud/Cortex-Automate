@@ -2,7 +2,7 @@ import type { Browser, Locator, Page, Response } from '@playwright/test';
 import { closeCoverageWithEndpoint, closeVisitAtCashier, gotoCashierAccount, payAllInCash } from '../helpers/functions/cashier';
 import { expectOk, waitForApi } from '../helpers/functions/er';
 import { graphqlMutation } from '../helpers/functions/er-disposition';
-import { expected, markEvidence, snapEvidence } from '../helpers/functions/evidence';
+import { expected, filled, markEvidence, snapEvidence } from '../helpers/functions/evidence';
 import { opdListRow, selectOpdUnit } from '../helpers/functions/opd-activity';
 import { capturePrintJobs, openRoleWindow, pdfPages, type PrintJob } from '../helpers/functions/print-capture';
 import { expectPatientInfo, fillNewPatientForm, gotoReception, openNewVisitPanel, receptionFrame, saveNewPatient } from '../helpers/functions/reception';
@@ -178,7 +178,7 @@ export interface Appointment {
  * → แอปสั่งพิมพ์บัตรนัดเอง `POST /cortex-api/documents/generate` (SBH Prod 22 ต.ค. 2026: 404 ReportNotFound)
  * `date` = 'today' เลือกวันนี้ · ไม่ใส่ = วันที่ระบบเลือกให้ตาม "ระยะเวลา 2 สัปดาห์"
  */
-export async function createAppointment(page: Page, opts: { date?: 'today' } = {}): Promise<Appointment> {
+export async function createAppointment(page: Page, opts: { date?: 'today' | string } = {}): Promise<Appointment> {
   const main = page.getByRole('main');
   await page.getByRole('menuitem', { name: /สร้างนัดหมาย$/ }).click({ force: true });
   const service = main.locator('.ant-select[name="serviceType"]').filter({ visible: true }).first();
@@ -193,15 +193,17 @@ export async function createAppointment(page: Page, opts: { date?: 'today' } = {
   if (!(await clinic.innerText()).includes(OPD.clinic)) {
     await clinic.locator('.ant-select').click();
     await page.keyboard.type(OPD.clinic.replace('คลินิก', ''), { delay: 30 });
-    await options(page).filter({ hasText: new RegExp(`^${OPD.clinic}$`) }).first().click();
+    // SBH Dev 21 ธ.ค. 2026: ตัวเลือกมีรหัสนำหน้า "00101 - คลินิกอายุรกรรมโรคทั่วไป" (Prod ไม่มี)
+    await options(page).filter({ hasText: new RegExp(`^(\\d+ - )?${OPD.clinic}$`) }).first().click();
   }
   await expect(apptItem(page, 'แพทย์:')).toContainText('วิชัย');
   if (!(await service.innerText()).includes(OPD.service)) {
     await service.click();
-    await options(page).filter({ hasText: new RegExp(`^${OPD.service}$`) }).first().click();
+    await options(page).filter({ hasText: new RegExp(`^(\\S+ - )?${OPD.service}$`) }).first().click();
   }
   const calendar = main.locator('.ant-picker-calendar').filter({ visible: true }).first();
-  if (opts.date === 'today') await pickCalendarDay(page, calendar, today());
+  // date = 'today' หรือ YYYY-MM-DD (ค.ศ. · Station-OPD DC-004 นัดวันถัดไป)
+  if (opts.date) await pickCalendarDay(page, calendar, opts.date === 'today' ? today() : opts.date);
   // ช่วงเวลา: radio ตัวแรกที่กดได้ (ช่วงที่ผ่านมาแล้วถูกซ่อน)
   const slot = main.locator('.ant-radio-wrapper').filter({ hasText: /\d\d:\d\d - \d\d:\d\d/ }).filter({ visible: true });
   await expect(slot.first(), 'ต้องมีช่วงเวลานัดของแพทย์ให้เลือก').toBeVisible({ timeout: 30_000 });
@@ -230,15 +232,41 @@ export async function createAppointment(page: Page, opts: { date?: 'today' } = {
 const todayDay = () => String(Number(today().split('-')[2]));
 
 /** ปฏิทินของแผงสร้างนัดหมาย (td[title=YYYY-MM-DD] ค.ศ.) → เลือกวัน · ปฏิทินเปิดคนละเดือนให้เปลี่ยนเดือนก่อน (select ตัวที่ 2) */
-async function pickCalendarDay(page: Page, calendar: Locator, ymd: string) {
+export async function pickCalendarDay(page: Page, calendar: Locator, ymd: string) {
   const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const want = months[Number(ymd.split('-')[1]) - 1];
   const month = calendar.locator('.ant-select').nth(1);
-  if ((await month.innerText()).trim() !== want) {
-    await month.click();
-    await options(page).filter({ hasText: new RegExp(`^${want.replace(/\./g, '\\.')}$`) }).click();
-  }
+  // วันที่อยู่ในเดือนที่เปิดอยู่แล้วคลิกได้เลย
+  const cell = calendar.locator(`td[title="${ymd}"].ant-picker-cell-in-view`);
+  if (await cell.count()) return cell.click();
+  // SBH Dev 21 ธ.ค. 2026: ปฏิทินเปิดไปเดือนของ "ระยะเวลา 2 สัปดาห์" (ม.ค. 2570) · รายการปี / เดือนเป็นแบบเลื่อน (ธ.ค. ไม่อยู่ใน DOM)
+  //   → เลือกด้วยคีย์ลูกศรจนตัวเลือกที่ active ตรง แล้ว Enter (ปีก่อน เดือนทีหลัง)
+  const year = String(Number(ymd.split('-')[0]) + 543);
+  await pickByKeys(page, calendar.locator('.ant-select').nth(0), year);
+  if ((await month.innerText()).trim() !== want) await pickByKeys(page, month, want);
   await calendar.locator(`td[title="${ymd}"]`).click();
+}
+
+/** ant-select แบบไม่มีช่องค้น: เปิด → ArrowUp / ArrowDown จนตัวเลือก active = text → Enter */
+async function pickByKeys(page: Page, select: Locator, text: string) {
+  if ((await select.innerText()).trim() === text) return;
+  await select.click();
+  // dropdown ของช่องก่อนหน้า (ประเภทบริการ) อาจยังค้างอยู่ช่วงปิด → ใช้ตัวที่เปิดล่าสุด
+  await page.waitForTimeout(500);
+  const active = page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option-active');
+  await expect(active).toBeVisible({ timeout: 10_000 });
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let i = 0; i < 40; i++) {
+      if ((await active.innerText()).trim() === text) {
+        await page.keyboard.press('Enter');
+        await expect(select).toContainText(text);
+        return;
+      }
+      await page.keyboard.press(key);
+      await page.waitForTimeout(80);
+    }
+  }
+  throw new Error(`เลือก "${text}" ในปฏิทินนัดไม่ได้`);
 }
 
 /** ช่อง Order Search ในหน้าต่าง → พิมพ์รหัส → เลือกตัวเลือก [รหัส] (ฟอร์มของรายการเปิดต่อ) */
@@ -261,7 +289,8 @@ async function searchOrder(page: Page, scope: Locator, code: string) {
  *   · IMG: ปุ่มปฏิทินของช่อง "ห้องตรวจ" = หน้าต่าง "เลือกห้อง Imaging" (ต้องคลิกวันก่อน → เลือก) ไม่งั้น "กรุณาเลือกนัดหมายรังสี"
  * → ยืนยัน → `Submit` → (มีนัดวันเดียวกันอยู่แล้ว) "พบการนัดหมายซ้ำ" → `ยืนยันทำนัดหมายซ้ำ` → graphql CreatePhysicianAppointment
  */
-export async function createAppointmentWithFutureOrders(page: Page): Promise<Appointment> {
+export async function createAppointmentWithFutureOrders(page: Page, opts: { lab?: boolean } = {}): Promise<Appointment> {
+  const withLab = opts.lab ?? true; // IMG-004 (Station-OPD 3 ธ.ค. 2026) ใช้แค่ IMG
   const main = page.getByRole('main');
   const head = page.getByText('กำหนดระยะคำนวณจ่าย หรือทำนัดหมายแพทย์').first().locator('xpath=ancestor::*[contains(normalize-space(.),"แพทย์ผู้สั่ง")][1]');
   await expect(head).toBeVisible({ timeout: 120_000 });
@@ -288,6 +317,7 @@ export async function createAppointmentWithFutureOrders(page: Page): Promise<App
   const dialog = page.getByRole('dialog').filter({ hasText: 'Order สำหรับนัดหมาย' });
   await expect(dialog).toBeVisible();
   // LAB + นัดหมาย LAB
+  if (withLab) {
   await searchOrder(page, dialog, OPD.futureLab.code);
   await dialog.getByText('เลือกวันเวลา').click();
   const labAppt = page.getByRole('dialog').filter({ hasText: 'นัดหมาย LAB' });
@@ -300,6 +330,7 @@ export async function createAppointmentWithFutureOrders(page: Page): Promise<App
   await expect(labAppt).toBeHidden();
   await dialog.getByRole('button', { name: /เพิ่มลงตะกร้า/ }).click();
   await expect(dialog.getByRole('row').filter({ hasText: OPD.futureLab.name }), 'Lab ต้องเข้าตะกร้าของนัด').toBeVisible({ timeout: 20_000 });
+  }
   // IMG + ห้องตรวจ (นัดรังสี)
   await searchOrder(page, dialog, OPD.futureImg.code);
   const room = dialog.locator('.ant-form-item').filter({ hasText: 'ห้องตรวจ' }).first();
@@ -312,10 +343,10 @@ export async function createAppointmentWithFutureOrders(page: Page): Promise<App
   await dialog.getByRole('button', { name: /เพิ่มลงตะกร้า/ }).click();
   const imgRow = dialog.getByRole('row').filter({ hasText: OPD.futureImg.name.slice(0, 20) });
   await expect(imgRow, 'IMG ต้องเข้าตะกร้าของนัด').toBeVisible({ timeout: 20_000 });
-  await markEvidence(expected(dialog.getByRole('row').filter({ hasText: OPD.futureLab.name })), expected(imgRow));
+  await markEvidence(...(withLab ? [expected(dialog.getByRole('row').filter({ hasText: OPD.futureLab.name }))] : []), expected(imgRow));
   await snapEvidence(page, 'Order สำหรับนัดหมาย');
   await dialog.getByRole('button', { name: /^ยืนยัน$/ }).click();
-  await expect(main.getByRole('button', { name: /เพิ่ม Order \(2\)/ })).toBeVisible();
+  await expect(main.getByRole('button', { name: withLab ? /เพิ่ม Order \(2\)/ : /เพิ่ม Order \(1\)/ })).toBeVisible();
 
   const created = graphqlMutation(page, 'CreatePhysicianAppointment', 90_000);
   const slip = waitForApi(page, 'POST', '/cortex-api/documents/generate', 30_000).catch(() => undefined);
@@ -395,23 +426,39 @@ export async function pharmacyTabsWithPatient(page: Page, hn: string): Promise<{
   const main = page.getByRole('main');
   const found: string[] = [];
   let target: Locator = main.getByRole('tab').first();
+  let lastTab: Locator | undefined;
   for (const name of ['Order รอยืนยัน', 'ใบยารอจัด', 'ใบยาจัดแล้ว', 'ใบรอจ่าย', 'จ่ายยาแล้ว']) {
     // ชื่อแท็บมีไอคอนนำหน้า → ไม่ยึดต้นข้อความ
     const tab = main.getByRole('tab', { name: new RegExp(name) });
     await tab.click();
+    await page.waitForTimeout(1_500);
+    // ค้นด้วย HN ทุกแท็บ — ภาพหลักฐาน "ไม่มีผู้ป่วย" ต้องเห็นตารางที่กรอง HN แล้วว่าง (ตรวจหลักฐาน PHA-017 4 ธ.ค.)
+    const search = main.getByPlaceholder('ค้นหา VN, HN');
+    if (await search.isVisible().catch(() => false)) {
+      await search.fill(hn);
+      await search.press('Enter');
+      await page.waitForTimeout(3_000);
+    }
     // รอตารางโหลด (มีแถว หรือ ข้อความว่าง)
     await expect(main.locator('tr.ant-table-row, .ant-table-placeholder').filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
     const rows = main.locator('tr.ant-table-row').filter({ visible: true }).filter({ hasText: `HN ${hn}` });
     if (await rows.count()) {
       found.push(name);
       target = rows.first();
+      lastTab = tab;
     }
     if (name === 'Order รอยืนยัน' && !found.length) {
-      await markEvidence(expected(tab));
-      await snapEvidence(page, 'ห้องยา — Order รอยืนยัน');
+      const empty = main.locator('.ant-table-placeholder').filter({ visible: true }).first();
+      await markEvidence(expected(tab), ...((await search.isVisible().catch(() => false)) ? [filled(search)] : []), ...((await empty.isVisible().catch(() => false)) ? [expected(empty)] : []));
+      await snapEvidence(page, `ห้องยา — Order รอยืนยัน ค้น HN ${hn}`);
     }
   }
-  if (found.length) await markEvidence(expected(target));
+  // แถวที่พบอยู่ในแท็บก่อนหน้า (ถูกซ่อนเมื่อเปิดแท็บถัดไป) → กลับไปแท็บนั้นก่อนวง (PHA-017 4 ธ.ค. 2026: evaluate รอแถวที่ซ่อนจนหมดเวลา)
+  if (lastTab) {
+    await lastTab.click();
+    await expect(target).toBeVisible({ timeout: 60_000 });
+    await markEvidence(expected(target));
+  }
   return { found, target };
 }
 
@@ -548,7 +595,7 @@ export async function labWorklistStatus(page: Page, hn: string): Promise<{ appoi
 }
 
 /** แอปห้องรังสี → รายการงาน แท็บ `tab` กรอง HN (ล้างตัวกรองแพทย์ผู้อ่าน) · เปิดครั้งแรกต้องเลือกห้องรังสี */
-async function gotoImagingWorklist(page: Page, hn: string, tab: string) {
+export async function gotoImagingWorklist(page: Page, hn: string, tab: string) {
   const main = page.getByRole('main');
   const url = `/cortex/imaging/task-list?tab=${tab}&hn=${hn}&radiologistPractitionerId=`;
   await page.goto(url);
@@ -1088,7 +1135,8 @@ export async function gotoPharmacy(page: Page) {
  * แท็บ Order รอยืนยัน → แถว HN → หน้ารับออเดอร์ → `สร้างใบยา` (ไม่ใช้ "ตัดสต็อกติดลบ") → POST /cortex-api/opd/prescriptions
  * คืน { prescriptionId } หรือ { error } (SBH Prod 22 ต.ค. 2026: 500 composition validation failed)
  */
-export async function createPrescriptionAt(page: Page, hn: string, code = OPD.homeMed.code): Promise<{ prescriptionId?: string; error?: string; notice?: Locator; allergyAck?: string }> {
+/** `only` = รหัสยาที่จะสร้างใบยา — แถวยาอื่นใน Order รอยืนยันติ๊กออกก่อนกด (SBH-4364 SBH Dev: ยาไม่มีสต็อกในคลังทำให้สร้างใบยา 400) */
+export async function createPrescriptionAt(page: Page, hn: string, code = OPD.homeMed.code, only?: string[]): Promise<{ prescriptionId?: string; error?: string; notice?: Locator; allergyAck?: string }> {
   const main = page.getByRole('main');
   await gotoPharmacy(page);
   const row = main.getByRole('row').filter({ hasText: `HN ${hn}` }).first();
@@ -1097,10 +1145,37 @@ export async function createPrescriptionAt(page: Page, hn: string, code = OPD.ho
     await main.getByPlaceholder('ค้นหา VN, HN').first().fill(hn);
     await page.keyboard.press('Enter');
   }
+  // Visit ของเมื่อวาน (SBH-4438 ผู้ป่วย ค. 16 ธ.ค.) — ตัวกรองวันที่ตั้งต้น = วันนี้ → ถอยวันเริ่มไป 7 วัน
+  if (!(await row.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false))) {
+    const d = new Date(Date.now() - 7 * 86_400_000);
+    const from = `${d.getFullYear() + 543}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const start = main.locator('.ant-picker-range input').first();
+    await start.click();
+    await start.fill(from);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+  }
   await expect(row, `ผู้ป่วย HN ${hn} ต้องอยู่แท็บ "Order รอยืนยัน" ของ${OPD.pharmacy.name}`).toBeVisible({ timeout: 90_000 });
   await row.locator('td').nth(4).click();
   const create = page.getByRole('button', { name: 'สร้างใบยา', exact: true });
   await expect(create).toBeVisible({ timeout: 90_000 });
+  if (only) {
+    await page.waitForTimeout(3_000);
+    const drugRows = main.getByRole('row').filter({ hasText: /\[MED/i });
+    for (let i = 0; i < (await drugRows.count()); i++) {
+      const r = drugRows.nth(i);
+      const text = await r.innerText();
+      const cb = r.getByRole('checkbox').first();
+      if (!(await cb.count())) continue;
+      const want = only.some((c) => text.includes(`[${c}]`));
+      if ((await cb.isChecked()) !== want) {
+        await cb.click({ force: true });
+        await page.waitForTimeout(800);
+      }
+      if (want) await expect(cb).toBeChecked();
+      else await expect(cb).not.toBeChecked();
+    }
+  }
   // Print ฉลากยาอัตโนมัติ ติ๊กไว้ — คงไว้ตาม flow จริง (งานพิมพ์ไปที่ print agent ที่ไม่มีในเครื่องเทส)
   await markEvidence(expected(main.getByRole('row').filter({ hasText: `[${code}]` }).first()));
   await snapEvidence(page, 'ก่อนกด — สร้างใบยา');
@@ -1558,11 +1633,23 @@ export async function addStatDrug(page: Page): Promise<{ row: Locator; usage: st
  * สั่งหัตถการจาก Order Search: ความเร่งด่วน (ตั้งต้น Routine) · ประเภท วันนี้ / วันอื่น (+ วันที่ทำ จากปฏิทิน) · ส่งไป (สถานที่) · จำนวน → เพิ่มลงตะกร้า
  * คืนข้อความฟอร์มก่อนเพิ่ม + แถวในตะกร้า (ยังไม่ส่งคำสั่ง)
  */
-export async function addProcedure(page: Page, code: string, opts: { daysAhead?: number; location?: RegExp } = {}): Promise<{ form: string; row: Locator; date: string }> {
+export async function addProcedure(page: Page, code: string, opts: { daysAhead?: number; location?: RegExp; anyLocation?: boolean } = {}): Promise<{ form: string; row: Locator; date: string }> {
   const main = page.getByRole('main');
   await pickOrderItem(page, code);
   const form = orderForm(page);
   let date = beDate(0);
+  // ฟอร์มโหลดไม่ครบบน Prod (CSH-006 4 ธ.ค.: ECG ความเร่งด่วน / ราคาต่อหน่วย / ส่งไป ว่าง → เพิ่มลงตะกร้าไม่ส่งคำขอ) → รอราคาต่อหน่วย ถ้าไม่มาให้เลือกรายการใหม่
+  const price = form.getByText('ราคาต่อหน่วย', { exact: true }).locator('xpath=following::input[1]');
+  for (let i = 0; i < 3; i++) {
+    const ok = await expect(price).not.toHaveValue('', { timeout: 15_000 }).then(() => true, () => false);
+    if (ok) break;
+    await pickOrderItem(page, code);
+  }
+  const urgency = form.getByText('ความเร่งด่วน', { exact: true }).locator('xpath=following::*[contains(@class,"ant-select")][1]');
+  if (await urgency.isVisible().catch(() => false) && !(await urgency.innerText().catch(() => '')).replace(/\s+/g, '')) {
+    await urgency.click();
+    await options(page).filter({ hasText: /routine/i }).first().click().catch(() => options(page).first().click());
+  }
   if (opts.daysAhead) {
     date = beDate(opts.daysAhead);
     const input = form.getByText('วันที่ทำ', { exact: true }).locator('xpath=following::input[1]');
@@ -1580,6 +1667,12 @@ export async function addProcedure(page: Page, code: string, opts: { daysAhead?:
   if (opts.location) {
     await form.getByText('ส่งไป', { exact: true }).locator('xpath=following::*[contains(@class,"ant-select")][1]').click();
     await options(page).filter({ hasText: opts.location }).first().click();
+  } else if (opts.anyLocation) {
+    const to = form.getByText('ส่งไป', { exact: true }).locator('xpath=following::*[contains(@class,"ant-select")][1]');
+    if (!(await to.innerText().catch(() => '')).replace(/\s+/g, '')) {
+      await to.click();
+      await options(page).first().click().catch(() => page.keyboard.press('Escape'));
+    }
   }
   await page.waitForTimeout(800);
   const formText = (await form.innerText()).replace(/\s+/g, ' ').trim();

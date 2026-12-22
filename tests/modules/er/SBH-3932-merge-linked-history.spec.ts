@@ -49,6 +49,8 @@ const readState = (): Record<string, Person> => {
 const ONLY = (process.env.SBH3932_ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const run = (tc: string) => !ONLY.length || ONLY.includes(tc);
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+/** U/D ใน state "K30 - Functional dyspepsia (FUNCTIONAL DYSPEPSIA)" → ชื่อที่หน้าประวัติทางการแพทย์แสดง "Functional dyspepsia" */
+const udName = (u: string) => (u.split(' - ').slice(1).join(' - ') || u).replace(/\s+\([A-Z][^a-z]*\)$/, '').trim();
 const linear = (id: string) => ({ type: 'issue', description: `https://linear.app/cortexcloud/issue/${id}` });
 const issue = (tc: number) => `SBH-${4134 + tc}`;
 const tags = (tcs: number[]) => ['@SBH-3932', ...tcs.map((n) => `@${issue(n)}`)];
@@ -407,7 +409,8 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
       [11, 'SBH-4145', 'ประวัติการแพ้', data.allergy ?? []],
       [12, 'SBH-4146', 'รายการคัดกรอง', data.screening ?? []],
       [13, 'SBH-4147', 'ประวัติการนัดหมาย', data.appointment ?? []],
-      [14, 'SBH-4148', 'ประวัติทางการแพทย์', data.medicalHistory ?? []],
+      // Retest 15 ธ.ค.: + ชื่อ U/D ของ S1 (I10 · จอแสดงชื่อโรค ไม่แสดงรหัส) ให้ตรวจทั้งประวัติผ่าตัดและโรคประจำตัว
+      [14, 'SBH-4148', 'ประวัติทางการแพทย์', [...(data.medicalHistory ?? []), ...(data.underlying ?? []).map(udName)]],
       [15, 'SBH-4149', 'หัตถการ', data.procedure ?? []],
       [16, 'SBH-4150', 'Drug profile', data.drugProfile ?? data.medication ?? []],
       [17, 'SBH-4151', 'ประวัติใบยา', data.prescription ?? []],
@@ -478,9 +481,16 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
       await rg.soft(`${tc} (${id}) ขั้น 1-2 HN หลัก P1 → ${menu} → แสดงข้อมูลของ HN รอง S1`, async () => {
         await openMenu();
         const found = await findTokens(gv, tokens);
-        await showCompareTable(gv, `${menu} — ข้อมูลของ S1`, ['ที่ S1 เอง', `ที่ P1 ${P1.hn}`], tokens.map((t) => ({ label: t, values: [ref.includes(t) ? 'มี' : 'ไม่มี', found.includes(t) ? 'มี' : 'ไม่มี'], same: found.includes(t) })), { side: 'right', width: '600px' });
+        // Retest 15 ธ.ค. (TC-014): P1 มีประวัติของตัวเอง (state P1.data จาก -T14-HIST) → ต้องแสดงรวมกับของ S1
+        const own = n === 14 ? [...(P1.data?.medicalHistory ?? []), ...(P1.data?.underlying ?? []).map(udName)] : [];
+        const ownFound = own.length ? await findTokens(gv, own) : [];
+        await showCompareTable(gv, own.length ? `${menu} — ข้อมูลของ S1 รวมกับของ P1` : `${menu} — ข้อมูลของ S1`, ['ที่ S1 เอง', `ที่ P1 ${P1.hn}`], [
+          ...tokens.map((t) => ({ label: `${t} (S1)`, values: [ref.includes(t) ? 'มี' : 'ไม่มี', found.includes(t) ? 'มี' : 'ไม่มี'], same: found.includes(t) })),
+          ...own.map((t) => ({ label: `${t} (P1 เอง)`, values: ['-', ownFound.includes(t) ? 'มี' : 'ไม่มี'], same: ownFound.includes(t) })),
+        ], { side: 'right', width: '600px' });
         const marks = [];
         for (const t of found) marks.push(expected((await tokenLocAsync(gv, t))!, `ข้อมูลของ S1`));
+        for (const t of ownFound) marks.push(expected((await tokenLocAsync(gv, t))!, `ข้อมูลของ P1 เอง`));
         if (marks.length) await markEvidence(...marks);
         else {
           // Retest 16 พ.ย.: ล้อมข้อความว่างของตาราง (+ ข้อความแจ้งของระบบถ้ามี) แทนชื่อแท็บ
@@ -492,6 +502,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
           await markEvidence(...(m.length ? m : [expected(gv.locator('[data-testid="patient-dockview-tab"]').first(), `ต้องแสดง ${ref.join(', ')} ของ S1 · จริง: ไม่พบ`)]));
         }
         expect(found, `${menu} ของ P1 ต้องแสดงข้อมูลของ S1`).toEqual(expect.arrayContaining(ref));
+        if (own.length) expect(ownFound, `${menu} ของ P1 ต้องแสดงข้อมูลของ P1 เองด้วย (${own.join(', ')})`).toEqual(own);
       });
       await hideCompareTable(gv);
     }
@@ -711,7 +722,7 @@ test.describe(`SBH-3932 เชื่อมโยง HN รอง → HN หล�
   // ───────────── D: TC-028 Visit ใหม่บน HN หลัก · TC-027 CDSS แพ้ยาของ HN รอง ─────────────
   test('D · TC-028 เปิด Visit ใหม่บน HN หลัก P1 · TC-027 สั่งยาที่ HN รองแพ้ให้ P1 → แจ้งเตือนแพ้ยา', { tag: [...tags([28, 27]), '@SBH-3932-D'], annotation: [linear('SBH-3932')] }, async ({ browser, page }) => {
     const st = readState();
-    test.skip(SYSTEM === 'sbh-prod', 'TC-027 / 028 เปิด Visit ใหม่ — ยังไม่อนุมัติบน SBH Prod');
+    // SBH Prod 15 ธ.ค. 2026 (R292 "ครบทุกใบจริงๆ"): เปิด Visit OPD ใหม่ให้ A ได้ · ปิด Visit นี้ใน @SBH-3932-PROD-CLEANUP
     const { P1, S1 } = st;
     const r = makeRunner(page);
     const fr = receptionFrameOf(page);

@@ -161,7 +161,7 @@ export class BizSim {
       },
       fixed: (def, actual) => {
         this.addBug(def, 'fixed', actual, title);
-        result.notes.push(`[Retest No.${def.known}] ไม่พบแล้ว — ${actual}`);
+        result.notes.push(`${def.known ? `[Retest No.${def.known}] ` : '[บั๊กเดิม] '}ไม่พบแล้ว — ${actual}`);
       },
       unverifiable: (def, reason) => this.addBug(def, 'unverifiable', reason, title),
       na: (reason) => {

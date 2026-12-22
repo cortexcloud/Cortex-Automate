@@ -668,9 +668,9 @@ export async function scheduleWalkInRequest(page: Page, hn: string): Promise<{ d
   // หน่วยบริการที่เลือกเก็บในเบราว์เซอร์ (localStorage) — เบราว์เซอร์ของเทสเริ่มใหม่ทุกครั้งจึงต้องเลือกเสมอ
   await page.goto('/cortex/opd/select-service-unit');
   await main.getByRole('combobox').first().fill(OPD_UNIT.name);
-  await openOptions(page).filter({ hasText: new RegExp(`^${OPD_UNIT.name}$`) }).click();
+  await openOptions(page).filter({ hasText: new RegExp(`^${OPD_UNIT.name}$`) }).first().click(); // dev-x 9 ธ.ค. 2026: "แผนกอายุรกรรม" ซ้ำ 2 ตัว
   await main.getByRole('combobox').nth(1).click();
-  await openOptions(page).filter({ hasText: new RegExp(`^${OPD_UNIT.counter}$`) }).click();
+  await openOptions(page).filter({ hasText: new RegExp(`^${OPD_UNIT.counter}$`) }).first().click();
   await page.getByRole('button', { name: 'ส่ง' }).click();
   await page.waitForURL(/\/opd\/patient-list/);
 
@@ -759,7 +759,8 @@ export async function checkInOpdVisit(page: Page, visit: ErVisit): Promise<strin
     await status.click();
     await expect(checkInOption).toBeVisible({ timeout: 5_000 });
   }, 'เปิดตัวเลือกของช่องสถานะ Visit').toPass({ timeout: 60_000 });
-  const checkedIn = graphqlMutation(page, 'CheckInEncounterStatus');
+  // SBH Prod 4 ธ.ค. 2026 14:07: เช็คอินคลินิกที่ 2 ตอบช้าเกิน 20 วินาที (ค่าตั้งต้น) → รอ 60 วินาที
+  const checkedIn = graphqlMutation(page, 'CheckInEncounterStatus', 60_000);
   await checkInOption.click();
   const res = await checkedIn;
   await expectOk(res, 'เช็คอิน Visit OPD');

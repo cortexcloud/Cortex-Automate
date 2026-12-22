@@ -31,7 +31,9 @@ export async function pickFreeBed(page: Page): Promise<string> {
   }
   await holder.evaluate((e) => { e.scrollTop = 0; }).catch(() => undefined);
   const texts = (await options(page).allInnerTexts()).map(norm);
-  const idx = texts.findIndex((t) => /ว่าง/.test(t) && !/ไม่ว่าง|จองแล้ว/.test(t));
+  let idx = texts.findIndex((t) => /ว่าง/.test(t) && !/ไม่ว่าง|จองแล้ว/.test(t));
+  // SBH Dev 21 ธ.ค. 2026 (SBH-4623): หน้าต่างลงเตียงแสดงเฉพาะเตียงที่เลือกได้ ชื่อเปล่าไม่มีคำสถานะ ("34") — นอก SBH Prod รับตัวแรกที่ไม่ใช่ ไม่ว่าง / จองแล้ว
+  if (idx < 0 && !/\/\/cortex\.srbrhospital\.com/.test(page.url())) idx = texts.findIndex((t) => t && !/ไม่ว่าง|จองแล้ว/.test(t));
   if (idx < 0) throw new Error('ไม่พบเตียงที่ว่าง');
   await options(page).nth(idx).click({ force: true });
   return texts[idx];
@@ -97,7 +99,7 @@ export async function createAnFromAdmitRequest(page: Page, visit: ErVisit, auth:
 }
 
 /** IPD: เลือกหอ → รายการเตียง แท็บ ผู้ป่วยเตรียมเข้า → เพิ่มผู้ป่วยลงเตียง (เตียง SBHAUTO ที่ว่าง · แพทย์ · เบอร์โทร · ผู้ติดต่อ) → ยืนยัน */
-export async function putToBed(page: Page, visit: ErVisit, ward: string, note: Note): Promise<string> {
+export async function putToBed(page: Page, visit: ErVisit, ward: string, note: Note, opts: { anyWard?: boolean } = {}): Promise<string> {
   const main = page.getByRole('main');
   await page.goto('/cortex/ipd/select-ward');
   await main.locator('.ant-select').first().click();
@@ -123,7 +125,8 @@ export async function putToBed(page: Page, visit: ErVisit, ward: string, note: N
     // SBH Prod 13 พ.ย. 2026: เปิดหน้าต่างทันทีหลังสร้าง AN → "คำขอถูกปฏิเสธ กรุณาโหลดข้อมูลใหม่…" ไม่มีช่องเตียง → ปิด รอ 30 วิ โหลดใหม่
     if (await dlg.getByText('คำขอถูกปฏิเสธ').isVisible().catch(() => false)) {
       note(`ลงเตียง ครั้งที่ ${attempt}`, 'เปิดหน้าต่างแล้วขึ้น "คำขอถูกปฏิเสธ" — รอ 30 วินาทีแล้วลองใหม่');
-      if (attempt >= 6) throw new Error('ลงเตียงไม่สำเร็จ: หน้าต่างขึ้น "คำขอถูกปฏิเสธ" ซ้ำ');
+      // 4 ธ.ค. 2026 (ADM-005): 6 ครั้ง (~3 นาที) ไม่พอ — ผ่านเมื่อรอ ~10 นาที → ลองได้ 20 ครั้ง
+      if (attempt >= 20) throw new Error('ลงเตียงไม่สำเร็จ: หน้าต่างขึ้น "คำขอถูกปฏิเสธ" ซ้ำ');
       await dlg.getByRole('button', { name: 'ยกเลิก' }).click().catch(() => page.keyboard.press('Escape'));
       await page.waitForTimeout(30_000);
       await page.reload();
@@ -133,7 +136,30 @@ export async function putToBed(page: Page, visit: ErVisit, ward: string, note: N
       continue;
     }
     await selectAfter(/เตียง :/).click();
-    bed = await pickFreeBed(page);
+    bed = await pickFreeBed(page).catch(async (e: Error) => {
+      // anyWard (SBH Dev 21 ธ.ค. 2026 · SBH-4623): หอที่ Admit ไม่มีเตียงว่าง → เปลี่ยน "วอร์ด" ในหน้าต่างไล่หาหอที่มีเตียงว่าง (ไม่ใช้บน SBH Prod)
+      if (!opts.anyWard || /\/\/cortex\.srbrhospital\.com/.test(page.url())) throw e;
+      await page.keyboard.press('Escape');
+      const wardSel = selectAfter(/วอร์ด :/);
+      await wardSel.click();
+      await expect(options(page).first()).toBeVisible({ timeout: 15_000 });
+      const wards = (await options(page).allInnerTexts()).map(norm);
+      await page.keyboard.press('Escape');
+      for (const w of wards) {
+        if (!w || w === ward) continue;
+        await wardSel.click();
+        await options(page).filter({ hasText: w }).first().click({ timeout: 5_000 }).catch(() => undefined);
+        await page.waitForTimeout(1_500);
+        await selectAfter(/เตียง :/).click();
+        const got = await pickFreeBed(page).catch(() => '');
+        if (got) {
+          note('ลงเตียง', `หอ ${ward} ไม่มีเตียงว่าง → ใช้วอร์ด ${w}`);
+          return got;
+        }
+        await page.keyboard.press('Escape');
+      }
+      throw e;
+    });
     // SBH Prod: ลงเตียงได้เฉพาะ SBHAUTO-xx (pickFreeBed มีทางสำรองเลือกเตียงว่างตัวแรก = เตียงจริง) — หยุดก่อนกดยืนยัน
     if (/cortex\.srbrhospital\.com/.test(page.url()) && !/SBHAUTO-/.test(bed)) {
       await dlg.getByRole('button', { name: 'ยกเลิก' }).click().catch(() => page.keyboard.press('Escape'));

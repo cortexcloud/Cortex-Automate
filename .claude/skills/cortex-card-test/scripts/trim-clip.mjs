@@ -44,7 +44,9 @@ keep = keep.map(([a, b]) => [a, Math.min(b, end)]).filter(([a, b]) => b - a > 0.
 if (!keep.length) throw new Error('ไม่เหลือช่วงที่เก็บ');
 const segs = keep.map(([a, b], i) => {
   const out = path.join(tmp, `seg${i}.webm`);
-  execFileSync(ffmpeg, ['-y', '-ss', String(a), '-to', String(b), '-i', input, '-c:v', 'libvpx', '-b:v', '2M', '-an', out], { stdio: 'ignore' });
+  // TRIM_FAST=1 → libvpx โหมด realtime (เร็วขึ้นหลายเท่า · 4 ธ.ค. 2026 ค่าเดิมเข้ารหัส ~0.2 เท่าเวลาจริงที่ 1920×1080)
+  const fast = process.env.TRIM_FAST ? ['-deadline', 'realtime', '-cpu-used', '8'] : [];
+  execFileSync(ffmpeg, ['-y', '-ss', String(a), '-to', String(b), '-i', input, '-c:v', 'libvpx', '-b:v', '2M', ...fast, '-an', out], { stdio: 'ignore' });
   return out;
 });
 if (segs.length === 1) fs.copyFileSync(segs[0], output);

@@ -33,9 +33,18 @@ export async function selectOpdUnit(page: Page, unit = 'แผนกอายุ
   const main = page.getByRole('main');
   await page.goto('/cortex/opd/select-service-unit');
   await main.getByRole('combobox').first().fill(unit);
-  await dropdownOptions(page).filter({ hasText: new RegExp(`^${unit}$`) }).click();
+  // dev-x 9 ธ.ค. 2026 (SBH-1117): หน่วยบริการชื่อ "แผนกอายุรกรรม" ซ้ำ 2 ตัว → ใช้ตัวแรก (ถ้าไม่มีช่องบริการที่ต้องการ toPass ด้านล่างจะสลับไปตัวถัดไป)
+  const units = dropdownOptions(page).filter({ hasText: new RegExp(`^${unit}$`) });
+  await units.first().click();
+  let unitIndex = 0;
   // ช่องที่ 2 เปิดเร็วไป (dropdown ของช่องแรกยังปิดไม่สนิท) ตัวเลือกไม่ติด → เลือกซ้ำจนปุ่ม "ส่ง" กดได้
   await expect(async () => {
+    if (unitIndex++ >= 2) {
+      // ตัวแรกไม่มีช่องบริการ → ลองหน่วยชื่อเดียวกันตัวถัดไป
+      await page.keyboard.press('Escape');
+      await main.getByRole('combobox').first().fill(unit);
+      if ((await units.count()) > 1) await units.nth(1).click();
+    }
     await main.locator('.ant-select').nth(1).click();
     await dropdownOptions(page).filter({ hasText: new RegExp(`^${counter}$`) }).click({ timeout: 3_000 });
     await expect(page.getByRole('button', { name: 'ส่ง' })).toBeEnabled({ timeout: 3_000 });
@@ -173,7 +182,7 @@ export async function gotoActivityTaskList(page: Page, room: string) {
   const combo = main.getByRole('combobox').first();
   await combo.waitFor({ timeout: 120_000 });
   await combo.click();
-  await dropdownOptions(page).filter({ hasText: new RegExp(`^${room}$`) }).click();
+  await dropdownOptions(page).filter({ hasText: new RegExp(`^${room.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).click(); // escape: ชื่อห้อง Prod มีวงเล็บ "(mock)"
   await page.getByRole('button', { name: 'ส่ง' }).click();
   await page.waitForURL(/\/activity\/task-list/, { timeout: 60_000 });
 }

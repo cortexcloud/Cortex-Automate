@@ -38,6 +38,7 @@ description: ขั้นตอนทดสอบการ์ด Linear ขอ�
 - มีข้อมูลตาม Pre-condition ไหม: สคริปต์ node ใน scratchpad ขอ token ด้วย password grant (`cortex-ui`) แล้ว `GET` API ที่เกี่ยวข้อง — อ่านอย่างเดียว ไม่พิมพ์รหัสผ่าน / token
 - dev-x รันไม่ได้ → เก็บเหตุผลเป็นตัวเลข (API ตอบอะไร · ตรวจกี่รายการ) ไว้ลงช่อง Test Result ของ Dev-X
 
+**เช็คก่อนรัน Prod ว่าตัวแก้ขึ้นแล้ว** (ผู้ใช้สั่ง 22 ธ.ค. 2026): ฝั่งหน้าเว็บ = grep ไฟล์แอป Prod · ฝั่ง cortex-api ดูไม่ได้ (ไม่มี endpoint รุ่น) → เทียบวัน dev ปิดการ์ดกับ Last-Modified ของ /cortex/ = "น่าจะขึ้น" · ยืนยันด้วย TC แรกเป็น canary + spec ใส่ตัวกัน test.skip (ไม่ให้ Fail) — รายละเอียด traps-full.md (Grep SBH-4551)
 **SBH Prod ยังห้ามแตะจนกว่าผู้ใช้อนุญาตสำหรับการ์ดนั้น** (R40 — การอนุญาตของการ์ดก่อนใช้กับการ์ดใหม่ไม่ได้)
 
 ### 4) ส่งสรุป + แผน แล้วถามครั้งเดียว
@@ -352,3 +353,7 @@ ZZEND…`) → `replace_range` จากหัวถึงเครื่อง�
 - **SBH-4244 (R252)**: DNS dev-x · ค่าเดินตามนาฬิกา (traps-full)
 - **SBH-4251 (R254)**: คลิปชื่อซ้ำข้ามหน้าต่าง · กรอบเยื้อง (traps-full)
 - **SBH-4253 (R259 · Prod R266)**: deploy กลางรัน → NO_ASSET_CACHE · savePhysicianNote (แก้แล้ว) · ค้น PDF ทีละบรรทัดก่อน · ฟีเจอร์ที่เปิดด้วย master data เช็ค API Prod ก่อนสร้างผู้ป่วย (traps-full)
+- **SBH-4578 (20 ธ.ค.)**: saves ช้า ~13 วิ · คลิป gap · ป้ายทับแถว (traps-full)
+- **SBH-2756 (22 ธ.ค.)**: ขั้นที่ย้อนไม่ได้ต้องหยุดเมื่อขั้นก่อนล้ม · ช่องบังคับท้ายฟอร์มนอกจอ (traps-full)
+- **SBH-1116 (21 ธ.ค.)**: CPOE Compact → useExistingOrderLayout · ห้ามลบแถว CPOE เอง (ยกเลิก Order ที่ส่งแล้ว) · tooltip ปุ่ม disabled ใช้ waitFor (traps-full)
+- **SBH-4565 (22 ธ.ค.)**: กรอบ "กด" ค้างหลังแถวย้าย · กรอบ `tr` ล้นแผง · trim auto ห้อง Lab ตัดผิดช่วง (traps-full)

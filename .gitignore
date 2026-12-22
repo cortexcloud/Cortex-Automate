@@ -32,3 +32,6 @@ __MACOSX/
 # สำรอง Scenario UAT ที่ bizsim-log.mjs สร้าง + lock file ของ Excel
 /E2E/backup/
 ~$*.xlsx
+
+# ชุดสำรองก่อนย้ายเครื่อง (สกิล cortex-move-machine) — มี memory / ไฟล์ค้าง ห้ามขึ้น git
+/_machine-backup/

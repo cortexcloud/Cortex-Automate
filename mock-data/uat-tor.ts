@@ -390,11 +390,23 @@ export async function selectTriageZone(page: Page, zone: 'suggested' | RegExp = 
  * Body metric · GCS · AVPU · ระดับความเร่งด่วน · โซน · Underlying Disease (Issue #4)
  * ช่องบังคับ (Vital signs · ระดับ · โซน) พัง = โยน error · ช่องอื่นพัง = จดลง skipped
  */
+/** SBH Prod 15 ธ.ค. 2026 (SBH-3932): ฟอร์มย่อยคัดกรองขึ้น "ไม่สามารถแสดงฟอร์มได้" → กด ดาวน์โหลดอีกครั้ง วนจนช่องพร้อม (ไม่เกิน 4 นาที) */
+async function waitTriageSubforms(page: Page, ready: Locator, message: string) {
+  const retry = page.getByRole('main').getByRole('button', { name: /ดาวน์โหลดอีกครั้ง/ });
+  await expect(async () => {
+    const n = await retry.count();
+    if (n) console.log(`    ฟอร์มย่อยโหลดไม่ขึ้น ${n} ส่วน → กด ดาวน์โหลดอีกครั้ง`);
+    for (let k = n; k > 0; k--) await retry.first().click({ timeout: 3_000 }).catch(() => undefined);
+    await expect(ready).toBeVisible({ timeout: 25_000 });
+    await expect(retry).toHaveCount(0, { timeout: 5_000 });
+  }, message).toPass({ timeout: 240_000 });
+}
+
 export async function fillTriageFull(page: Page, input: TriageFull): Promise<{ filled: string[]; skipped: string[]; zone: string; chiefComplaint?: string }> {
   const f = triageParts(page);
   const filled: string[] = [];
   const skipped: string[] = [];
-  await expect(f.panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องโหลดเสร็จ').toBeVisible({ timeout: 90_000 });
+  await waitTriageSubforms(page, f.panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องโหลดเสร็จ');
 
   await attempt(filled, skipped, 'Suspect Fast Track Type', async () => {
     if (!(await f.fastTrack.isVisible().catch(() => false))) return false;
@@ -553,7 +565,7 @@ export async function saveTriageFull(page: Page, visit: ErVisit, what = 'บั�
     console.log(`    ⚠ ${what}: ฟอร์มล็อก "ร่างถูกแก้ไขจากที่อื่น" → เปิดหน้าผู้ป่วยใหม่ เลือก ESI ${lastTriagePick.level} + โซนใหม่ แล้วบันทึก`);
     await gotoVisit(page, visit);
     const panel = erTriagePanel(page);
-    await expect(panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องเปิดอยู่ (ยังไม่ได้บันทึก)').toBeVisible({ timeout: 120_000 });
+    await waitTriageSubforms(page, panel.getByRole('spinbutton', { name: 'Systolic' }).first(), 'ฟอร์มคัดกรองต้องเปิดอยู่ (ยังไม่ได้บันทึก)');
     await unlockDraft(page);
     const levels = panel.getByRole('radiogroup', { name: 'ระดับความเร่งด่วน' });
     await levels.scrollIntoViewIfNeeded();

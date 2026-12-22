@@ -1032,6 +1032,73 @@
 | 2026-12-02 22:46 | sbh-prod | Station-OPD ORD-009 | UAT BIZSIM-ORD-009-10 | 6905326 | V6912025786 | E6912026680 | 1793480610252 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
 | 2026-12-02 23:03 | sbh-prod | Station-OPD ORD-013X | UAT BIZSIM-ORD-013X-01 | 6905327 | - | - | 8418880337019 | ลงทะเบียนแล้ว |
 | 2026-12-02 23:04 | sbh-prod | Station-OPD ORD-013X | UAT BIZSIM-ORD-013X-01 | 6905327 | V6912025788 | E6912026682 | 8418880337019 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 15:32 | sbh-prod | Station-OPD IMG-X1 | UAT BIZSIM-IMG-X1-01 | 6905720 | - | - | 8228569676127 | ลงทะเบียนแล้ว |
+| 2026-12-03 15:33 | sbh-prod | Station-OPD IMG-X1 | UAT BIZSIM-IMG-X1-01 | 6905720 | V6912036214 | E6912037114 | 8228569676127 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 15:52 | sbh-prod | Station-OPD IMG-001 | UAT BIZSIM-IMG-001-01 | 6905721 | - | - | 6033961691184 | ลงทะเบียนแล้ว |
+| 2026-12-03 15:52 | sbh-prod | Station-OPD IMG-001 | UAT BIZSIM-IMG-001-01 | 6905721 | V6912036215 | E6912037116 | 6033961691184 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 15:57 | sbh-prod | Station-OPD IMG-002 | UAT BIZSIM-IMG-002-01 | 6905722 | - | - | 1529308015055 | ลงทะเบียนแล้ว |
+| 2026-12-03 15:58 | sbh-prod | Station-OPD IMG-002 | UAT BIZSIM-IMG-002-01 | 6905722 | V6912036216 | E6912037118 | 1529308015055 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:02 | sbh-prod | Station-OPD IMG-002 | UAT BIZSIM-IMG-002-02 | 6905723 | - | - | 1468324765551 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:02 | sbh-prod | Station-OPD IMG-002 | UAT BIZSIM-IMG-002-02 | 6905723 | V6912036217 | E6912037120 | 1468324765551 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:07 | sbh-prod | Station-OPD IMG-003 | UAT BIZSIM-IMG-003-01 | 6905724 | - | - | 3792934262942 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:07 | sbh-prod | Station-OPD IMG-003 | UAT BIZSIM-IMG-003-01 | 6905724 | V6912036219 | E6912037123 | 3792934262942 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:15 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-01 | 6905725 | - | - | 1073687621527 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:16 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-01 | 6905725 | V6912036221 | E6912037126 | 1073687621527 | A Visit ครั้งก่อน · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:17 | sbh-prod | Station-OPD ACT-X | UAT BIZSIM-ACT-X-01 | 6905726 | - | - | 3276139632300 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:18 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-01 | 6905725 | V6912036222 | E6912037127 | 1073687621527 | A ตามนัด · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:18 | sbh-prod | Station-OPD ACT-X | UAT BIZSIM-ACT-X-01 | 6905726 | V6912036223 | E6912037128 | 3276139632300 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:20 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-02 | 6905727 | - | - | 4761608470951 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:20 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-02 | 6905727 | V6912036224 | E6912037129 | 4761608470951 | B Visit ครั้งก่อน · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:23 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-02 | 6905727 | V6912036225 | E6912037130 | 4761608470951 | B ตามนัด (ยืนยันนัดรังสีก่อน) · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:25 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-03 | 6905728 | - | - | 4211927322627 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:25 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-03 | 6905728 | V6912036226 | E6912037131 | 4211927322627 | C บริการรังสี · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:31 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-04 | 6905729 | - | - | 8004936563531 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:32 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-04 | 6905729 | V6912036227 | E6912037133 | 8004936563531 | A Visit ครั้งก่อน · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:33 | sbh-prod | Station-OPD IMG-004 | UAT BIZSIM-IMG-004-04 | 6905729 | V6912036228 | E6912037134 | 8004936563531 | A ตามนัด · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:39 | sbh-prod | Station-OPD IMG-005 | UAT BIZSIM-IMG-005-01 | 6905730 | - | - | 2606783067701 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:39 | sbh-prod | Station-OPD IMG-005 | UAT BIZSIM-IMG-005-01 | 6905730 | V6912036229 | E6912037136 | 2606783067701 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:44 | sbh-prod | Station-OPD IMG-005 | UAT BIZSIM-IMG-005-02 | 6905731 | - | - | 7205340901870 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:44 | sbh-prod | Station-OPD IMG-005 | UAT BIZSIM-IMG-005-02 | 6905731 | V6912036230 | E6912037138 | 7205340901870 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:50 | sbh-prod | Station-OPD ACT-004 | UAT BIZSIM-ACT-004-01 | 6905732 | - | - | 5431821408737 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:50 | sbh-prod | Station-OPD ACT-004 | UAT BIZSIM-ACT-004-01 | 6905732 | V6912036231 | E6912037140 | 5431821408737 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:51 | sbh-prod | Station-OPD IMG-006 | UAT BIZSIM-IMG-006-01 | 6905733 | - | - | 3128780510551 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:52 | sbh-prod | Station-OPD IMG-006 | UAT BIZSIM-IMG-006-01 | 6905733 | V6912036232 | E6912037141 | 3128780510551 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 16:58 | sbh-prod | Station-OPD IMG-006 | UAT BIZSIM-IMG-006-02 | 6905734 | - | - | 5050874677204 | ลงทะเบียนแล้ว |
+| 2026-12-03 16:59 | sbh-prod | Station-OPD IMG-006 | UAT BIZSIM-IMG-006-02 | 6905734 | V6912036233 | E6912037143 | 5050874677204 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:02 | sbh-prod | Station-OPD ACT-002 | UAT BIZSIM-ACT-002-01 | 6905735 | - | - | 4337355655981 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:07 | sbh-prod | Station-OPD ACT-002 | UAT BIZSIM-ACT-002-02 | 6905736 | - | - | 1828439282479 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:10 | sbh-prod | Station-OPD ACT-002 | UAT BIZSIM-ACT-002-03 | 6905737 | - | - | 2355433907370 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:11 | sbh-prod | Station-OPD IMG-007 | UAT BIZSIM-IMG-007-01 | 6905738 | - | - | 2850785112102 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:11 | sbh-prod | Station-OPD IMG-007 | UAT BIZSIM-IMG-007-01 | 6905738 | V6912036234 | E6912037145 | 2850785112102 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:12 | sbh-prod | Station-OPD ACT-003 | UAT BIZSIM-ACT-003-01 | 6905739 | - | - | 3031859670401 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:13 | sbh-prod | Station-OPD ACT-003 | UAT BIZSIM-ACT-003-01 | 6905739 | V6912036235 | E6912037146 | 3031859670401 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:19 | sbh-prod | Station-OPD ACT-001 | UAT BIZSIM-ACT-001-01 | 6905740 | - | - | 1980537095195 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:20 | sbh-prod | Station-OPD ACT-001 | UAT BIZSIM-ACT-001-01 | 6905740 | V6912036236 | E6912037148 | 1980537095195 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:20 | sbh-prod | Station-OPD IMG-008 | UAT BIZSIM-IMG-008-01 | 6905741 | - | - | 1678890751978 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:21 | sbh-prod | Station-OPD IMG-008 | UAT BIZSIM-IMG-008-01 | 6905741 | V6912036237 | E6912037149 | 1678890751978 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:32 | sbh-prod | Station-OPD IMG-008 | UAT BIZSIM-IMG-008-02 | 6905742 | - | - | 8290062781018 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:33 | sbh-prod | Station-OPD ACT-001 | UAT BIZSIM-ACT-001-02 | 6905743 | - | - | 5583462653993 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:35 | sbh-prod | Station-OPD ACT-001 | UAT BIZSIM-ACT-001-02 | 6905743 | V6912036238 | E6912037150 | 5583462653993 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:36 | sbh-prod | Station-OPD IMG-008 | UAT BIZSIM-IMG-008-02 | 6905742 | V6912036239 | E6912037151 | 8290062781018 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:54 | sbh-prod | Station-OPD IMG-008 | UAT BIZSIM-IMG-008-03 | 6905744 | - | - | 5760565037433 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:55 | sbh-prod | Station-OPD IMG-008 | UAT BIZSIM-IMG-008-03 | 6905744 | V6912036240 | E6912037153 | 5760565037433 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 17:56 | sbh-prod | Station-OPD ACT-002 | UAT BIZSIM-ACT-002-04 | 6905745 | - | - | 3726406059610 | ลงทะเบียนแล้ว |
+| 2026-12-03 17:59 | sbh-prod | Station-OPD ACT-001 | UAT BIZSIM-ACT-001-03 | 6905746 | - | - | 1060626399252 | ลงทะเบียนแล้ว |
+| 2026-12-03 18:00 | sbh-prod | Station-OPD ACT-001 | UAT BIZSIM-ACT-001-03 | 6905746 | V6912036241 | E6912037155 | 1060626399252 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 18:08 | sbh-prod | Station-OPD ACT-005 | UAT BIZSIM-ACT-005-01 | 6905747 | - | - | 8548097472610 | ลงทะเบียนแล้ว |
+| 2026-12-03 18:08 | sbh-prod | Station-OPD ACT-005 | UAT BIZSIM-ACT-005-01 | 6905747 | V6912036242 | E6912037156 | 8548097472610 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 18:14 | sbh-prod | Station-OPD ACT-005 | UAT BIZSIM-ACT-005-02 | 6905748 | - | - | 7261255281435 | ลงทะเบียนแล้ว |
+| 2026-12-03 18:15 | sbh-prod | Station-OPD IMG-003X | UAT BIZSIM-IMG-003X-01 | 6905749 | - | - | 1109594780816 | ลงทะเบียนแล้ว |
+| 2026-12-03 18:15 | sbh-prod | Station-OPD IMG-003X | UAT BIZSIM-IMG-003X-01 | 6905749 | V6912036243 | E6912037157 | 1109594780816 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 18:15 | sbh-prod | Station-OPD ACT-005 | UAT BIZSIM-ACT-005-02 | 6905748 | V6912036244 | E6912037158 | 7261255281435 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 18:38 | sbh-prod | Station-OPD ACT-004 | UAT BIZSIM-ACT-004-02 | 6905750 | - | - | 2599865445885 | ลงทะเบียนแล้ว |
+| 2026-12-03 18:39 | sbh-prod | Station-OPD ACT-004 | UAT BIZSIM-ACT-004-02 | 6905750 | V6912036245 | E6912037159 | 2599865445885 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 21:39 | sbh-prod | Station-OPD IMG-006R | UAT BIZSIM-IMG-006R-01 | 6905751 | - | - | 1665310830386 | ลงทะเบียนแล้ว |
+| 2026-12-03 21:40 | sbh-prod | Station-OPD IMG-006R | UAT BIZSIM-IMG-006R-01 | 6905751 | V6912036246 | E6912037161 | 1665310830386 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 21:45 | sbh-prod | Station-OPD IMG-006R | UAT BIZSIM-IMG-006R-02 | 6905752 | - | - | 7152191062152 | ลงทะเบียนแล้ว |
+| 2026-12-03 21:45 | sbh-prod | Station-OPD IMG-006R | UAT BIZSIM-IMG-006R-02 | 6905752 | V6912036247 | E6912037162 | 7152191062152 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-03 21:57 | sbh-prod | Station-OPD IMG-006R | UAT BIZSIM-IMG-006R-03 | 6905753 | - | - | 6991002741425 | ลงทะเบียนแล้ว |
+| 2026-12-03 21:57 | sbh-prod | Station-OPD IMG-006R | UAT BIZSIM-IMG-006R-03 | 6905753 | V6912036248 | E6912037163 | 6991002741425 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
 | 2026-12-03 22:13 | sbh-prod | Station-OPD DOC-EXP | UAT BIZSIM-DOC-EXP-01 | 6905754 | - | - | 6168894765880 | ลงทะเบียนแล้ว |
 | 2026-12-03 22:14 | sbh-prod | Station-OPD DOC-EXP | UAT BIZSIM-DOC-EXP-01 | 6905754 | V6912036249 | E6912037164 | 6168894765880 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
 | 2026-12-03 22:49 | sbh-prod | Station-OPD DOC-001 | UAT BIZSIM-DOC-001-01 | 6905755 | - | - | 2218006360078 | ลงทะเบียนแล้ว |
@@ -1060,3 +1127,430 @@
 | 2026-12-03 23:48 | sbh-prod | Station-OPD DOC-001 | UAT BIZSIM-DOC-001-02 | 6905766 | V6912036261 | E6912037176 | 1895618949076 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
 | 2026-12-04 00:32 | sbh-prod | Station-OPD DOC-005-IMG | UAT BIZSIM-DOC-005-IMG-01 | 6905767 | - | - | 7287753400695 | ลงทะเบียนแล้ว |
 | 2026-12-04 00:32 | sbh-prod | Station-OPD DOC-005-IMG | UAT BIZSIM-DOC-005-IMG-01 | 6905767 | V6912046262 | E6912037177 | 7287753400695 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 00:38 | sbh-prod | Station-OPD DC-EXP | UAT BIZSIM-DC-EXP-01 | 6905768 | - | - | 5962319710976 | ลงทะเบียนแล้ว |
+| 2026-12-04 00:39 | sbh-prod | Station-OPD DC-EXP | UAT BIZSIM-DC-EXP-01 | 6905768 | V6912046263 | E6912037178 | 5962319710976 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 00:53 | sbh-prod | Station-OPD ADM-X | UAT BIZSIM-ADM-X-01 | 6905769 | - | - | 1212695326595 | ลงทะเบียนแล้ว |
+| 2026-12-04 00:54 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-01 | 6905770 | - | - | 4270006752862 | ลงทะเบียนแล้ว |
+| 2026-12-04 00:54 | sbh-prod | Station-OPD ADM-X | UAT BIZSIM-ADM-X-01 | 6905769 | V6912046264 | E6912037180 | 1212695326595 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 00:54 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-01 | 6905770 | V6912046265 | E6912037181 | 4270006752862 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:01 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-02 | 6905771 | - | - | 8762332931821 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:02 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-02 | 6905771 | V6912046266 | E6912037182 | 8762332931821 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:06 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-03 | 6905772 | - | - | 7287170839305 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:06 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-03 | 6905772 | V6912046267 | E6912037183 | 7287170839305 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:06 | sbh-prod | Station-OPD ADM-X | UAT BIZSIM-ADM-X-02 | 6905773 | - | - | 1059212999351 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:07 | sbh-prod | Station-OPD ADM-X | UAT BIZSIM-ADM-X-02 | 6905773 | V6912046268 | E6912037184 | 1059212999351 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:14 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-04 | 6905774 | - | - | 6706315656661 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:14 | sbh-prod | Station-OPD DC-001 | UAT BIZSIM-DC-001-04 | 6905774 | V6912046269 | E6912037186 | 6706315656661 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:16 | sbh-prod | Station-OPD ADM-001 | UAT BIZSIM-ADM-001-01 | 6905775 | - | - | 4942241627938 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:17 | sbh-prod | Station-OPD ADM-001 | UAT BIZSIM-ADM-001-01 | 6905775 | V6912046270 | E6912037188 | 4942241627938 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:22 | sbh-prod | Station-OPD ADM-001 | UAT BIZSIM-ADM-001-02 | 6905776 | - | - | 5736823278646 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:22 | sbh-prod | Station-OPD ADM-001 | UAT BIZSIM-ADM-001-02 | 6905776 | V6912046271 | E6912037189 | 5736823278646 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:23 | sbh-prod | Station-OPD DC-002 | UAT BIZSIM-DC-002-01 | 6905777 | - | - | 6741922517910 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:24 | sbh-prod | Station-OPD DC-002 | UAT BIZSIM-DC-002-01 | 6905777 | V6912046272 | E6912037190 | 6741922517910 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:26 | sbh-prod | Station-OPD ADM-002 | UAT BIZSIM-ADM-002-01 | 6905778 | - | - | 6218860310285 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:27 | sbh-prod | Station-OPD ADM-002 | UAT BIZSIM-ADM-002-01 | 6905778 | V6912046273 | E6912037191 | 6218860310285 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:31 | sbh-prod | Station-OPD DC-003 | UAT BIZSIM-DC-003-01 | 6905779 | - | - | 1261954293778 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:31 | sbh-prod | Station-OPD DC-003 | UAT BIZSIM-DC-003-01 | 6905779 | V6912046274 | E6912037192 | 1261954293778 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:33 | sbh-prod | Station-OPD ADM-003 | UAT BIZSIM-ADM-003-01 | 6905780 | - | - | 4538009472474 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:34 | sbh-prod | Station-OPD ADM-003 | UAT BIZSIM-ADM-003-01 | 6905780 | V6912046275 | E6912037194 | 4538009472474 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:37 | sbh-prod | Station-OPD DC-004 | UAT BIZSIM-DC-004-01 | 6905781 | - | - | 3981046151190 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:37 | sbh-prod | Station-OPD DC-004 | UAT BIZSIM-DC-004-01 | 6905781 | V6912046276 | E6912037195 | 3981046151190 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:42 | sbh-prod | Station-OPD ADM-002 | UAT BIZSIM-ADM-002-02 | 6905782 | - | - | 6075387212250 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:42 | sbh-prod | Station-OPD ADM-002 | UAT BIZSIM-ADM-002-02 | 6905782 | V6912046277 | E6912037196 | 6075387212250 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:46 | sbh-prod | Station-OPD ADM-004 | UAT BIZSIM-ADM-004-01 | 6905783 | - | - | 3939982463183 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:47 | sbh-prod | Station-OPD ADM-004 | UAT BIZSIM-ADM-004-01 | 6905783 | V6912046278 | E6912037197 | 3939982463183 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 01:58 | sbh-prod | Station-OPD ADM-005 | UAT BIZSIM-ADM-005-01 | 6905784 | - | - | 2140901629591 | ลงทะเบียนแล้ว |
+| 2026-12-04 01:59 | sbh-prod | Station-OPD ADM-005 | UAT BIZSIM-ADM-005-01 | 6905784 | V6912046279 | E6912037201 | 2140901629591 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 09:44 | sbh-prod | Station-OPD ADM-005 | UAT BIZSIM-ADM-005-02 | 6905785 | - | - | 4809943687865 | ลงทะเบียนแล้ว |
+| 2026-12-04 09:45 | sbh-prod | Station-OPD ADM-005 | UAT BIZSIM-ADM-005-02 | 6905785 | V6912046280 | E6912047202 | 4809943687865 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 09:53 | sbh-prod | Station-OPD ADM-004 | UAT BIZSIM-ADM-004-02 | 6905786 | - | - | 7453637798968 | ลงทะเบียนแล้ว |
+| 2026-12-04 09:54 | sbh-prod | Station-OPD ADM-004 | UAT BIZSIM-ADM-004-02 | 6905786 | V6912046281 | E6912047204 | 7453637798968 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 10:53 | sbh-prod | Station-OPD PHA-X1 | UAT BIZSIM-PHA-X1-01 | 6905787 | - | - | 6907292336788 | ลงทะเบียนแล้ว |
+| 2026-12-04 10:53 | sbh-prod | Station-OPD PHA-X1 | UAT BIZSIM-PHA-X1-01 | 6905787 | V6912046284 | E6912047210 | 6907292336788 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 10:55 | sbh-prod | Station-OPD CSH-X | UAT BIZSIM-CSH-X-01 | 6905788 | - | - | 1247013934433 | ลงทะเบียนแล้ว |
+| 2026-12-04 10:56 | sbh-prod | Station-OPD CSH-X | UAT BIZSIM-CSH-X-01 | 6905788 | V6912046285 | E6912047211 | 1247013934433 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 11:25 | sbh-prod | Station-OPD PHA-X2 | UAT BIZSIM-PHA-X2-01 | 6905789 | - | - | 2913139673548 | ลงทะเบียนแล้ว |
+| 2026-12-04 11:25 | sbh-prod | Station-OPD PHA-X2 | UAT BIZSIM-PHA-X2-01 | 6905789 | V6912046286 | E6912047212 | 2913139673548 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 11:45 | sbh-prod | Station-OPD PHA-001 | UAT BIZSIM-PHA-001-01 | 6905790 | - | - | 6765232477849 | ลงทะเบียนแล้ว |
+| 2026-12-04 11:46 | sbh-prod | Station-OPD PHA-001 | UAT BIZSIM-PHA-001-01 | 6905790 | V6912046288 | E6912047214 | 6765232477849 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 11:52 | sbh-prod | Station-OPD CSH-001 | UAT BIZSIM-CSH-001-01 | 6905791 | - | - | 2199613609895 | ลงทะเบียนแล้ว |
+| 2026-12-04 11:52 | sbh-prod | Station-OPD CSH-001 | UAT BIZSIM-CSH-001-01 | 6905791 | V6912046289 | E6912047215 | 2199613609895 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 11:56 | sbh-prod | Station-OPD PHA-003 | UAT BIZSIM-PHA-003-01 | 6905792 | - | - | 1310064576103 | ลงทะเบียนแล้ว |
+| 2026-12-04 11:57 | sbh-prod | Station-OPD PHA-003 | UAT BIZSIM-PHA-003-01 | 6905792 | V6912046290 | E6912047216 | 1310064576103 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:09 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-01 | 6905793 | - | - | 7651239985446 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:10 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-01 | 6905793 | V6912046291 | E6912047220 | 7651239985446 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:11 | sbh-prod | Station-OPD CSH-001 | UAT BIZSIM-CSH-001-02 | 6905794 | - | - | 1829587530153 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:12 | sbh-prod | Station-OPD CSH-001 | UAT BIZSIM-CSH-001-02 | 6905794 | V6912046292 | E6912047221 | 1829587530153 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:32 | sbh-prod | Station-OPD PHA Refill | UAT BIZSIM-PHA-005-01 | 6905793 | V6912046293 | E6912047225 | 7651239985446 | Walk-in มารับยา Refill · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:33 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-01 | 6905795 | - | - | 4102717528930 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:34 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-01 | 6905795 | V6912046294 | E6912047226 | 4102717528930 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:37 | sbh-prod | Station-OPD PHA-006 | UAT BIZSIM-PHA-006-01 | 6905796 | - | - | 2580427117765 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:38 | sbh-prod | Station-OPD PHA-006 | UAT BIZSIM-PHA-006-01 | 6905796 | V6912046295 | E6912047227 | 2580427117765 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:38 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-02 | 6905797 | - | - | 7333995036141 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:39 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-02 | 6905797 | V6912046296 | E6912047228 | 7333995036141 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:41 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-03 | 6905798 | - | - | 1592055288354 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:41 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-03 | 6905798 | V6912046297 | E6912047229 | 1592055288354 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:46 | sbh-prod | Station-OPD PHA Refill | UAT BIZSIM-PHA-006-01 | 6905796 | V6912046298 | E6912047230 | 2580427117765 | Walk-in มารับยา Refill · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:50 | sbh-prod | Station-OPD PHA Refill | UAT BIZSIM-PHA-006-01 | 6905796 | V6912046299 | E6912047231 | - | Walk-in มารับยา Refill · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 12:51 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-04 | 6905799 | - | - | 5325426024870 | ลงทะเบียนแล้ว |
+| 2026-12-04 12:51 | sbh-prod | Station-OPD CSH-002 | UAT BIZSIM-CSH-002-04 | 6905799 | V6912046300 | E6912047232 | 5325426024870 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:02 | sbh-prod | Station-OPD PHA-010 | UAT BIZSIM-PHA-010-01 | 6905800 | - | - | UT4157676 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:03 | sbh-prod | Station-OPD PHA-010 | UAT BIZSIM-PHA-010-01 | 6905800 | V6912046301 | E6912047233 | 2514085469144 | ต่างชาติ Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:05 | sbh-prod | Station-OPD CSH-003 | UAT BIZSIM-CSH-003-01 | 6905801 | - | - | 2368206350172 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:05 | sbh-prod | Station-OPD CSH-003 | UAT BIZSIM-CSH-003-01 | 6905801 | V6912046302 | E6912047234 | 2368206350172 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:09 | sbh-prod | Station-OPD PHA-010 | UAT BIZSIM-PHA-010-02 | 6905802 | - | - | UT4542513 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:09 | sbh-prod | Station-OPD PHA-010 | UAT BIZSIM-PHA-010-02 | 6905802 | V6912046303 | E6912047235 | 2573323141816 | ต่างชาติ Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:13 | sbh-prod | Station-OPD CSH-003 | UAT BIZSIM-CSH-003-02 | 6905803 | - | - | 6233995952787 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:13 | sbh-prod | Station-OPD CSH-003 | UAT BIZSIM-CSH-003-02 | 6905803 | V6912046304 | E6912047236 | 6233995952787 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:25 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-01 | 6905804 | - | - | 2292442337864 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:25 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-01 | 6905804 | V6912046305 | E6912047237 | 2292442337864 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:29 | sbh-prod | Station-OPD CSH-004 | UAT BIZSIM-CSH-004-01 | 6905805 | - | - | 1100328388308 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:29 | sbh-prod | Station-OPD CSH-004 | UAT BIZSIM-CSH-004-01 | 6905805 | V6912046306 | E6912047238 | 1100328388308 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:43 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-02 | 6905806 | - | - | 8614558472277 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:43 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-02 | 6905806 | V6912046307 | E6912047239 | 8614558472277 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:44 | sbh-prod | Station-OPD CSH-005 | UAT BIZSIM-CSH-005-01 | 6905807 | - | - | 6049289060980 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:45 | sbh-prod | Station-OPD CSH-005 | UAT BIZSIM-CSH-005-01 | 6905807 | V6912046308 | E6912047240 | 6049289060980 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:52 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-03 | 6905808 | - | - | 2031996648752 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:53 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-03 | 6905808 | V6912046309 | E6912047241 | 2031996648752 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 13:59 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-01 | 6905809 | - | - | 5968815996870 | ลงทะเบียนแล้ว |
+| 2026-12-04 13:59 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-01 | 6905809 | V6912046310 | E6912047242 | 5968815996870 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:06 | sbh-prod | Station-OPD PHA-016 | UAT BIZSIM-PHA-016-01 | 6905810 | - | - | 3140715993821 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:07 | sbh-prod | Station-OPD PHA-016 | UAT BIZSIM-PHA-016-01 | 6905810 | V6912046311 | E6912047244 | 3140715993821 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:09 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-02 | 6905811 | - | - | 2926871077853 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:10 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-02 | 6905811 | V6912046312 | E6912047245 | 2926871077853 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:13 | sbh-prod | Station-OPD PHA-016 | UAT BIZSIM-PHA-016-02 | 6905812 | - | - | 6668934272353 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:14 | sbh-prod | Station-OPD PHA-016 | UAT BIZSIM-PHA-016-02 | 6905812 | V6912046313 | E6912047247 | 6668934272353 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:14 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-03 | 6905813 | - | - | 4206658391921 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:16 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-03 | 6905813 | V6912046314 | E6912047248 | 4206658391921 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:26 | sbh-prod | Station-OPD PHA-016 | UAT BIZSIM-PHA-016-03 | 6905814 | - | - | 7822818857571 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:27 | sbh-prod | Station-OPD PHA-016 | UAT BIZSIM-PHA-016-03 | 6905814 | V6912046315 | E6912047251 | 7822818857571 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:29 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-04 | 6905815 | - | - | 6034614948684 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:30 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-04 | 6905815 | V6912046316 | E6912047253 | 6034614948684 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:39 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-01 | 6905816 | - | - | 8127806579502 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:39 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-01 | 6905816 | V6912046317 | E6912047255 | 8127806579502 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:42 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-05 | 6905817 | - | - | 6383658708693 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:43 | sbh-prod | Station-OPD CSH-006 | UAT BIZSIM-CSH-006-05 | 6905817 | V6912046318 | E6912047256 | 6383658708693 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:47 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-02 | 6905818 | - | - | 8526455268017 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:48 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-02 | 6905818 | V6912046319 | E6912047258 | 8526455268017 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 14:57 | sbh-prod | Station-OPD CSH-007 | UAT BIZSIM-CSH-007-01 | 6905819 | - | - | 8606943755871 | ลงทะเบียนแล้ว |
+| 2026-12-04 14:58 | sbh-prod | Station-OPD CSH-007 | UAT BIZSIM-CSH-007-01 | 6905819 | V6912046320 | E6912047259 | 8606943755871 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:18 | sbh-prod | Station-OPD CSH-008 | UAT BIZSIM-CSH-008-01 | 6905820 | - | - | 3108471217124 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:18 | sbh-prod | Station-OPD CSH-008 | UAT BIZSIM-CSH-008-01 | 6905820 | V6912046321 | E6912047261 | 3108471217124 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:25 | sbh-prod | Station-OPD CSH-008 | UAT BIZSIM-CSH-008-02 | 6905821 | - | - | 2834225953491 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:25 | sbh-prod | Station-OPD CSH-008 | UAT BIZSIM-CSH-008-02 | 6905821 | V6912046322 | E6912047262 | 2834225953491 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:33 | sbh-prod | Station-OPD PHA-001 | UAT BIZSIM-PHA-001-02 | 6905822 | - | - | 1349417493693 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:34 | sbh-prod | Station-OPD PHA-001 | UAT BIZSIM-PHA-001-02 | 6905822 | V6912046323 | E6912047263 | 1349417493693 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:36 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-01 | 6905823 | - | - | 2465929085750 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:36 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-01 | 6905823 | V6912046324 | E6912047264 | 2465929085750 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:38 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-02 | 6905824 | - | - | 3211330848414 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:38 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-02 | 6905824 | V6912046325 | E6912047265 | 3211330848414 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:41 | sbh-prod | Station-OPD PHA-003 | UAT BIZSIM-PHA-003-02 | 6905825 | - | - | 2786893455526 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:41 | sbh-prod | Station-OPD PHA-003 | UAT BIZSIM-PHA-003-02 | 6905825 | V6912046326 | E6912047266 | 2786893455526 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:45 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-03 | 6905826 | - | - | 8250116006564 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:46 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-03 | 6905826 | V6912046327 | E6912047267 | 8250116006564 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:47 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-04 | 6905827 | - | - | 3862749830513 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:47 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-04 | 6905827 | V6912046328 | E6912047268 | 3862749830513 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:50 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-02 | 6905828 | - | - | 7315491353340 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:50 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-02 | 6905828 | V6912046329 | E6912047269 | 7315491353340 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:52 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-05 | 6905829 | - | - | 2505456645345 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:53 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-05 | 6905829 | V6912046330 | E6912047270 | 2505456645345 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:55 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-06 | 6905830 | - | - | 1025528458429 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:55 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-06 | 6905830 | V6912046331 | E6912047271 | 1025528458429 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:58 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-07 | 6905831 | - | - | 8955802794191 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:58 | sbh-prod | Station-OPD PHA-006 | UAT BIZSIM-PHA-006-02 | 6905832 | - | - | 1862459124890 | ลงทะเบียนแล้ว |
+| 2026-12-04 15:58 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-07 | 6905831 | V6912046332 | E6912047272 | 8955802794191 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 15:58 | sbh-prod | Station-OPD PHA-006 | UAT BIZSIM-PHA-006-02 | 6905832 | V6912046333 | E6912047273 | 1862459124890 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:00 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-08 | 6905833 | - | - | 1294264905784 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:01 | sbh-prod | Station-OPD CSH-009 | UAT BIZSIM-CSH-009-08 | 6905833 | V6912046334 | E6912047274 | 1294264905784 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:06 | sbh-prod | Station-OPD PHA Refill | UAT BIZSIM-PHA-006-02 | 6905832 | V6912046335 | E6912047275 | 1862459124890 | Walk-in มารับยา Refill · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:06 | sbh-prod | Station-OPD CSH-010 | UAT BIZSIM-CSH-010-01 | 6905834 | - | - | 5184515929747 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:06 | sbh-prod | Station-OPD CSH-010 | UAT BIZSIM-CSH-010-01 | 6905834 | V6912046336 | E6912047276 | 5184515929747 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:14 | sbh-prod | Station-OPD PHA-010 | UAT BIZSIM-PHA-010-03 | 6905835 | - | - | UT5662450 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:15 | sbh-prod | Station-OPD PHA-010 | UAT BIZSIM-PHA-010-03 | 6905835 | V6912046337 | E6912047277 | 2447770419975 | ต่างชาติ Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:20 | sbh-prod | Station-OPD CSH-011 | UAT BIZSIM-CSH-011-01 | 6905836 | - | - | 4521123601761 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:21 | sbh-prod | Station-OPD CSH-011 | UAT BIZSIM-CSH-011-01 | 6905836 | V6912046338 | E6912047278 | 4521123601761 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:24 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-04 | 6905837 | - | - | 6231401318581 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:25 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-04 | 6905837 | V6912046339 | E6912047279 | 6231401318581 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:36 | sbh-prod | Station-OPD CSH-010 | UAT BIZSIM-CSH-010-02 | 6905838 | - | - | 7331051965769 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:37 | sbh-prod | Station-OPD CSH-010 | UAT BIZSIM-CSH-010-02 | 6905838 | V6912046340 | E6912047280 | 7331051965769 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:39 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-03 | 6905839 | - | - | 7456128996586 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:40 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-03 | 6905839 | V6912046341 | E6912047281 | 7456128996586 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:46 | sbh-prod | Station-OPD PHA-001 | UAT BIZSIM-PHA-001-03 | 6905840 | - | - | 1106517429635 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:47 | sbh-prod | Station-OPD PHA-001 | UAT BIZSIM-PHA-001-03 | 6905840 | V6912046342 | E6912047282 | 1106517429635 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:53 | sbh-prod | Station-OPD CSH-011 | UAT BIZSIM-CSH-011-02 | 6905841 | - | - | 3323890074318 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:54 | sbh-prod | Station-OPD CSH-011 | UAT BIZSIM-CSH-011-02 | 6905841 | V6912046343 | E6912047283 | 3323890074318 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 16:58 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-03 | 6905842 | - | - | 4824689608976 | ลงทะเบียนแล้ว |
+| 2026-12-04 16:59 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-03 | 6905842 | V6912046344 | E6912047284 | 4824689608976 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:10 | sbh-prod | Station-OPD PHA-006 | UAT BIZSIM-PHA-006-03 | 6905843 | - | - | 2049125765007 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:11 | sbh-prod | Station-OPD PHA-006 | UAT BIZSIM-PHA-006-03 | 6905843 | V6912046345 | E6912047285 | 2049125765007 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:13 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-01 | 6905844 | - | - | 3917887458087 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:14 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-01 | 6905844 | V6912046346 | E6912047288 | 3917887458087 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:20 | sbh-prod | Station-OPD PHA Refill | UAT BIZSIM-PHA-006-03 | 6905843 | V6912046347 | E6912047290 | 2049125765007 | Walk-in มารับยา Refill · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:26 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-02 | 6905845 | - | - | 2070531647915 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:27 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-02 | 6905845 | V6912046348 | E6912047291 | 2070531647915 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:32 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-04 | 6905846 | - | - | 8219341475051 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:32 | sbh-prod | Station-OPD PHA-017 | UAT BIZSIM-PHA-017-04 | 6905846 | V6912046349 | E6912047292 | 8219341475051 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:35 | sbh-prod | Station-OPD CSH-001 | UAT BIZSIM-CSH-001-03 | 6905847 | - | - | 4685660724571 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:36 | sbh-prod | Station-OPD CSH-001 | UAT BIZSIM-CSH-001-03 | 6905847 | V6912046350 | E6912047293 | 4685660724571 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:42 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-05 | 6905848 | - | - | 2210515951531 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:43 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-05 | 6905848 | V6912046351 | E6912047296 | 2210515951531 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:49 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-06 | 6905849 | - | - | 4616817436742 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:50 | sbh-prod | Station-OPD PHA-013 | UAT BIZSIM-PHA-013-06 | 6905849 | V6912046352 | E6912047297 | 4616817436742 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 17:58 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-03 | 6905850 | - | - | 4818496876093 | ลงทะเบียนแล้ว |
+| 2026-12-04 17:58 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-03 | 6905850 | V6912046353 | E6912047298 | 4818496876093 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 18:42 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-04 | 6905851 | - | - | 8454447887969 | ลงทะเบียนแล้ว |
+| 2026-12-04 18:42 | sbh-prod | Station-OPD CSH-012 | UAT BIZSIM-CSH-012-04 | 6905851 | V6912046354 | E6912047300 | 8454447887969 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-04 21:18 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-04 | 6905852 | - | - | 4334278812108 | ลงทะเบียนแล้ว |
+| 2026-12-04 21:18 | sbh-prod | Station-OPD PHA-005 | UAT BIZSIM-PHA-005-04 | 6905852 | V6912046355 | E6912047302 | 4334278812108 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 10:17 | sbh-prod | Station-OPD CLM-X01 | UAT BIZSIM-CLM-X01-01 | 6905853 | - | - | 6413018857297 | ลงทะเบียนแล้ว |
+| 2026-12-08 10:18 | sbh-prod | CLM-X01 | UAT BIZSIM-CLM-X01-01 | 6905853 | V6912086356 | E6912087303 | 6413018857297 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 10:29 | sbh-prod | Station-OPD CLM-001 | UAT BIZSIM-CLM-001-01 | 6905854 | - | - | 4560730281068 | ลงทะเบียนแล้ว |
+| 2026-12-08 10:30 | sbh-prod | Station-OPD CLM-001 | UAT BIZSIM-CLM-001-01 | 6905854 | V6912086357 | E6912087304 | 4560730281068 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 10:40 | sbh-prod | Station-OPD CLM-002 | UAT BIZSIM-CLM-002-01 | 6905855 | - | - | 8535111383370 | ลงทะเบียนแล้ว |
+| 2026-12-08 10:41 | sbh-prod | Station-OPD CLM-002 | UAT BIZSIM-CLM-002-01 | 6905855 | V6912086358 | E6912087305 | 8535111383370 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 10:51 | sbh-prod | Station-OPD CLM-003 | UAT BIZSIM-CLM-003-01 | 6905856 | - | - | 7436232928427 | ลงทะเบียนแล้ว |
+| 2026-12-08 10:52 | sbh-prod | Station-OPD CLM-003 | UAT BIZSIM-CLM-003-01 | 6905856 | V6912086359 | E6912087306 | 7436232928427 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 11:07 | sbh-prod | Station-OPD CLM-005 | UAT BIZSIM-CLM-005-01 | 6905857 | - | - | 6574954198351 | ลงทะเบียนแล้ว |
+| 2026-12-08 11:08 | sbh-prod | Station-OPD CLM-005 | UAT BIZSIM-CLM-005-01 | 6905857 | V6912086360 | E6912087307 | 6574954198351 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 11:25 | sbh-prod | Station-OPD CLM-006 | UAT BIZSIM-CLM-006-01 | 6905858 | - | - | 4693960412646 | ลงทะเบียนแล้ว |
+| 2026-12-08 11:26 | sbh-prod | Station-OPD CLM-006 | UAT BIZSIM-CLM-006-01 | 6905858 | V6912086361 | E6912087308 | 4693960412646 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 11:34 | sbh-prod | Station-OPD CLM-007 | UAT BIZSIM-CLM-007-01 | 6905859 | - | - | 8853883863295 | ลงทะเบียนแล้ว |
+| 2026-12-08 12:13 | sbh-prod | Station-OPD CLM-007 | UAT BIZSIM-CLM-007-02 | 6905860 | - | - | 5377814650966 | ลงทะเบียนแล้ว |
+| 2026-12-08 12:13 | sbh-prod | Station-OPD CLM-007 | UAT BIZSIM-CLM-007-02 | 6905860 | V6912086363 | E6912087310 | 5377814650966 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 12:26 | sbh-prod | Station-OPD CLM-007 | UAT BIZSIM-CLM-007-03 | 6905861 | - | - | 5017475536409 | ลงทะเบียนแล้ว |
+| 2026-12-08 12:27 | sbh-prod | Station-OPD CLM-007 | UAT BIZSIM-CLM-007-03 | 6905861 | V6912086364 | E6912087311 | 5017475536409 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 12:55 | sbh-dev | Station-OPD SBH2758P4 | AUTO SBH2758P41208125509 | 6950033 | - | - | 1701687598551 | ลงทะเบียนแล้ว |
+| 2026-12-08 12:56 | sbh-dev | SBH-2758 SBH2758P4 | AUTO SBH2758P41208125509 | 6950033 | V6912085357 | E6912085981 | 1701687598551 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 13:16 | sbh-dev | Station-OPD SBH2758P1 | AUTO SBH2758P11208131613 | 6950035 | - | - | 6517446457869 | ลงทะเบียนแล้ว |
+| 2026-12-08 13:16 | sbh-dev | SBH-2758 SBH2758P1 | AUTO SBH2758P11208131613 | 6950035 | V6912085359 | E6912085985 | 6517446457869 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 12:48 | sbh-dev | SBH-2793 สำรวจ (REPL) | AUTO Act2793X1208124803 | 6950032 | V6912085356 | E6912085978 | - | Walk-in 00101 UC · หัตถการ 3 รายการ (2 ลบแล้ว · ทำแผลกำลังดำเนินการ) · Visit เปิดค้าง |
+| 2026-12-08 13:06 | sbh-dev | SBH-2793 สำรวจ (REPL) | AUTO Act2793Y1208130610 | 6950034 | V6912085358 | E6912085983 | - | Walk-in 00103 เงินสด · ทำแผล 2 รายการรอ Check-in · Visit เปิดค้าง |
+| 2026-12-08 13:18 | sbh-dev | SBH-2793 รอบ 1 (ทิ้ง — สคริปต์ผิด) | AUTO Act2793A1208131842 | 6950036 | V6912085360 | E6912085986 | - | Walk-in 00101 UC · Visit เปิดค้าง |
+| 2026-12-08 13:31 | sbh-dev | SBH-2793 รอบ 1 (ทิ้ง — หยุดกลางทาง) | AUTO Act2793B… | 6950037 | V6912085361 | E6912085989 | - | Walk-in 00103 UC · Visit เปิดค้าง |
+| 2026-12-08 13:32 | sbh-dev | SBH-2793 รอบ 2 (ทิ้ง — หยุดกลางทาง) | AUTO Act2793A1208133223 | 6950038 | V6912085362 | E6912085990 | - | Walk-in 00101 UC · Visit เปิดค้าง |
+| 2026-12-08 13:37 | sbh-dev | SBH-2793 ผู้ป่วย A (รอบแรก — หลักฐานไม่ผ่าน รันใหม่) | AUTO Act2793A1208133755 | 6950039 | V6912085363 | E6912085994 | - | Walk-in 00101 UC · TC-001–010 / 012–018 / 021 / 022 · Visit เปิดค้าง |
+| 2026-12-08 13:49 | sbh-dev | SBH-2793 ผู้ป่วย B (รอบแรก — หลักฐานไม่ผ่าน รันใหม่) | AUTO Act2793B1208134938 | 6950040 | V6912085364 | E6912085997 | - | Walk-in 00103 UC · TC-019 / 020 · Visit เปิดค้าง |
+| 2026-12-08 13:54 | sbh-dev | SBH-2793 ผู้ป่วย C (รอบแรก — หลักฐานไม่ผ่าน รันใหม่) | AUTO Act2793C1208135452 | 6950041 | V6912085365 | E6912086000 | - | Walk-in 00101 เงินสด · TC-023–025 (ลบ Order ครบ) · Visit เปิดค้าง |
+| 2026-12-08 14:00 | sbh-dev | SBH-2793 ผู้ป่วย B (TC-011 รันซ้ำ) | AUTO Act2793B1208140016 | 6950042 | V6912085366 | E6912086003 | - | Walk-in 00103 UC · ทำแผล 2 รายการรอ Check-in · Visit เปิดค้าง |
+| 2026-12-08 14:20 | sbh-dev | SBH-2793 ผู้ป่วย A รอบ R2 (ลง Linear เฉพาะ TC-022) | AUTO Act2793A1208142026 | 6950043 | V6912085367 | E6912086005 | - | Walk-in 00101 UC · TC-002–010 / 013 / 015–018 / 021 / 022 · ภาพบางใบเมนูกางบัง → รันใหม่ R4 · Visit เปิดค้าง |
+| 2026-12-08 14:34 | sbh-dev | SBH-2793 ผู้ป่วย B รอบใหม่ (ผลที่ลง Linear) | AUTO Act2793B1208143427 | 6950045 | V6912085369 | E6912086009 | - | Walk-in 00103 UC · TC-011 / 019 / 020 · Visit เปิดค้าง |
+| 2026-12-08 14:39 | sbh-dev | SBH-2793 ผู้ป่วย C รอบใหม่ (ผลที่ลง Linear) | AUTO Act2793C1208143925 | 6950046 | V6912085370 | E6912086012 | - | Walk-in 00101 เงินสด · TC-023–025 (ลบ Order ครบ) · Visit เปิดค้าง |
+| 2026-12-08 14:47 | sbh-dev | SBH-2793 ผู้ป่วย A3 (ผลที่ลง Linear) | AUTO Act2793A1208144749 | 6950047 | V6912085371 | E6912086015 | - | Walk-in 00101 UC · TC-014 / 012 / 001 · หัตถการ 3 รายการ Sign แล้วรอ Check-in · Visit เปิดค้าง |
+| 2026-12-08 16:25 | sbh-dev | SBH-2793 ผู้ป่วย A รอบ R4 (ผลที่ลง Linear) | AUTO Act2793A1208162527 | 6950053 | V6912085378 | E6912086024 | - | Walk-in 00101 UC · TC-002–007 / 009 / 010 / 013 / 015–018 / 021 (TC-001 / 012 / 014 ใช้ A3 · TC-008 ใช้ R5) · Visit เปิดค้าง |
+| 2026-12-08 16:39 | sbh-dev | SBH-2793 ผู้ป่วย A รอบ R5 (ลง Linear เฉพาะ TC-008) | AUTO Act2793A1208163915 | 6950054 | V6912085379 | E6912086027 | - | Walk-in 00101 UC · รันซ้ำทั้ง flow A เพื่อภาพ TC-008 (กรอบชื่อรายการตกขอบ) · Visit เปิดค้าง |
+| 2026-12-08 14:05 | sbh-prod | Station-OPD CLM-RT | UAT BIZSIM-CLM-RT-01 | 6905862 | - | - | 8322367523927 | ลงทะเบียนแล้ว |
+| 2026-12-08 14:05 | sbh-prod | Station-OPD CLM-RT | UAT BIZSIM-CLM-RT-01 | 6905862 | V6912086366 | E6912087313 | 8322367523927 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 14:11 | sbh-prod | Station-OPD CLM-RT | UAT BIZSIM-CLM-RT-02 | 6905863 | - | - | 2845101415251 | ลงทะเบียนแล้ว |
+| 2026-12-08 14:12 | sbh-prod | Station-OPD CLM-RT | UAT BIZSIM-CLM-RT-02 | 6905863 | V6912086367 | E6912087314 | 2845101415251 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 14:28 | sbh-dev | Station-OPD SBH2758P2 | AUTO SBH2758P21208142741 | 6950044 | - | - | 1672576437438 | ลงทะเบียนแล้ว |
+| 2026-12-08 14:28 | sbh-dev | SBH-2758 SBH2758P2 | AUTO SBH2758P21208142741 | 6950044 | V6912085368 | E6912086008 | 1672576437438 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 15:01 | sbh-dev | Station-OPD SBH2758P3 | AUTO SBH2758P31208150107 | 6950048 | - | - | 3881077144625 | ลงทะเบียนแล้ว |
+| 2026-12-08 15:02 | sbh-dev | SBH-2758 SBH2758P3 | AUTO SBH2758P31208150107 | 6950048 | V6912085372 | E6912086018 | 3881077144625 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 15:06 | sbh-dev | SBH-2758 SBH2758P3 | AUTO SBH2758P31208150107 | 6950048 | V6912085373 | E6912086019 | 3881077144625 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 15:17 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-01 | 6950050 | - | - | 7499619155240 | ลงทะเบียนแล้ว |
+| 2026-12-08 15:17 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-01 | 6950050 | V6912085375 | E6912086021 | 7499619155240 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 15:18 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-01 | 6950051 | - | - | 8287447152963 | ลงทะเบียนแล้ว |
+| 2026-12-08 15:18 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-01 | 6950051 | V6912085376 | E6912086022 | 8287447152963 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 15:48 | sbh-dev | Station-OPD SBH2758MOCK | AUTO SBH2758MOCK1208154750 | 6950052 | - | - | 4776011279194 | ลงทะเบียนแล้ว |
+| 2026-12-08 15:49 | sbh-dev | SBH-2758 SBH2758MOCK | AUTO SBH2758MOCK1208154750 | 6950052 | V6912085377 | E6912086023 | 4776011279194 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-08 16:10 | sbh-dev | SBH-2758 MOCK (ผู้ใช้สั่ง) | AUTO SBH2758MOCK1208154750 | 6950052 | V6912085377 | E6912086023 | 4776011279194 | Mock เอกสารหลายประเภท: Co-pay (MEGESTROL MED0000404) + doc 2185–2191 (ลาป่วย · ใบขับขี่ · แรงงานต่างด้าว · Fit to Fly · ยานอกบัญชี · ส่งตัว · ยส.5) · ตรวจเสร็จ รอพยาบาลจำหน่าย · **Visit เปิดไว้ตามผู้ใช้สั่ง ห้ามปิด** |
+| 2026-12-08 15:13 | sbh-dev | SBH-1384 Retest (R281) | AUTO Refer13841208151227 | 6950049 | V6912085374 | E6912086020 | - | OPD อายุรกรรมโรคทั่วไป · Visit เปิดค้าง (ผู้ใช้ให้ทิ้งไว้) · เอกสารส่งต่อทดสอบแถว 75–80 |
+| 2026-12-08 16:32 | sbh-prod | SBH-1384 Retest Prod (R283) | AUTO Refer13841208163158 | 6905864 | V6912086368 | E6912087315 | - | OPD อายุรกรรมโรคทั่วไป · คำขอ Walk-in ดร. วิชัย 16:00–17:00 · Visit เปิดค้าง (ผู้ใช้ให้ทิ้งไว้) · เอกสารส่งต่อทดสอบแถว 87–88 |
+| 2026-12-09 10:01 | sbh-dev | SBH-2758 SBH2758P3 | AUTO SBH2758P31208150107 | 6950048 | V6912095380 | E6912096030 | 3881077144625 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-09 10:30 | sbh-dev | SBH-2793 MOCK (ผู้ใช้สั่ง · เล่นตาม AC) | AUTO Act2793M1209103004 | 6950055 | V6912095381 | E6912096031 | - | คลินิก 00101 อายุรกรรมโรคทั่วไป · สิทธิเงินสด · ส่งคำสั่งหัตถการแล้ว: ทำแผล ACT0004950 → ห้องทำแผล (mock) · พ่นยา ACT0004939 → ห้องฉีดยาฯ (mock) · ฉีดยา IM ACT0004970 ไม่ระบุส่งไป · 3 งานรอ Check-in · **Visit เปิดไว้ให้ผู้ใช้เล่น ห้ามปิด** |
+| 2026-12-09 11:05 | sbh-dev | SBH-2793 BUGNOTE (ทำซ้ำ Note ไม่ Sync) | AUTO Act2793N1209110510 | 6950056 | V6912095382 | E6912096036 | - | คลินิก 00101 · สิทธิ UC · ทำแผล ACT0004950 Check-in + Modal แก้ v1–v7 · Task ทำแล้ว · Visit เปิดค้าง |
+| 2026-12-09 14:19 | sbh-dev | SBH-2793 BUGPAY (บั๊กชำระแล้วยังแสดงยังไม่ชำระ) | AUTO Act2793P1209141854 | 6950057 | V6912095384 | E6912096041 | - | คลินิก 00101 · สิทธิเงินสด · ทำแผล ACT0004950 Check-in แล้ว (กำลังดำเนินการ) · ชำระเงินสด 150 INV691209000003 / REP691209000003 · Visit เปิดค้าง |
+| 2026-12-09 14:24 | sbh-dev | SBH-4797 ภาพก่อน / หลังลบ Order | AUTO Act2793X1209142448 | 6950058 | V6912095385 | E6912096043 | - | คลินิก 00101 · สิทธิ UC · ทำแผล ACT0004950 ลบ Order แล้ว (ยกเลิก) · พ่นยา ACT0004939 รอ Check-in · Visit เปิดค้าง |
+| 2026-12-09 15:20 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-02 | 6950060 | - | - | 5201211381489 | ลงทะเบียนแล้ว |
+| 2026-12-09 15:20 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-02 | 6950060 | V6912095387 | E6912096047 | 5201211381489 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-09 15:21 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-02 | 6950061 | - | - | 7660421528437 | ลงทะเบียนแล้ว |
+| 2026-12-09 15:21 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-02 | 6950061 | V6912095388 | E6912096048 | 7660421528437 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-09 15:23 | sbh-prod | SBH-1117 Retest Prod (R286) | AUTO Consult11171209152339 | 6905878 | V6912096381 | E6912097331 | - | คำขอ Walk-in คลินิกอายุรกรรมทั่วไป · Consult 1 รายการ ดร. วิชัย → กันตวิทย์ · Visit เปิดทิ้งไว้ (ผู้ใช้ "ทิ้ง Visit ไว้") |
+| 2026-12-09 16:12 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-03 | 6950062 | - | - | 2458670505315 | ลงทะเบียนแล้ว |
+| 2026-12-09 16:12 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-03 | 6950062 | V6912095389 | E6912096049 | 2458670505315 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-09 16:13 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-03 | 6950063 | - | - | 8625698907021 | ลงทะเบียนแล้ว |
+| 2026-12-09 16:13 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-03 | 6950063 | V6912095390 | E6912096050 | 8625698907021 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-09 16:16 | sbh-prod | SBH-4503 Retest ข้อ 3 (B ใบยา) | AUTO B3932P1130145047 | 6905192 | V6912096385 | E6912097335 | 2979261427004 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 10:08 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-04 | 6950064 | - | - | 1722483979817 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:08 | sbh-dev | Station-OPD SBH2699A | UAT BIZSIM-SBH2699A-04 | 6950064 | V6912115391 | E6912116051 | 1722483979817 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 10:08 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-04 | 6950065 | - | - | 2344739790291 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:09 | sbh-dev | Station-OPD SBH2699B | UAT BIZSIM-SBH2699B-04 | 6950065 | V6912115392 | E6912116052 | 2344739790291 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 10:25 | sbh-dev | Station-OPD RX2372 | UAT BIZSIM-RX2372-01 | 6950066 | - | - | 6320900223924 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:26 | sbh-dev | Station-OPD RX2372 | UAT BIZSIM-RX2372-01 | 6950066 | V6912115393 | E6912116053 | 6320900223924 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 10:36 | sbh-dev | Station-OPD SBH-2360 A | AUTO Slip2360A1211103632 | 6950067 | - | - | 7648661334626 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:37 | sbh-dev | SBH-2360 ผู้ป่วย A | AUTO Slip2360A1211103632 | 6950067 | V6912115394 | E6912116054 | 7648661334626 | Walk-in อายุรกรรมโรคทั่วไป · ทิ้ง Visit (ผู้ใช้เลือก) |
+| 2026-12-11 10:39 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-01 | 6950068 | - | - | 6708332921000 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:39 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-01 | 6950068 | V6912115395 | E6912116055 | 6708332921000 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 10:46 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-02 | 6950070 | - | - | 8719315295977 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:46 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-02 | 6950070 | V6912115397 | E6912116057 | 8719315295977 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 10:48 | sbh-dev | Station-OPD SBH-2360 B | AUTO Slip2360B1211104823 | 6950071 | - | - | 7645379895290 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:48 | sbh-dev | SBH-2360 ผู้ป่วย B | AUTO Slip2360B1211104823 | 6950071 | V6912115398 | E6912116058 | 7645379895290 | Walk-in อายุรกรรมโรคทั่วไป · ทิ้ง Visit (ผู้ใช้เลือก) |
+| 2026-12-11 10:52 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-03 | 6950072 | - | - | 6084046030746 | ลงทะเบียนแล้ว |
+| 2026-12-11 10:52 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-03 | 6950072 | V6912115399 | E6912116059 | 6084046030746 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 11:04 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-04 | 6950073 | - | - | 1567077713281 | ลงทะเบียนแล้ว |
+| 2026-12-11 11:05 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-04 | 6950073 | V6912115400 | E6912116060 | 1567077713281 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 11:12 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-05 | 6950074 | - | - | 4494446706216 | ลงทะเบียนแล้ว |
+| 2026-12-11 11:13 | sbh-dev | Station-OPD SBH2372 | UAT BIZSIM-SBH2372-05 | 6950074 | V6912115401 | E6912116061 | 4494446706216 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-11 16:05 | sbh-dev | Station-OPD SBH-2360 C | AUTO Slip2360C1211160524 | 6950075 | - | - | 6892296474804 | ลงทะเบียนแล้ว |
+| 2026-12-11 16:05 | sbh-dev | SBH-2360 ผู้ป่วย C | AUTO Slip2360C1211160524 | 6950075 | V6912115402 | E6912116063 | 6892296474804 | Walk-in อายุรกรรมโรคทั่วไป · ทิ้ง Visit (ผู้ใช้เลือก) |
+| 2026-12-15 09:57 | sbh-dev | SBH-4503 SBH Dev A | AUTO A4503D1215095645 | 6950076 | V6912155408 | E6912156072 | 6672239704504 | HN หลัก · Visit ER (ปิด) |
+| 2026-12-15 09:57 | sbh-dev | SBH-4503 SBH Dev B | AUTO B4503D1215095734 | 6950077 | V6912155409 | E6912156073 | 1117091841520 | HN รอง · Visit ER + คัดกรอง (ปิด) |
+| 2026-12-15 10:01 | sbh-dev | SBH-4503 SBH Dev B | AUTO B4503U1215100052 | 6950078 | V6912155410 | E6912156074 | - | HN รอง (ไม่ระบุตัวตน) · Visit ER + คัดกรอง (ปิด) |
+| 2026-12-15 10:34 | sbh-dev | SBH-2245 ยาผสม | AUTO Cmpd22451215103344 | 6950079 | - | - | 2634910385453 | ลงทะเบียนแล้ว |
+| 2026-12-15 10:34 | sbh-dev | SBH-2245 ยาผสม | AUTO Cmpd22451215103344 | 6950079 | V6912155412 | E6912156076 | 2634910385453 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit (ผู้ใช้เลือก) |
+| 2026-12-15 10:45 | sbh-dev | Station-OPD SBH4459 | AUTO SBH44591215104437 | 6950080 | - | - | 6712888822531 | ลงทะเบียนแล้ว |
+| 2026-12-15 10:45 | sbh-dev | SBH-4459 P | AUTO SBH44591215104437 | 6950080 | V6912155413 | E6912156077 | 6712888822531 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 11:14 | sbh-dev | SBH-4438 ก. | UAT BIZSIM-SBHDEV001-02 | 6904553 | V6912155414 | E6912156078 | 6937748645532 | ผู้ป่วยเดิม (มีใบยา PARACETAMOL 500 จ่ายแล้ว 29 ต.ค.) · เปิด Visit Walk-in วันนี้ คลินิกอายุรกรรมโรคทั่วไป สิทธิเงินสด + ลงตาราง ดร. วิชัย · ยังไม่มีคำสั่งยา (หน้า Order SBH Dev 400 · รอ dev แก้) · ปิด Visit ท้ายงาน |
+| 2026-12-15 12:06 | sbh-dev | Station-OPD SBH4459 | AUTO SBH44591215120545 | 6950081 | - | - | 1446208370170 | ลงทะเบียนแล้ว |
+| 2026-12-15 12:07 | sbh-dev | SBH-4459 P | AUTO SBH44591215120545 | 6950081 | V6912155415 | E6912156079 | 1446208370170 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 12:09 | sbh-prod | SBH-3932 Prod P1 | AUTO A3932P1215120945 | 6905965 | V6912156420 | E6912157373 | 4050704167584 | ผู้ป่วยมีชื่อ · Visit ER |
+| 2026-12-15 12:11 | sbh-prod | SBH-3932 Prod S8 | AUTO D3932P1215121124 | 6905966 | V6912156421 | E6912157374 | 4546209676888 | ผู้ป่วยมีชื่อ · Visit ER |
+| 2026-12-15 12:12 | sbh-prod | SBH-3932 Prod S1 | AUTO B3932P1215121215 | 6905967 | V6912156422 | E6912157375 | - | HN รอง (ไม่ระบุตัวตน) · Visit ER |
+| 2026-12-15 12:40 | sbh-prod | SBH-3932 Prod S2b | AUTO S23932P1215124039 | 6905968 | V6912156423 | E6912157378 | - | HN รอง (ไม่ระบุตัวตน) · Visit ER |
+| 2026-12-15 12:42 | sbh-prod | SBH-3932 Prod S6 | AUTO S63932P1215124242 | 6905969 | V6912156424 | E6912157379 | - | HN รอง (ไม่ระบุตัวตน) · Visit ER |
+| 2026-12-15 12:45 | sbh-prod | SBH-3932 Prod S7d | AUTO S73932P1215124512 | 6905970 | V6912156425 | E6912157381 | - | HN รอง (ไม่ระบุตัวตน) · Visit ER |
+| 2026-12-15 13:27 | sbh-dev | Station-OPD SBH4459 | AUTO SBH44591215132639 | 6950082 | - | - | 2034660419459 | ลงทะเบียนแล้ว |
+| 2026-12-15 13:28 | sbh-dev | SBH-4459 P | AUTO SBH44591215132639 | 6950082 | V6912155416 | E6912156080 | 2034660419459 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 15:25 | sbh-dev | SBH-4438 ข. | AUTO Mc44381215152357 | 6950083 | V6912155417 | E6912156081 | 7409615389670 | ผู้ป่วย ข. TC 011 · สั่ง PARACETAMOL 500 ค้าง Order รอยืนยัน · ปิด Visit ท้ายงาน |
+| 2026-12-15 16:25 | sbh-dev | SBH-4438 ค. | AUTO Mc44381215162411 | 6950085 | V6912155418 | E6912156082 | 3322564881701 | ผู้ป่วย ค. TC 011 แบบ b · ใบยา ASPIRIN จ่ายแล้ว + สั่ง PARACETAMOL 500 ค้าง Order รอยืนยัน · ปิด Visit ท้ายงาน |
+| 2026-12-15 16:44 | sbh-dev | Station-OPD SBH4459 | AUTO SBH44591215164326 | 6950086 | - | - | 8863007064501 | ลงทะเบียนแล้ว |
+| 2026-12-15 16:46 | sbh-dev | SBH-4459 P | AUTO SBH44591215164326 | 6950086 | V6912155419 | E6912156083 | 8863007064501 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 16:58 | sbh-dev | Station-OPD SBH4441A | AUTO SBH4441A1215165721 | 6950087 | - | - | 6071064111261 | ลงทะเบียนแล้ว |
+| 2026-12-15 17:26 | sbh-dev | SBH-4441 A1 | AUTO SBH4441A1215165721 | 6950087 | V6912155421 | E6912156085 |  | Walk-in คลินิกสูติ(ANC) Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 17:55 | sbh-dev | Station-OPD SBH4441B | AUTO SBH4441B1215175447 | 6950088 | - | - | 8177009058029 | ลงทะเบียนแล้ว |
+| 2026-12-15 17:55 | sbh-dev | SBH-4441 B1 | AUTO SBH4441B1215175447 | 6950088 | V6912155422 | E6912156086 |  | Walk-in คลินิกสูติ(ANC) Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 18:14 | sbh-dev | Station-OPD SBH3932S1 | AUTO SBH3932S11215181424 | 6950089 | - | - | 7360468538032 | ลงทะเบียนแล้ว |
+| 2026-12-15 18:15 | sbh-dev | SBH-3932 S1 | AUTO SBH3932S11215181424 | 6950089 | V6912155423 | E6912156087 | 7360468538032 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 18:18 | sbh-dev | SBH-4441 A2 | AUTO SBH4441A1215165721 | 6950087 | V6912155424 | E6912156088 |  | Walk-in คลินิกสูติ(ANC) Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-15 18:24 | sbh-dev | Station-OPD SBH4441C | AUTO SBH4441C1215182428 | 6950090 | - | - | 2297180444442 | ลงทะเบียนแล้ว |
+| 2026-12-15 18:25 | sbh-dev | SBH-4441 C1 | AUTO SBH4441C1215182428 | 6950090 | V6912155425 | E6912156089 |  | Walk-in คลินิกสูติ(ANC) Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 11:59 | sbh-dev | Station-OPD SBH4441D | AUTO SBH4441D1216115922 | 6950091 | - | - | 2813986410626 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:00 | sbh-dev | SBH-4441 D1 | AUTO SBH4441D1216115922 | 6950091 | V6912165429 | E6912166096 |  | Walk-in คลินิกสูติ(ANC) Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 12:00 | sbh-dev | SBH-2247 ค. Mixed | AUTO Wa2247C1216120026 | 6950092 | - | - | 8673991196034 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:01 | sbh-dev | SBH-2247 ค. Mixed | AUTO Wa2247C1216120026 | 6950092 | V6912165430 | E6912166097 | 8673991196034 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 12:03 | sbh-dev | SBH-4441 D2 | AUTO SBH4441D1216115922 | 6950091 | V6912165431 | E6912166098 |  | Walk-in คลินิกสูติ(ANC) Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 12:05 | sbh-dev | SBH-2247 ก. ยาผสม Preset | AUTO Wa2247A1216120439 | 6950093 | - | - | 7347353436900 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:05 | sbh-dev | SBH-2247 ก. ยาผสม Preset | AUTO Wa2247A1216120439 | 6950093 | V6912165432 | E6912166099 | 7347353436900 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 12:07 | sbh-dev | SBH-2247 ข. Mixed | AUTO Wa2247B1216120635 | 6950094 | - | - | 1090045038790 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:07 | sbh-dev | SBH-2247 ข. Mixed | AUTO Wa2247B1216120635 | 6950094 | V6912165433 | E6912166100 | 1090045038790 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 12:07 | sbh-dev | SBH-4441 D3 | AUTO SBH4441D1216115922 | 6950091 | V6912165434 | E6912166101 |  | Walk-in คลินิกสูติ(ANC) Visit 3 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 12:09 | sbh-dev | SBH-2247 ง. ยาปกติล้วน | AUTO Wa2247D1216120844 | 6950095 | - | - | 7689824143175 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:09 | sbh-dev | SBH-2247 ง. ยาปกติล้วน | AUTO Wa2247D1216120844 | 6950095 | V6912165435 | E6912166102 | 7689824143175 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 12:11 | sbh-dev | SBH-4441 D4 | AUTO SBH4441D1216115922 | 6950091 | V6912165436 | E6912166103 |  | Walk-in คลินิกสูติ(ANC) Visit 4 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 12:11 | sbh-dev | SBH-2247 จ. ยาผสมกำหนดเอง | AUTO Wa2247E1216121035 | 6950096 | - | - | 6354932081843 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:11 | sbh-dev | SBH-2247 จ. ยาผสมกำหนดเอง | AUTO Wa2247E1216121035 | 6950096 | V6912165437 | E6912166104 | 6354932081843 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 12:12 | sbh-dev | SBH-2247 ฉ. ยาผสม 2 + ยาปกติ | AUTO Wa2247F1216121230 | 6950097 | - | - | 5830358782558 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:13 | sbh-dev | SBH-2247 ฉ. ยาผสม 2 + ยาปกติ | AUTO Wa2247F1216121230 | 6950097 | V6912165438 | E6912166105 | 5830358782558 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 12:35 | sbh-dev | SBH-2247 ซ้อม ยาผสม Preset | AUTO Wa2247R1216123509 | 6950098 | - | - | 5592890069491 | ลงทะเบียนแล้ว |
+| 2026-12-16 12:35 | sbh-dev | SBH-2247 ซ้อม ยาผสม Preset | AUTO Wa2247R1216123509 | 6950098 | V6912165439 | E6912166106 | 5592890069491 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 13:19 | sbh-dev | SBH-2247 จ. ยาผสมกำหนดเอง ยามีสต็อก | AUTO Wa2247E21216131859 | 6950099 | - | - | 7430608973827 | ลงทะเบียนแล้ว |
+| 2026-12-16 13:19 | sbh-dev | SBH-2247 จ. ยาผสมกำหนดเอง ยามีสต็อก | AUTO Wa2247E21216131859 | 6950099 | V6912165441 | E6912166108 | 7430608973827 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 14:19 | sbh-dev | SBH-1180 P2 (Refill) | AUTO Mc11801216141903 | 6950100 | V6912165442 | E6912166109 | 4597862319921 | SBH-1180 P2 · Refill A / B1 / C 3 รอบ · Visit เปิดไว้ |
+| 2026-12-16 14:22 | sbh-dev | SBH-1180 P1 (Remed) | AUTO Mc11801216142206 | 6950101 | V6912165443 | E6912166110 | 3938425877144 | SBH-1180 P1 · Remed A / B1 / B2 / C · ปิด Visit 1 แล้วเปิด Visit 2 |
+| 2026-12-16 14:32 | sbh-dev | SBH-5048 | AUTO 50481216143147 | 6950102 | - | - | 4359518664617 | ลงทะเบียนแล้ว |
+| 2026-12-16 14:32 | sbh-dev | SBH-5048 | AUTO 50481216143147 | 6950102 | V6912165445 | E6912166112 | 4359518664617 | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC + ลงตารางแพทย์ · ทิ้ง Visit |
+| 2026-12-16 15:47 | sbh-dev | Station-OPD SBH3611p1 | AUTO Cc3611A1216154652 | 6950103 | - | - | 4738256277544 | ลงทะเบียนแล้ว |
+| 2026-12-16 15:47 | sbh-dev | SBH-3611 p1 | AUTO Cc3611A1216154652 | 6950103 | V6912165446 | E6912166113 | 4738256277544 | Walk-in 00101 - คลินิกอายุรกรรมโรคทั่วไป · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 15:48 | sbh-dev | Station-OPD SBH3611p2 | AUTO Cc3611B1216154740 | 6950104 | - | - | 2960597295415 | ลงทะเบียนแล้ว |
+| 2026-12-16 15:48 | sbh-dev | SBH-3611 p2 | AUTO Cc3611B1216154740 | 6950104 | V6912165447 | E6912166114 | 2960597295415 | Walk-in 00103 - คลินิกอายุรกรรมทั่วไป · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 16:00 | sbh-dev | Station-OPD SBH-3894 D | AUTO Post3894D1216160039 | 6950105 | - | - | 5464567918093 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:01 | sbh-dev | SBH-3894 ผู้ป่วย D | AUTO Post3894D1216160039 | 6950105 | - | - | 5464567918093 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 16:02 | sbh-dev | Station-OPD SBH-3894 A | AUTO Post3894A1216160222 | 6950106 | - | - | 6121289149206 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:02 | sbh-dev | SBH-3894 ผู้ป่วย A | AUTO Post3894A1216160222 | 6950106 | - | - | 6121289149206 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 16:03 | sbh-dev | SBH-3894 ผู้ป่วย A (Visit) | AUTO Post3894A1216160222 | 6950106 | V6912165448 | E6912166115 | 6121289149206 | Visit Walk-in · ต้องการรับยาทางไปรษณีย์ = false · ทิ้ง Visit ไว้ |
+| 2026-12-16 16:04 | sbh-dev | Station-OPD SBH-3894 B | AUTO Post3894B1216160402 | 6950107 | - | - | 8491653902967 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:04 | sbh-dev | SBH-3894 ผู้ป่วย B | AUTO Post3894B1216160402 | 6950107 | - | - | 8491653902967 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 16:04 | sbh-dev | SBH-3894 ผู้ป่วย B (Visit) | AUTO Post3894B1216160402 | 6950107 | V6912165449 | E6912166116 | 8491653902967 | Visit Walk-in · ต้องการรับยาทางไปรษณีย์ = true · ทิ้ง Visit ไว้ |
+| 2026-12-16 16:05 | sbh-dev | Station-OPD SBH-3894 C | AUTO Post3894C1216160524 | 6950108 | - | - | 4843677280503 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:05 | sbh-dev | SBH-3894 ผู้ป่วย C | AUTO Post3894C1216160524 | 6950108 | - | - | 4843677280503 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 16:06 | sbh-dev | SBH-3894 ผู้ป่วย C (Visit) | AUTO Post3894C1216160524 | 6950108 | V6912165450 | E6912166117 | 4843677280503 | Visit Walk-in · ต้องการรับยาทางไปรษณีย์ = true · ทิ้ง Visit ไว้ |
+| 2026-12-16 16:06 | sbh-dev | Station-OPD SBH-3894 D | AUTO Post3894D1216160635 | 6950109 | - | - | 2253776125301 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:07 | sbh-dev | SBH-3894 ผู้ป่วย D | AUTO Post3894D1216160635 | 6950109 | - | - | 2253776125301 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 16:08 | sbh-dev | Station-OPD SBH-3894 D | AUTO Post3894D1216160816 | 6950110 | - | - | 2056333867833 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:08 | sbh-dev | SBH-3894 ผู้ป่วย D | AUTO Post3894D1216160816 | 6950110 | - | - | 2056333867833 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 16:10 | sbh-dev | Station-OPD SBH-3894 D | AUTO Post3894D1216160940 | 6950111 | - | - | 4514476714232 | ลงทะเบียนแล้ว |
+| 2026-12-16 16:10 | sbh-dev | SBH-3894 ผู้ป่วย D | AUTO Post3894D1216160940 | 6950111 | - | - | 4514476714232 | แผงจัดการ Visit Walk-in อายุรกรรมโรคทั่วไป |
+| 2026-12-16 17:45 | sbh-prod | Station-OPD SBH3611p1 | AUTO Cc3611A1216174225 | 6914622 | - | - | 2537037949517 | ลงทะเบียนแล้ว |
+| 2026-12-16 17:45 | sbh-prod | SBH-3611 p1 | AUTO Cc3611A1216174225 | 6914622 | V6912168725 | E6912167451 | 2537037949517 | Walk-in 00101 - คลินิกอายุรกรรมโรคทั่วไป · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-16 17:46 | sbh-prod | Station-OPD SBH3611p2 | AUTO Cc3611B1216174557 | 6914623 | - | - | 4705592639852 | ลงทะเบียนแล้ว |
+| 2026-12-16 17:46 | sbh-prod | SBH-3611 p2 | AUTO Cc3611B1216174557 | 6914623 | V6912168726 | E6912167452 | 4705592639852 | Walk-in 00103 - คลินิกอายุรกรรมทั่วไป · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-17 09:44 | sbh-dev | Station-OPD SBH4544 | AUTO SBH45441217094353 | 6950115 | - | - | 1901201738211 | ลงทะเบียนแล้ว |
+| 2026-12-17 09:44 | sbh-dev | SBH-4544 | AUTO SBH45441217094353 | 6950115 | V6912175453 | E6912176124 | 1901201738211 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-17 10:05 | sbh-dev | Station-OPD SBH4544 | AUTO SBH45441217100513 | 6950116 | - | - | 5196193397213 | ลงทะเบียนแล้ว |
+| 2026-12-17 10:05 | sbh-dev | SBH-4544 | AUTO SBH45441217100513 | 6950116 | V6912175454 | E6912176125 | 5196193397213 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-17 10:45 | sbh-dev | Station-OPD SBH4544 | AUTO SBH45441217104504 | 6950117 | - | - | 7932981327169 | ลงทะเบียนแล้ว |
+| 2026-12-17 10:45 | sbh-dev | SBH-4544 | AUTO SBH45441217104504 | 6950117 | V6912175455 | E6912176127 | 7932981327169 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-20 22:04 | sbh-dev | Station-OPD SBH4578 | AUTO SBH45781220220419 | 6950124 | - | - | 8392106897475 | ลงทะเบียนแล้ว |
+| 2026-12-20 22:05 | sbh-dev | SBH-4578 A | AUTO SBH45781220220419 | 6950124 | V6912205479 | E6912206166 | 8392106897475 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-20 22:17 | sbh-dev | Station-OPD SBH4578 | AUTO SBH45781220221721 | 6950125 | - | - | 6087204140680 | ลงทะเบียนแล้ว |
+| 2026-12-20 22:17 | sbh-dev | SBH-4578 B | AUTO SBH45781220221721 | 6950125 | V6912205480 | E6912206167 | 6087204140680 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-20 22:22 | sbh-dev | Station-OPD SBH4578 | AUTO SBH45781220222234 | 6950126 | - | - | 8956264178761 | ลงทะเบียนแล้ว |
+| 2026-12-20 22:23 | sbh-dev | SBH-4578 C | AUTO SBH45781220222234 | 6950126 | V6912205481 | E6912206168 | 8956264178761 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 10:18 | sbh-dev | Station-OPD SBH4578 | AUTO SBH45781221101833 | 6950127 | - | - | 4576782718594 | ลงทะเบียนแล้ว |
+| 2026-12-21 10:19 | sbh-dev | SBH-4578 D | AUTO SBH45781221101833 | 6950127 | V6912215483 | E6912216170 | 4576782718594 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 10:43 | sbh-dev | SBH-4573 A (ชุดหลัก OPD) | AUTO Mc45731221104304 | 6950128 | V6912215484 | E6912216171 | 4378933895183 | SBH-4573 Icon จ2 · Visit เปิดไว้ |
+| 2026-12-21 10:46 | sbh-dev | SBH-4573 X (สำรวจห้องยา) | AUTO Mc4573X1221104607 | 6950129 | V6912215485 | E6912216172 | 2789938160883 | SBH-4573 สำรวจหน้าเภสัช · Visit เปิดไว้ |
+| 2026-12-21 10:47 | sbh-dev | Station-OPD SBH4654X | UAT BIZSIM-SBH4654X-01 | 6950130 | - | - | 2198079054890 | ลงทะเบียนแล้ว |
+| 2026-12-21 10:47 | sbh-dev | Station-OPD SBH4654X | UAT BIZSIM-SBH4654X-01 | 6950130 | V6912215486 | E6912216173 | 2198079054890 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 10:49 | sbh-dev | SBH-4623 OPD | AUTO Mc46231221104750 | 6950131 | V6912215487 | E6912216174 | 6678516422821 | SBH Dev · Visit เปิดอยู่ |
+| 2026-12-21 10:58 | sbh-dev | Station-OPD SBH4654A | UAT BIZSIM-SBH4654A-01 | 6950133 | - | - | 2646646395277 | ลงทะเบียนแล้ว |
+| 2026-12-21 10:58 | sbh-dev | Station-OPD SBH4654A | UAT BIZSIM-SBH4654A-01 | 6950133 | V6912215489 | E6912216176 | 2646646395277 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 11:11 | sbh-dev | Station-OPD SBH4654B | UAT BIZSIM-SBH4654B-01 | 6950135 | - | - | 7320906924175 | ลงทะเบียนแล้ว |
+| 2026-12-21 11:11 | sbh-dev | Station-OPD SBH4654B | UAT BIZSIM-SBH4654B-01 | 6950135 | V6912215491 | E6912216178 | 7320906924175 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 11:24 | sbh-dev | SBH-4573 R (Refill) | AUTO Mc45731221112319 | 6950137 | V6912215494 | E6912216181 | 1470425919344 | SBH-4573 Refill ยา จ2 · Visit เปิดไว้ |
+| 2026-12-21 11:26 | sbh-dev | SBH-4623 IPD | AUTO Mc46231221112454 | 6950139 | V6912215496 | E6912216183 | 7135823762441 | SBH Dev · Visit เปิดอยู่ |
+| 2026-12-21 11:37 | sbh-dev | SBH-4573 I (IPD) | AUTO Mc45731221113619 | 6950141 | V6912215498 | E6912216187 | 7042048315027 | SBH-4573 IPD · Admit + ลงเตียงจริง SBH Dev (ผู้ใช้อนุญาต 20 ธ.ค.) |
+| 2026-12-21 12:23 | sbh-dev | Station-OPD SBH4451A | AUTO SBH4451A1221122336 | 6950143 | - | - | 4435895388972 | ลงทะเบียนแล้ว |
+| 2026-12-21 12:24 | sbh-dev | SBH-4451 A1 | AUTO SBH4451A1221122336 | 6950143 | V6912215500 | E6912216191 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 12:33 | sbh-dev | SBH-4451 A2 | AUTO SBH4451A1221122336 | 6950143 | V6912215501 | E6912216192 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 12:35 | sbh-dev | SBH-4451 A3 | AUTO SBH4451A1221122336 | 6950143 | V6912215502 | E6912216193 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 3 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 13:32 | sbh-dev | Station-OPD SBH4544 | AUTO SBH45441221133151 | 6950144 | - | - | 1344427541254 | ลงทะเบียนแล้ว |
+| 2026-12-21 13:32 | sbh-dev | SBH-4544 | AUTO SBH45441221133151 | 6950144 | V6912215503 | E6912216195 | 1344427541254 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 15:48 | sbh-dev | Station-OPD SBH4451E | AUTO SBH4451E1221154830 | 6950150 | - | - | 8592404406958 | ลงทะเบียนแล้ว |
+| 2026-12-21 15:49 | sbh-dev | SBH-4451 E1 | AUTO SBH4451E1221154830 | 6950150 | V6912215509 | E6912216203 |  | Walk-in คลินิกอายุรกรรมโรคทั่วไป Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 15:54 | sbh-dev | SBH-4451 E2 | AUTO SBH4451E1221154830 | 6950150 | V6912215510 | E6912216204 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 15:43 | sbh-dev | SBH-1103 | AUTO Proc11031221154258 | 6950149 | V6912215508 | E6912216202 |  | Walk-in คลินิกอายุรกรรมโรคทั่วไป สิทธิ UC · สั่งทำแผล ACT0004950 → ห้องทำแผล (mock) ทำแล้ว (EN หัตถการ E6912216205) · Visit OPD ค้าง (รอเช็คอิน) ตามที่ผู้ใช้เลือก |
+| 2026-12-21 18:26 | sbh-dev | Station-OPD SBH4558A | UAT BIZSIM-SBH4558A-01 | 6950151 | - | - | 5919552223299 | ลงทะเบียนแล้ว |
+| 2026-12-21 18:26 | sbh-dev | SBH-4558 SBH4558A | UAT BIZSIM-SBH4558A-01 | 6950151 | V6912215511 | E6912216207 | 5919552223299 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 18:27 | sbh-dev | Station-OPD SBH4558B | UAT BIZSIM-SBH4558B-01 | 6950152 | - | - | 2821992748321 | ลงทะเบียนแล้ว |
+| 2026-12-21 18:27 | sbh-dev | SBH-4558 SBH4558B | UAT BIZSIM-SBH4558B-01 | 6950152 | V6912215512 | E6912216208 | 2821992748321 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 18:28 | sbh-dev | Station-OPD SBH4558C | UAT BIZSIM-SBH4558C-01 | 6950153 | - | - | 1684337114231 | ลงทะเบียนแล้ว |
+| 2026-12-21 18:29 | sbh-dev | SBH-4558 SBH4558C | UAT BIZSIM-SBH4558C-01 | 6950153 | V6912215513 | E6912216209 | 1684337114231 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-17 17:16 | sbh-prod | คู่มือ ER — Flow หลัก | UAT MANUAL-01 | 6914672 | V6912178814 | E6912177540 | - | ปิด Visit ที่การเงินแล้ว 17 ธ.ค. |
+| 2026-12-17 17:52 | sbh-prod | คู่มือ ER — ไม่ระบุตัวตน + CPR + Admit | UAT MANUAL-02 | 6914673 | V6912178815 | E6912177543 | - | AN 6900089 จำหน่าย IPD คืนเตียง · ปิด Visit แล้ว 17 ธ.ค. |
+| 2026-12-17 18:07 | sbh-prod | คู่มือ ER — Trauma + Refer Out 0029/69 (ไม่ส่ง MoPH) | UAT MANUAL-03 | 6914674 | V6912178816 | E6912177545 | - | ปิด Visit แล้ว 17 ธ.ค. |
+| 2026-12-21 19:39 | sbh-prod | คู่มือ ER — Triage หมู่ เหตุการณ์ "UAT MANUAL-04 รถชนกัน" (MCI-20261221-4951B5) | 01 MCI UAT MANUAL-04 รถชนกัน | 6915189 | V6912219365 | E6912217992 | - | ปิด Visit ที่การเงินแล้ว 21 ธ.ค. 19:53 |
+| 2026-12-21 19:39 | sbh-prod | คู่มือ ER — Triage หมู่ (รายที่ 2) | 02 MCI UAT MANUAL-04 รถชนกัน | 6915190 | V6912219366 | E6912217993 | - | ปิด Visit ที่การเงินแล้ว 21 ธ.ค. 19:53 |
+| 2026-12-21 19:42 | sbh-prod | คู่มือ ER — Refer In 0117/69 (UAT22810-202612-46) | นาย UAT MANUAL-05 | 6915191 | V6912219367 | E6912217994 | 1101700205177 | เรียกคิว E003 + จบคิวแล้ว · ปิด Visit ที่การเงินแล้ว 21 ธ.ค. 19:53 |
+| 2026-12-21 19:57 | sbh-dev | Station-OPD SBH4709 | UAT BIZSIM-SBH4709-01 | 6950154 | - | - | 4704636393381 | ลงทะเบียนแล้ว |
+| 2026-12-21 19:57 | sbh-dev | SBH-4709 | UAT BIZSIM-SBH4709-01 | 6950154 | V6912215514 | E6912216210 | 4704636393381 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 20:01 | sbh-dev | Station-OPD SBH4709 | UAT BIZSIM-SBH4709-02 | 6950155 | - | - | 2201482006442 | ลงทะเบียนแล้ว |
+| 2026-12-21 20:01 | sbh-dev | SBH-4709 | UAT BIZSIM-SBH4709-02 | 6950155 | V6912215515 | E6912216211 | 2201482006442 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-21 20:38 | sbh-dev | Station-OPD SBH4566 | UAT BIZSIM-SBH4566-01 | 6950156 | - | - | 7196374802663 | ลงทะเบียนแล้ว |
+| 2026-12-21 20:41 | sbh-dev | SBH-4566 | UAT BIZSIM-SBH4566-01 | 6950156 | V6912215516 | E6912216212 | 7196374802663 | A Visit ครั้งก่อน · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 10:53 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-01 | 6950157 | - | - | 6125309273806 | ลงทะเบียนแล้ว |
+| 2026-12-22 11:08 | sbh-dev | SBH-4565 | UAT BIZSIM-SBH4565-01 | 6950157 | V6912225526 | E6912226222 | 6125309273806 | สำรวจ ตามนัด + Lab ล่วงหน้า · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 11:32 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-02 | 6950163 | - | - | 3098994135230 | ลงทะเบียนแล้ว |
+| 2026-12-22 11:53 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-03 | 6950164 | - | - | 7533761243939 | ลงทะเบียนแล้ว |
+| 2026-12-22 11:54 | sbh-dev | SBH-4565 | UAT BIZSIM-SBH4565-03 | 6950164 | V6912225527 | E6912226224 | 7533761243939 | B ตามนัด · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 11:57 | sbh-dev | SBH-2756 | AUTO Doc27561222115643 | 6950165 | V6912225528 | E6912226226 | - | TC-001 / 002 / 004 · ลงตาราง ดร. วิชัย · เอกสาร 2 ฉบับ · ทิ้ง Visit |
+| 2026-12-22 12:06 | sbh-dev | SBH-2756 | AUTO Doc27561222120531 | 6950166 | V6912225529 | E6912226227 | - | TC-003 · ลงตาราง ดร. วิชัย · เอกสาร 1 ฉบับ · ทิ้ง Visit |
+| 2026-12-22 12:14 | sbh-dev | Station-OPD SBH2810 | UAT BIZSIM-SBH2810-01 | 6950167 | - | - | 6517142499693 | ลงทะเบียนแล้ว |
+| 2026-12-22 12:14 | sbh-dev | Station-OPD SBH2810 | UAT BIZSIM-SBH2810-01 | 6950167 | V6912225530 | E6912226228 | 6517142499693 | Walk-in · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 12:23 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-04 | 6950168 | - | - | 6924221964767 | ลงทะเบียนแล้ว |
+| 2026-12-22 12:24 | sbh-dev | SBH-4565 | UAT BIZSIM-SBH4565-04 | 6950168 | V6912225531 | E6912226229 | 6924221964767 | C ตามนัด · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 12:47 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-05 | 6950169 | - | - | 8434601827991 | ลงทะเบียนแล้ว |
+| 2026-12-22 12:49 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-06 | 6950170 | - | - | 4823370921184 | ลงทะเบียนแล้ว |
+| 2026-12-22 12:51 | sbh-dev | SBH-4565 | UAT BIZSIM-SBH4565-06 | 6950170 | V6912225532 | E6912226231 | 4823370921184 | B ตามนัด · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:10 | sbh-dev | Station-OPD SBH4451D | AUTO SBH4451D1222130956 | 6950171 | - | - | 8539629910773 | ลงทะเบียนแล้ว |
+| 2026-12-22 13:10 | sbh-dev | SBH-4451 D1 | AUTO SBH4451D1222130956 | 6950171 | V6912225533 | E6912226233 |  | Walk-in คลินิกอายุรกรรมโรคทั่วไป Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:16 | sbh-dev | SBH-4451 D2 | AUTO SBH4451D1222130956 | 6950171 | V6912225534 | E6912226234 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:17 | sbh-dev | Station-OPD SBH4451B | AUTO SBH4451B1222131732 | 6950172 | - | - | 1338783824222 | ลงทะเบียนแล้ว |
+| 2026-12-22 13:18 | sbh-dev | SBH-4451 B1 | AUTO SBH4451B1222131732 | 6950172 | V6912225535 | E6912226235 |  | Walk-in คลินิกอายุรกรรมโรคทั่วไป Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:21 | sbh-dev | Station-OPD SBH4451C | AUTO SBH4451C1222132042 | 6950173 | - | - | 7283395995815 | ลงทะเบียนแล้ว |
+| 2026-12-22 13:21 | sbh-dev | SBH-4451 C1 | AUTO SBH4451C1222132042 | 6950173 | V6912225536 | E6912226236 |  | Walk-in คลินิกอายุรกรรมโรคทั่วไป Visit 1 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:30 | sbh-dev | SBH-4451 B2 | AUTO SBH4451B1222131732 | 6950172 | V6912225537 | E6912226237 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:31 | sbh-dev | SBH-4451 C2 | AUTO SBH4451C1222132042 | 6950173 | V6912225538 | E6912226238 |  | Walk-in คลินิกจักษุวิทยาทั่วไป Visit 2 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 13:33 | sbh-dev | SBH-4451 B3 | AUTO SBH4451B1222131732 | 6950172 | V6912225539 | E6912226239 |  | Walk-in คลินิกอายุรกรรมโรคทั่วไป Visit 3 · ต้องปิด / ยกเลิก Visit ท้ายข้อ |
+| 2026-12-22 14:01 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-07 | 6950174 | - | - | 5968356483053 | ลงทะเบียนแล้ว |
+| 2026-12-22 14:03 | sbh-dev | Station-OPD SBH4565 | UAT BIZSIM-SBH4565-08 | 6950175 | - | - | 5447498629752 | ลงทะเบียนแล้ว |

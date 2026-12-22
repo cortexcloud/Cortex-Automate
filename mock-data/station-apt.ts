@@ -81,7 +81,8 @@ export async function openCreatePanel(page: Page, hn: string, service: string, d
   if (!(await clinic.innerText()).includes(OPD.clinic)) {
     await clinic.locator('.ant-select').click();
     await page.keyboard.type(OPD.clinic.replace('คลินิก', ''), { delay: 30 });
-    await options(page).filter({ hasText: new RegExp(`^${OPD.clinic}$`) }).first().click();
+    // SBH Dev (15 ธ.ค. 2026) ตัวเลือกมีรหัสนำหน้า "00101 - คลินิก…" · Prod (1 ธ.ค.) ชื่ออย่างเดียว
+    await options(page).filter({ hasText: new RegExp(`^(\\w+ - )?${OPD.clinic}$`) }).first().click();
   }
   await expect(formItem(page, 'แพทย์:')).toContainText('วิชัย');
   await type.click();
