@@ -709,3 +709,36 @@
 - 2026-12-22 — SBH-2810 บน SBH Dev: สเปก `tests/modules/opd/SBH-2810-uc-multi-unit-benefit.spec.ts` · screens/pharmacy-refill.md หัวข้อ "ยอดเบิกได้ของสิทธิ UC ที่ห้องยา" · R316
 - 2026-12-22 — สเปก SBH-4565 เพิ่มโหมดนัดข้ามวัน (`SBH4565_STATE=next` · `@SBH-4565-PREP3` / `-PREP7`)
 - 2026-12-22 — สกิลใหม่ `cortex-move-machine` (เช็คลิสต์ย้ายเครื่อง + scripts backup / restore / check) · `.gitignore` เพิ่ม `/_machine-backup/`
+- 2026-12-22 — SBH-4657 บน SBH Dev ผ่านครบ 5 TC + ลงผล Linear แล้ว: สเปก `tests/modules/opd/SBH-4657-appointment-order-cart-columns.spec.ts` · `station-apt.ts` pickDay เลือกปี + เลื่อนรายการเดือน (ปลายปีปฏิทินข้ามปี) · screens/opd.md หัวข้อตะกร้านัด · R318
+- 2026-12-22 — SBH-5038 (กฎสั่ง Imaging · SBH Dev): สร้าง TC ลง Linear (EXE SBH-5336) + สเปก `tests/modules/opd/SBH-5038-imaging-order-rules.spec.ts` + screens/opd.md หัวข้อ "สั่ง Imaging ตามกฎหมวด × ความเร่งด่วน"
+- 2026-12-22 — SBH-4626 บน SBH Dev: สเปก `tests/modules/opd/SBH-4626-order-sheet-header.spec.ts` · screens/opd.md หัวข้อ "หัวเอกสารที่พิมพ์จากคำสั่งการรักษา" · R319
+- 2026-12-22 — SBH-3907 (ชื่อผู้บันทึกหน้า Discharge OPD): สร้าง TC ลง Linear (EXE SBH-5395 · 3 TC) + ร่าง `test-cases/drafts/SBH-3907_testcase_draft.md` · R321
+- 2026-12-22 — R322 SBH-5053 Retest SBH Dev ผ่าน 2 ข้อ: เพิ่มเทส @SBH-5053-ANC / -BUG1 / -BUG2 ใน SBH-4441-anc-form.spec.ts · นาฬิกาเครื่องเทสเร็ว → screens/general.md
+- 2026-12-22 — SBH-3907 บน SBH Dev ผ่านครบ 3 TC + ลงผล Linear แล้ว: สเปก `tests/modules/opd/SBH-3907-discharge-saved-by-name.spec.ts` · screens/opd.md หัวข้อ "ชื่อผู้บันทึกในแบบฟอร์ม Discharge" · R321
+- 2026-12-22 — SBH-2327 บน SBH Dev ผ่านครบ 6 TC + ลงผล Linear แล้ว: สเปก `tests/modules/activity/SBH-2327-tasklist-vs-treatment-note.spec.ts` · `addProcedure` เพิ่ม `remark` · screens/opd.md หัวข้อ "แผงหัตถการ เทียบกับหน้าต่าง Treatment Note" · R323
+- 2026-12-23 — screens/general.md หัวข้อใหม่ "ต่อ VPN แล้วแต่ยังเข้าโดเมน srbrhospital.com ไม่ได้" (ERR_NAME_NOT_RESOLVED · เพิ่ม route ไป DNS 10.0.255.9 ผ่าน VirtualNet — ผู้ใช้สั่งให้จด) + ตัวชี้ใน fail-diagnosis.md
+- 2026-12-23 — SBH-1637 (แบบฟอร์มอนุมัติใช้ยานอกบัญชี): สร้าง TC ลง Linear (EXE SBH-5403 · 15 TC) + ร่าง `test-cases/drafts/SBH-1637_testcase_draft.md` · R324
+- 2026-12-23 — SBH-1637 รันบน SBH Dev ครบ 15 TC (ผ่าน 12 · 007 / 013 / 015 ไม่ตรง Expected · ยังไม่ลงผล Linear): สเปกใหม่ + `loadPdfItems` · แก้ `createNedDocument` ให้กดปุ่มบันทึกของแผงเอกสาร ไม่ใช่ของเลย์เอาต์ · screens/pharmacy-refill.md หัวข้อ "แบบฟอร์มอนุมัติใช้ยานอกบัญชี"
+- 2026-12-23 — SBH-2784 เขียน TC (EXE SBH-5421 · 7 TC) + ทดสอบ SBH Dev: ผ่าน 1 (TC-006) / ไม่ผ่าน 6 · ลงผลใน Linear แล้ว (R326) · spec `tests/modules/opd/SBH-2784-refill-plan-after-send.spec.ts` · screens/pharmacy-refill.md หัวข้อแก้แผน Refill หลังส่งคำสั่ง
+- 2026-12-23 — SBH-5048 Retest บน SBH Dev: Pass (หมายเหตุยาคงเดิม) → Comment + Done on dev-x · พบบันทึกทะเบียนยาเปลี่ยน CDSS severity เป็น FATAL (ร่าง `test-cases/drafts/SBH-5048_severity_bug-card_draft.md`) · spec เปลี่ยนเป็นเวอร์ชัน Retest · `scheduleWalkInRequest` กด ล้าง ตัวกรองในรอบลองใหม่
+- 2026-12-23 — SBH-1637 ลงผล SBH Dev ใน Linear ครบ 15 TC (Pass 14 / Fail 1) · หลักฐานที่แนบอยู่ `clips/SBH-1637 sbh-dev 2026-12-23/upload/`
+- 2026-12-23 — เปิดการ์ดบั๊ก SBH-5452 ใต้ SBH-1637 (อายุคำว่า "ปี" ซ้ำ · เมนูสร้างเอกสารไม่แสดงข้อมูลผู้ป่วย)
+- 2026-12-23 — เปิดการ์ดบั๊ก SBH-5453 (บันทึกทะเบียนยาเปลี่ยน CDSS severity เป็น FATAL) เป็นการ์ดใหม่แยกใน `UAT#3 Cashier, Pharmacy, Queue` — บั๊กที่ไม่เกี่ยวกับการ์ดที่ทดสอบ ผู้ใช้ให้แยกการ์ด ไม่ผูก parent / Related
+- 2026-12-23 — สร้าง TC ของ SBH-1594 (Instrument ใน Post-operative note) ลง Linear 12 TC · จด R328
+- 2026-12-23 — สร้าง TC ของ SBH-1304 (Med History v1) ลง Linear 15 TC · จด R329
+- 2026-12-23 — สร้าง TC ของ SBH-1541 (จำนวนจ่ายเริ่มต้นเมื่อสั่งยา OPD) ลง Linear 26 TC · จด R330
+- 2026-12-23 — สำรวจ SBH Dev ก่อนเทส SBH-1541 (อ่านอย่างเดียว): screens/pharmacy-refill.md หัวข้อจำนวนจ่ายเริ่มต้นเมื่อสั่งยา OPD (flag ปิด · Compact ไม่ใช้ค่าเริ่มต้นในการจำลอง) · `mock-data/_explore-1541.spec.ts`
+- 2026-12-23 — SBH-1286 บน SBH Dev: สเปกใหม่ `SBH-1286-created-date-after-edit.spec.ts` · screens/general.md หัวข้อท้ายหน้าทะเบียนผู้ป่วย · project-map
+- 2026-12-23 — SBH-1541 ปรับ 17 TC ให้ระบุหน้า Order "รูปแบบเดิม" + เพิ่ม TC-027 Compact (SBH-5560) · R330
+- 2026-12-23 — SBH-1594 รันบน SBH Dev (สเปก SBH-1594-post-op-instrument.spec.ts) · ความรู้หน้าจอ Set OR / Operation Detail ใน screens/opd.md
+- 2026-12-23 — ลองรัน SBH-1541 บน SBH Dev (จำลอง flag + ค่าเริ่มต้น · ไม่ลง Linear): ผ่าน 17 / ไม่ผ่าน 4 (002 010 014 027) / สรุปไม่ได้ 6 · ผู้ป่วย AUTO HN 6950217 · ภาพ clips/SBH-1541-trial/
+- 2026-12-23 — รัน SBH-1304 บน SBH Dev (ผ่าน 13 / ไม่ผ่าน TC-008 / ตรวจไม่ได้ TC-015) · สเปก + _prep-1304 · จด R334 · screens/pharmacy-refill ประวัติใบยา v1
+- 2026-12-23 — SBH-1240 รันบน SBH Dev 28 TC (สเปกใหม่ + ความรู้หน้าจอใบ ยส.5 ใน screens/pharmacy-refill.md) · R335
+- 2026-12-23 — SBH-1541 ลงผลลองรัน 27 TC + Comment ปัญหาที่ติด + ร่างการ์ดบั๊ก (R331)
+- 2026-12-23 — เปิดการ์ดบั๊ก SBH-5564 (Sub-Issue ใต้ SBH-1541)
+- 2026-12-23 SBH-1304: ร่างการ์ดบั๊กหมายเหตุยาหายหลังสร้างใบยา + เทสเตรียม @PREP1304-NOTE + ความรู้ไอคอนหมายเหตุใน screens/pharmacy-refill.md
+- 2026-12-23 — เทียบ ER SBH Dev / Prod (R336): สเปก UAT-ER-tor-* + uat-tor / uat-play / uat-er / er-physician-note รองรับ SBH Dev (rich text · ชื่อโซน · ฟอร์ม Consult ใหม่ · ค้น Lab ด้วยชื่อ · รหัส Lab ใหม่ของ Prod 7333 · รอรายชื่อฟอร์ม) · screens/er.md หัวข้อใหม่
+- 2026-12-23 SBH-1304: เปิดการ์ดบั๊ก SBH-5566 (หมายเหตุยาหายหลังสร้างใบยา)
+- 2026-12-23 — R337: ปิด Visit ทดสอบบน Prod ครบ + การ์ดบั๊ก SBH-5567 / 5568 · `saveTriageFull` รอ "กรอกข้อมูล คัดกรอง ER สำเร็จ" · screens/er.md เก็บตก Refer (Provider ID) / เชื่อมโยง HN / โซน
+- 2026-12-23 — เทียบรายชื่อฟอร์ม SBH Dev / Prod (screens/er.md หัวข้อ 23 ธ.ค.) · สเปกชั่วคราวลบแล้ว
+- 2026-12-23 — เทียบหน้าตาฟอร์ม SBH Dev / Prod (screens/er.md) · ภาพ clips/form-compare-20261223 · สเปกชั่วคราวลบแล้ว

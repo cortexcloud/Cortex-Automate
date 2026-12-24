@@ -8,7 +8,9 @@
 - เวลาโหลดหน้า (วัด 26 ก.ย. 2026)
 - Playwright MCP (เครื่องมือเปิดเว็บให้ผู้ใช้ดู — คนละตัวกับ `npx playwright test`)
 - ทั่วไป (จากงานเทสมือ ก.ค.–ก.ย. 2026)
-- แหล่งความรู้หน้าจอเดิม (อยู่ที่ `C:\Users\SuchatChancherngsila\OneDrive - บริษัท เอช แล็บ 
+- แหล่งความรู้หน้าจอเดิม (อยู่ที่ `C:\Users\SuchatChancherngsila\OneDrive - บริษัท เอช แล็บ
+- SBH Dev (R76)
+- ต่อ VPN แล้วแต่ยังเข้าโดเมน srbrhospital.com ไม่ได้ (`ERR_NAME_NOT_RESOLVED` · route ไป DNS 10.0.255.9)
 
 ---
 
@@ -119,3 +121,31 @@
   - **บัตรคิวพบแพทย์ตอนเช็คอินจากรายการผู้ป่วยนอก** (`queues/print-slips` → `queue_slip_1.pdf`) แสดง **"null"** แทนเลขคิว + หัวข้อทุกช่อง (รายการแสดง MED452 แต่บัตรเป็น null) · บน Prod บัตรคิวพบแพทย์มาจาก `queues/print` ตอนเปิด Visit (มีเลข MED170) — ยังไม่ได้เทียบ print-slips บน Prod
   - บัตรคิวการเงิน / ห้องยา ตอนจำหน่าย (`queues/print`) + ใบนำทาง (`navigation-slips/print`) ข้อมูลครบ · บัตรนัดอัตโนมัติ 404 ReportNotFound เหมือน Prod
   - ห้องยา: แท็บชื่อใหม่ (screens/pharmacy-refill.md)
+- **นาฬิกาเครื่องเทสเร็วกว่าเซิร์ฟเวอร์ (22 ธ.ค. 2026 · SBH Dev · SBH-5053):** เร็ว 39.6 วิ → บันทึกฟอร์ม clinical form ได้ 400 `INVALID_SNAPSHOT` ("ระบบไม่รับข้อมูลแบบฟอร์ม") เพราะเวลาตรวจเป็นอนาคต · รอให้เวลาเซิร์ฟเวอร์ตามทันแล้วบันทึกได้ 200 ทุกครั้ง · เช็ค: `w32tm /stripchart /computer:time.windows.com /samples:2 /dataonly` · ตัวอย่างโค้ด `waitServerClock()` ใน tests/modules/opd/SBH-4441-anc-form.spec.ts
+
+### ต่อ VPN แล้วแต่ยังเข้าโดเมน `srbrhospital.com` ไม่ได้ — ไม่มี route ไป DNS ของ VPN (23 ธ.ค. 2026 · วิธีจากผู้ใช้)
+
+- **อาการ**: VPN ขึ้น Connected แต่ Playwright ได้ `net::ERR_NAME_NOT_RESOLVED` · `curl` exit 6 · `nslookup` timeout (ก่อนต่อ VPN จะตอบ Non-existent domain) = สภาพแวดล้อม ไม่ใช่ผลของ TC
+- **สาเหตุ**: adapter `VirtualNet` (Hillstone) ใช้ DNS `10.0.255.9` แต่ตาราง route ไม่มีเส้นทางไป IP นี้
+- **เช็ค** (อ่านอย่างเดียว) — ดูเลข ifIndex ของ `VirtualNet` + NextHop ของ route อื่นใน adapter เดียวกัน + มี `10.0.255.9/32` หรือยัง:
+
+  ```powershell
+  Get-NetIPInterface -AddressFamily IPv4 | Format-Table ifIndex,InterfaceAlias,AddressFamily,ConnectionState -AutoSize
+  Get-NetRoute -AddressFamily IPv4 -InterfaceAlias VirtualNet | Format-Table DestinationPrefix,NextHop,RouteMetric -AutoSize
+  ```
+
+- **แก้** — ต้องเป็น Administrator (ไม่ใช่ = `Access is denied`) · แทน 27 และ 192.168.189.254 ด้วยค่าที่เช็คได้ (ต่างกันได้ตามเครื่อง / รอบที่ต่อ VPN):
+
+  ```powershell
+  New-NetRoute -DestinationPrefix "10.0.255.9/32" -InterfaceIndex 27 -NextHop "192.168.189.254" -RouteMetric 1
+  ```
+
+  Claude รันเองได้โดยบอกผู้ใช้ก่อน แล้วเปิดผ่าน `Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile','-Command','New-NetRoute …'` → ผู้ใช้กด Yes ที่หน้าต่าง UAC เอง
+- **ยืนยัน**: `Clear-DnsClientCache` → `Resolve-DnsName cortex-dev.srbrhospital.com` ได้ `192.168.101.214` → `curl` หน้า `/cortex/` ได้ 200 แล้วค่อยรันเทส
+- ทางสำรองเมื่อเพิ่ม route ไม่ได้ (เฉพาะ SBH Dev): env `SBH_DEV_IP=192.168.101.214` (หัวข้อ SBH Dev ด้านบน) · VPN ไม่ได้ต่อเลย / Prod ใบรับรองหมดอายุ → screens/sbh-prod.md หัวข้อ "VPN หลุด"
+
+### ท้ายหน้าทะเบียนผู้ป่วย "สร้างโดย / แก้ไขล่าสุด โดย" (SBH Dev 23 ธ.ค. 2026 · index-B1cZMOmr.js · SBH-1286)
+
+- อยู่ใน iframe `…/info` ล่างสุด: `[data-testid="informer"]` → `created-info` = `<ชื่อ> DD/MM/พ.ศ., HH:mm` · ค่าถึงวินาทีจาก `GET /new-demographic-api/patients/<HN>` → `createdAt` / `createdBy` / `latestUpdatedAt` / `latestUpdatedBy` · ผู้ป่วยใหม่ที่ยังไม่เคยแก้ 2 คู่นี้เท่ากัน
+- เมนู EMR "ทะเบียนผู้ป่วย" มีเฉพาะ Super_User · **Nurse / Doctor ไม่มีเมนู** แต่เปิด `/cortex/next/patients/<HN>?views=patientInfo` ได้ มีปุ่มแก้ไข และ Nurse บันทึกได้ (PATCH 200)
+- **เปิดผ่านเมนู EMR แล้วแก้ไข + บันทึก หน้าข้อมูลยังแสดงค่าเดิม** จนกว่าจะปิดแท็บแล้วเปิดใหม่ / โหลดหน้าใหม่ (เกิน 90 วิ · user1 คนเดียวกันเทียบ 2 ทางเข้า 23 ธ.ค. = ขึ้นกับทางเข้า ไม่ใช่บัญชี: เมนู → iframe info + edit อยู่คู่กัน info ไม่โหลดใหม่ · `?views=patientInfo` → edit แทนที่ info) · เปิดผ่าน `?views=patientInfo` แสดงค่าใหม่เอง → สเปกห้ามรอค่าใหม่บนหน้า ให้รอ `latestUpdatedAt` จาก API แล้ว goto ใหม่

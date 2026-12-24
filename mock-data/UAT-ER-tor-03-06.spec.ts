@@ -67,7 +67,8 @@ import {
 
 const TEST_TIMEOUT = 30 * 60_000;
 /** คลินิกปลายทางของกรณี 5.1 — SBH Prod "ห้องตรวจโรคอายุรกรรมทั่วไป" (R34) · dev-x ใช้ตัวแรกที่มีคำว่า อายุรกรรม */
-const REFER_CLINIC = SYSTEM === 'dev-x' ? 'อายุรกรรม' : 'ห้องตรวจโรคอายุรกรรมทั่วไป';
+// SBH Dev 23 ธ.ค. 2026: คลินิกมีรหัสนำหน้า "00101 - คลินิกอายุรกรรมโรคทั่วไป"
+const REFER_CLINIC = SYSTEM === 'dev-x' ? 'อายุรกรรม' : SYSTEM === 'sbh-dev' ? 'คลินิกอายุรกรรมโรคทั่วไป' : 'ห้องตรวจโรคอายุรกรรมทั่วไป';
 /** รหัสโซน (ชื่อโซนบน Prod เปลี่ยน 5 พ.ย. 2026: ER_RED_ZONE = Resuscitation · ER_GREEN_ZONE = Isolation 1) */
 const ZONE = { red: 'ER_RED_ZONE', green: 'ER_GREEN_ZONE' } as const;
 /** วิธีจำหน่ายแบบ Admission บน SBH Prod / dev-x */
@@ -195,11 +196,21 @@ async function boardColumn(page: Page, hn: string): Promise<{ index: number; hns
 async function saveProgressNoteScoped(page: Page, label: string, performAt: Date): Promise<{ performTime: string | false; text: string; stamp: string }> {
   const main = page.getByRole('main');
   const heading = main.getByRole('heading', { name: 'Doctor Progress Note' });
+  // 23 ธ.ค. 2026 (SBH Dev + Prod): รายชื่อฟอร์มโหลดช้า ~7 วิ · dropdown หุบเองได้ → รอ GET /forms แล้ววนเลือกจนช่อง S O A P ขึ้น (แบบ saveProgressNoteFull)
+  const formsLoaded = page.waitForResponse((r) => /\/generated-emr-api\/forms(\?|$)/.test(r.url()), { timeout: 30_000 }).catch(() => undefined);
   await careMenu(page, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
-  await pick(main.locator('.ant-select').filter({ hasText: /^(เลือก|Doctor Progress Note)$/ }).last());
-  await page.keyboard.type('Doctor Progress');
-  await pick(options(page).filter({ hasText: /^Doctor Progress Note$/ }).first());
-  await expect(heading).toBeVisible();
+  await formsLoaded;
+  const formSelect = main.locator('.ant-select').filter({ hasText: /^(เลือก|Doctor Progress Note)$/ }).filter({ visible: true }).last();
+  const formOption = options(page).filter({ hasText: /^Doctor Progress Note$/ }).first();
+  await expect(async () => {
+    if (!(await main.locator('[contenteditable="true"]').filter({ visible: true }).nth(3).isVisible().catch(() => false))) {
+      if (!(await formOption.isVisible().catch(() => false))) await formSelect.click({ timeout: 5_000 });
+      await formOption.click({ timeout: 6_000 });
+      await expect(heading).toBeVisible({ timeout: 15_000 });
+      await page.waitForTimeout(5_000);
+    }
+    await expect(main.locator('[contenteditable="true"]').filter({ visible: true }).nth(3)).toBeVisible({ timeout: 10_000 });
+  }, 'ช่อง S O A P ของ Doctor Progress Note ต้องขึ้น').toPass({ timeout: 120_000 });
 
   const scope = main.locator('div').filter({ has: page.getByRole('heading', { name: 'Doctor Progress Note' }) }).filter({ has: page.locator('[contenteditable="true"]') }).last();
   const stamp = performAt.toLocaleString('sv-SE', { timeZone: 'Asia/Bangkok' }).slice(0, 16); // YYYY-MM-DD HH:mm
@@ -486,7 +497,7 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
         const mews = await triageMewsText(page);
         play.note(`MEWS บนฟอร์มคัดกรอง: ${mews || '(ไม่พบข้อความ MEWS)'}`);
         expect(mews, 'ฟอร์มคัดกรองต้องแสดง MEWS ที่ระบบคำนวณ').toMatch(/MEWS/i);
-        expect(r.zone, 'ESI 1 ระบบต้องแนะนำโซน Resuscitation (= โซนแดง)').toMatch(/Resuscitation/);
+        expect(r.zone, 'ESI 1 ระบบต้องแนะนำโซน Resuscitation (= โซนแดง)').toMatch(/Resuscitation|โซนแดง/);
         return r.zone;
       });
 
@@ -679,7 +690,7 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
         });
         noteFilled(play, 'คัดกรอง', r.filled, r.skipped);
         play.note(`โซนที่ระบบแนะนำ / เลือก: ${r.zone}`);
-        expect(r.zone, 'ESI 5 ระบบต้องเสนอโซน Isolation 1 (= โซนเขียว ER_GREEN_ZONE)').toMatch(/Isolation 1/);
+        expect(r.zone, 'ESI 5 ระบบต้องเสนอโซน Isolation 1 (= โซนเขียว ER_GREEN_ZONE)').toMatch(/Isolation 1|โซนเขียว/);
         return r.zone;
       });
 
@@ -693,7 +704,13 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
         await expect(options(page).first()).toBeVisible();
         const choices = (await options(page).allInnerTexts()).map(norm);
         play.note(`คลินิกปลายทางที่เลือกได้ (พิมพ์ "${REFER_CLINIC}"): ${choices.join(' | ')}`);
-        const target = SYSTEM === 'dev-x' ? options(page).filter({ hasText: REFER_CLINIC }).first() : options(page).filter({ hasText: new RegExp(`^${REFER_CLINIC}$`) }).first();
+        const target = SYSTEM === 'dev-x' ? options(page).filter({ hasText: REFER_CLINIC }).first() : options(page).filter({ hasText: new RegExp(`^(\\d+ - )?${REFER_CLINIC}$`) }).first();
+        // SBH Dev 23 ธ.ค. 2026: ช่องนี้พิมพ์ค้นไม่ได้ (readonly) รายการยาวเกินจอ → เลื่อนหา
+        const list = page.locator('.ant-select-dropdown:visible .rc-virtual-list-holder').first();
+        for (let i = 0; i < 60 && !(await target.isVisible().catch(() => false)) && (await list.isVisible().catch(() => false)); i++) {
+          await list.evaluate((el) => el.scrollBy(0, 200));
+          await page.waitForTimeout(150);
+        }
         await expect(target, `ต้องมีคลินิกปลายทาง "${REFER_CLINIC}" (R34)`).toBeVisible();
         const clinic = norm(await target.innerText());
         await pick(target);
@@ -863,7 +880,7 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
           gcs: [2, 2, 4],
           chiefComplaint: false,
           illness: 'อาการทรุดลงระหว่างรอตรวจ ซึมลง หายใจเร็ว ความดันต่ำ (UAT-ER-05 กรณี 5.2 คัดกรองซ้ำ)',
-          zone: /Resuscitation/,
+          zone: /Resuscitation|โซนแดง/,
         });
         noteFilled(play, 'คัดกรองซ้ำ', r.filled, r.skipped);
         const suggested = norm((await erTriagePanel(page).locator('[class*="er-triage-zone-options"] button').filter({ hasText: 'แนะนำ' }).first().innerText().catch(() => '')) ?? '');
@@ -874,7 +891,7 @@ test.describe(`เล่น Scenario UAT ER ชีตส่งมอบ ข้�
         if (first && first.zoneCode === s.zoneCode) play.note('โซนไม่เปลี่ยน — ESI 2 รอบแรกก็อยู่โซนเดียวกับ ESI 1 แล้ว');
         expect(s.enc.triageLevel, 'ระดับหลังคัดกรองซ้ำต้องเป็น 1').toBe(1);
         expect(s.zoneCode, 'ESI 1 ต้องอยู่โซน Resuscitation (ER_RED_ZONE)').toBe(ZONE.red);
-        expect(suggested, 'ESI 1 ระบบต้องแนะนำโซน Resuscitation').toMatch(/Resuscitation/);
+        expect(suggested, 'ESI 1 ระบบต้องแนะนำโซน Resuscitation').toMatch(/Resuscitation|โซนแดง/);
         return s;
       });
 

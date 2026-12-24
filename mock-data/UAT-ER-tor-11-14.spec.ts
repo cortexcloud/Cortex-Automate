@@ -74,7 +74,7 @@ const ER_CLINIC = /ห้องตรวจนอกเวลาราชกา�
 /** คำความเร่งด่วนของแต่ละ ESI (ตามปุ่มฟอร์มเดิม "3 เร่งด่วน") */
 const ESI_WORD = (level: number) => (ESI_BUTTON[level] ?? '').replace(/^\d+\s*/, '');
 /** โซนที่เลือกเองเมื่อระบบไม่แนะนำโซน (Prod ชื่อโซนชุดใหม่ 5 พ.ย. 2026 · ESI 5 → Observation ตาม Retest SBH-3883) */
-const ZONE_FALLBACK: Record<number, RegExp> = { 1: /Resuscitation/, 2: /Resuscitation/, 3: /Urgency/, 4: /Urgency/, 5: /Observation/ };
+const ZONE_FALLBACK: Record<number, RegExp> = { 1: /Resuscitation|โซนแดง/, 2: /Resuscitation|โซนแดง/, 3: /Urgency|โซนเหลือง/, 4: /Urgency|โซนเหลือง/, 5: /Observation|ห้องสังเกตอาการ/ };
 /** สีป้าย ESI ที่จอ TV ควรใช้ (SBH-1719): 1–2 แดง · 3 ส้ม (warning #d48806) · 4–5 เขียว */
 const TV_ESI_COLOR: Record<number, string> = { 1: 'แดง', 2: 'แดง', 3: 'ส้ม', 4: 'เขียว', 5: 'เขียว' };
 
@@ -749,7 +749,8 @@ test.describe(`UAT ER ชีตส่งมอบ ข้อ 11–14 (${SYSTEM})`
           await pick(erOption);
           await expect(erRow, 'เลือกคลินิก ER แล้วต้องมีแถวเข้ารับบริการของ ER').toBeVisible({ timeout: 30_000 });
         });
-        const save = main.getByRole('button', { name: /^(save )?บันทึก$/ }).filter({ visible: true }).last();
+        // SBH Dev (จำเลย์เอาต์เปิด): แถบล่างมีปุ่ม "บันทึก" ของเลย์เอาต์ (กดไม่ได้) → เอาเฉพาะปุ่มที่กดได้
+        const save = main.getByRole('button', { name: /^(save )?บันทึก$/, disabled: false }).filter({ visible: true }).last();
         const saved = await watchMutations(page, () => save.click());
         play.note(`เลือกคลินิก ER: ${picked.map((c) => c.slice(0, 200)).join(' ‖ ') || '(ไม่เห็นคำสั่ง)'} · บันทึก: ${saved.map((c) => c.slice(0, 200)).join(' ‖ ') || '(ไม่มีคำสั่งเพิ่ม)'}`);
         const savedToast = page.getByText(/Visit saved successfully|บันทึก.*สำเร็จ/).first();

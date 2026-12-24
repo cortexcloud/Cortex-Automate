@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { confirmOpenErVisit, expectOk, openTriagePage, openVisitDialog, selectExistingPatient, waitForApi, type ErVisit } from '../helpers/functions/er';
-import { physicianNoteDiagnosis, physicianNoteIllness, physicianNotePanel, physicianNoteSaveButton, waitPhysicianNoteForm } from '../helpers/functions/er-physician-note';
+import { PRESENT_ILLNESS_BOX, presentIllnessText, physicianNoteDiagnosis, physicianNoteIllness, physicianNotePanel, physicianNoteSaveButton, waitPhysicianNoteForm } from '../helpers/functions/er-physician-note';
 import { erTriageLevel, erTriagePanel, saveErTriageForm, type VitalSigns } from '../helpers/functions/er-triage';
 import type { NewPatient } from '../helpers/functions/test-data';
 import { COVERAGE_UC, SETTINGS, SYSTEM, registerMockPatient } from './uat-er';
@@ -19,7 +19,7 @@ import { Play, careMenu, gotoVisit, guard, nextMutation, options, pick } from '.
 /** รหัสรายการ Order: SBH Prod ใช้ชีต "Mock-Data ER" · dev-x ใช้ยา med0000005–8 (R25) และ Lab / IMG ตาม SETTINGS */
 export const TOR_ORDER_CODES = SYSTEM === 'dev-x'
   ? { med: 'med0000005', lab: SETTINGS.labCode, img: [SETTINGS.imagingCode, ...SETTINGS.extraCodes], act: [] as string[] }
-  : { med: 'MED0000260', lab: 'LAB0000001', img: ['IMG0000194', 'IMG0000420'], act: ['ACT0005224'] };
+  : { med: 'MED0000260', lab: SYSTEM === 'sbh-prod' ? '7333' : 'LAB0000001' /* Glucose in XXX specimen — Prod เปลี่ยนรหัส Lab (ตรวจ 23 ธ.ค. 2026) */, img: ['IMG0000194', 'IMG0000420'], act: ['ACT0005224'] };
 
 /** ข้อมูลไม่บังคับตอนลงทะเบียน (ค่าทดสอบ — ไม่ใช่ข้อมูลคนจริง) */
 export const TOR_CONTACT = {
@@ -476,9 +476,9 @@ export async function fillTriageFull(page: Page, input: TriageFull): Promise<{ f
     });
   }
   await attempt(filled, skipped, 'Present illness', async () => {
-    const box = f.panel.locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').first();
+    const box = f.panel.locator(PRESENT_ILLNESS_BOX).first();
     if (!(await box.isVisible().catch(() => false))) return false;
-    if (await box.inputValue()) return 'มีค่าเดิม';
+    if (await presentIllnessText(box)) return 'มีค่าเดิม';
     const text = input.illness ?? 'ปวดท้องใต้ลิ้นปี่ 2 ชั่วโมงก่อนมา คลื่นไส้ ไม่มีไข้ (UAT)';
     await box.fill(text);
     return text;
@@ -575,7 +575,8 @@ export async function saveTriageFull(page: Page, visit: ErVisit, what = 'บั�
     console.log(`    ⚠ ${what}: เปิดใหม่แล้ว เลือก ESI ${lastTriagePick.level} · โซน ${zone}`);
   }
   await saveErTriageForm(page, `${what} ${visit.en}`);
-  await expect(page.getByText(/กรอกข้อมูล คัดกรอง ER สำเร็จ|บันทึก.*สำเร็จ/).first(), 'ต้องขึ้นแจ้งเตือนบันทึกคัดกรองสำเร็จ').toBeVisible({ timeout: 30_000 }).catch(() => undefined);
+  // ต้องรอข้อความของคัดกรองเอง (ขึ้นหลัง POST triage-assessments) — "บันทึก…สำเร็จ" ของส่วนอื่นค้างอยู่ก่อนได้ แล้วเปลี่ยนหน้าตัดการบันทึกกลางคัน (23 ธ.ค. 2026)
+  await expect(page.getByText(/กรอกข้อมูล คัดกรอง ER สำเร็จ/).first(), 'ต้องขึ้นแจ้งเตือนบันทึกคัดกรองสำเร็จ').toBeVisible({ timeout: 30_000 }).catch(() => undefined);
 }
 
 // ---------- ER Physician Note รุ่นใหม่ — กรอกครบ ----------
@@ -634,7 +635,7 @@ export async function savePhysicianNoteFull(
   }
   await attempt(filled, skipped, 'Present illness', async () => {
     const box = physicianNoteIllness(page);
-    if (await box.inputValue()) return 'มีค่าเดิม';
+    if (await presentIllnessText(box)) return 'มีค่าเดิม';
     const text = opts.illness ?? 'ปวดท้องใต้ลิ้นปี่ 2 ชั่วโมง กดเจ็บเล็กน้อย ไม่มีไข้ ไม่มีถ่ายเหลว (UAT)';
     await box.click();
     await box.pressSequentially(text, { delay: 20 });
@@ -745,7 +746,11 @@ export async function saveProgressNoteFull(
     await expect(page.getByRole('navigation', { name: 'การดำเนินการดูแลผู้ป่วย' }).getByRole('menuitem', { name: /สร้างฟอร์ม$/ }).first()).toBeAttached({ timeout: 90_000 });
     await page.waitForTimeout(5_000);
   }
+  // SBH Dev 23 ธ.ค. 2026: เปิด dropdown ก่อนรายชื่อฟอร์มโหลดเสร็จ (~7 วิ) ได้รายการว่าง → รอ GET /forms ก่อน
+  const formsLoaded = page.waitForResponse((r) => /\/generated-emr-api\/forms(\?|$)/.test(r.url()), { timeout: 30_000 }).catch(() => undefined);
   await careMenu(page, 'สร้างฟอร์ม', main.getByText('เลือกฟอร์ม', { exact: true }).first());
+  await formsLoaded;
+  await page.waitForTimeout(1_000);
   // SBH Prod 14 พ.ย. 2026: รอบที่ 2 ขึ้นไป แท็บ "สร้างฟอร์ม" เดิมยังซ่อนอยู่ → .last() ได้ช่องที่มองไม่เห็น คลิกไม่ได้ (ผู้ใช้อนุมัติแก้)
   // SBH Prod 16 พ.ย. 2026: dropdown "เลือกฟอร์ม" หุบเองตอนหน้าบันทึกร่างอัตโนมัติ (PUT …/draft) และหลังเลือกแล้วช่องเด้งกลับเป็นว่าง ฟอร์มหาย
   // → วนเปิด dropdown ใหม่ → เลือก → รอหัวฟอร์ม + ช่อง S O A P ขึ้นจริง (ช่องนี้พิมพ์ค้นไม่ได้ ต้องคลิกจากรายการ)

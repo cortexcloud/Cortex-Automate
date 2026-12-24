@@ -136,6 +136,20 @@ export async function pdfPages(pdf: Buffer): Promise<string[]> {
   return pages;
 }
 
+/** ชิ้นข้อความใน PDF หน้า `pageNo` พร้อมตำแหน่ง (pt จากมุมซ้ายบน) — SBH-1637 ใช้ตีกรอบบน canvas ของหน้าต่าง View และเช็คว่าอยู่บรรทัดเดียวกัน */
+export interface PdfItem { text: string; x: number; top: number; width: number; height: number }
+export async function loadPdfItems(pdf: Buffer, pageNo = 1): Promise<PdfItem[]> {
+  pdfjsNode ??= import(pathToFileURL(path.join(__dirname, '..', '..', 'node_modules', 'pdfjs-dist', 'legacy', 'build', 'pdf.mjs')).href);
+  const doc = await (await pdfjsNode).getDocument({ data: new Uint8Array(pdf), disableFontFace: true }).promise;
+  const page = await doc.getPage(pageNo);
+  const H = page.getViewport({ scale: 1 }).height as number;
+  const items = (await page.getTextContent()).items as { str?: string; transform: number[]; width: number }[];
+  return items.filter((i) => i.str?.trim()).map((i) => {
+    const size = Math.hypot(i.transform[2], i.transform[3]);
+    return { text: i.str!.replace(/\s+/g, ' ').trim(), x: i.transform[4], top: H - i.transform[5] - size * 0.7, width: i.width, height: size * 0.82 };
+  });
+}
+
 export interface RefillRound {
   round: number;
   total: number;

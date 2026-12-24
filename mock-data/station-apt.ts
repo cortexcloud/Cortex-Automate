@@ -45,10 +45,22 @@ async function pickDay(page: Page, ymd: string) {
   await expect(calendar).toBeVisible({ timeout: 30_000 });
   const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const want = months[Number(ymd.slice(5, 7)) - 1];
+  // ปลายปี: ระยะเวลาตั้งต้น 2 สัปดาห์พาปฏิทินข้ามไปปีถัดไป (SBH-4657 22 ธ.ค. 2026 เปิดมาเป็น ม.ค. 2570) → เลือกปีก่อนเดือน
+  const year = calendar.locator('.ant-select').nth(0);
+  const wantYear = String(Number(ymd.slice(0, 4)) + 543);
+  if (/^\d{4}$/.test((await year.innerText()).trim()) && (await year.innerText()).trim() !== wantYear) {
+    await year.click();
+    await options(page).filter({ hasText: wantYear }).first().click();
+    await expect(year).toContainText(wantYear);
+  }
   const month = calendar.locator('.ant-select').nth(1);
   if ((await month.innerText()).trim() !== want) {
     await month.click();
-    await options(page).filter({ hasText: want }).first().click();
+    const option = options(page).filter({ hasText: want }).first();
+    // รายการเดือนเป็น virtual list เห็นครั้งละ ~9 เดือน — เดือนท้ายปีต้องเลื่อนลงก่อน
+    if (!(await option.waitFor({ timeout: 2_000 }).then(() => true, () => false)))
+      await page.locator('.ant-select-dropdown:visible .rc-virtual-list-holder').first().evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    await option.click();
   }
   const cell = calendar.locator(`td[title="${ymd}"]`);
   await cell.click();

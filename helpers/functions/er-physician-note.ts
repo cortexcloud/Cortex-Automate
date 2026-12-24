@@ -17,9 +17,18 @@ export function physicianNotePanel(page: Page): Locator {
     .last();
 }
 
+/** ช่อง Present illness: textarea (SBH Prod 18 ธ.ค. 2026) หรือ rich text (SBH Dev 23 ธ.ค. 2026) */
+export const PRESENT_ILLNESS_BOX =
+  'textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"], [data-path$="widget_present_illness_general_v1/story"] [contenteditable="true"]';
+
+/** ข้อความในช่อง Present illness (ใช้ได้ทั้ง textarea และ rich text) */
+export function presentIllnessText(box: Locator): Promise<string> {
+  return box.evaluate((el) => (el instanceof HTMLTextAreaElement ? el.value : (el as HTMLElement).innerText).trim());
+}
+
 /** ช่องประวัติเจ็บป่วยปัจจุบัน (Present illness) ของฟอร์ม Physician Note */
 export function physicianNoteIllness(page: Page): Locator {
-  return physicianNotePanel(page).locator('textarea[placeholder="ประวัติเจ็บป่วยปัจจุบัน"]').first();
+  return physicianNotePanel(page).locator(PRESENT_ILLNESS_BOX).first();
 }
 
 export function physicianNoteSaveButton(page: Page): Locator {

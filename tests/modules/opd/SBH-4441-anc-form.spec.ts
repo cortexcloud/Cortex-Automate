@@ -1087,7 +1087,243 @@ test.describe('SBH-4441 ANC Form (SBH Dev)', () => {
       r.finish();
     }
   });
+
+  // ---------- Retest การ์ดบั๊ก SBH-5053 (ผู้ป่วย key R · 3 Visit) ----------
+  // ลำดับ: PREP (KEY=R VISIT=1) → @SBH-5053-ANC → @SBH-5053-BUG1 → PREP VISIT=2 → @SBH-5053-BUG2 (VISIT=2 กรอกสัญญาณชีพ) → PREP VISIT=3 → @SBH-5053-BUG2 (VISIT=3 ไม่กรอก)
+  test('SBH-5053 เตรียม: พยาบาลออกเลข ANC Visit 1 (Nurse)', { tag: ['@SBH-5053-ANC'] }, async ({ browser }) => {
+    test.setTimeout(15 * 60_000);
+    const s = readState('R');
+    if (!s.hn || !s.visits?.[0]) throw new Error('ยังไม่มีผู้ป่วย R — รัน PREP (SBH4441_KEY=R) ก่อน');
+    if (s.flags?.ancNo) throw new Error(`ผู้ป่วย R มีเลข ANC ${s.flags.ancNo} แล้ว`);
+    const nurse = await openRole(browser, 'Nurse');
+    try {
+      await gotoEmr(nurse, s.hn, s.visits[0]);
+      const group = await openNurseTab(nurse);
+      for (const [name, value] of [['G (จำนวนการตั้งครรภ์)', '1'], ['P (จำนวนการคลอด)', '0'], ['A (จำนวนการแท้ง)', '0'], ['L (จำนวนบุตรที่มีชีวิต)', '0']]) await group.getByRole('spinbutton', { name }).fill(value);
+      await typeDate(group.getByRole('textbox', { name: 'LMP (วันแรกของประจำเดือนครั้งสุดท้าย)' }), thDate(A1.lmp));
+      await fillVitals(nurse, A1.vitals, A1.body.weight);
+      await waitServerClock(nurse);
+      const saved = waitSaves(nurse);
+      await panelSaveButton(nurse, 'ANC nurse pre-assessment').click();
+      const res = await saved;
+      expect(res?.status(), 'บันทึกฟอร์มพยาบาล Visit 1 ต้องสำเร็จ').toBeLessThan(300);
+      const anc = statusOf(nurse.getByRole('group', { name: 'ANC registration header' }).filter({ visible: true }).first(), 'เลข ANC');
+      await expect(anc).toHaveText(/\d{2}-\d{4}/, { timeout: 60_000 });
+      const no = (await anc.innerText()).trim();
+      saveState('R', { flags: { ...(readState('R').flags ?? {}), ancNo: no } });
+      console.log(`    R: HN ${s.hn} · ${s.visits[0].vn} · เลข ANC ${no}`);
+      await snapEvidence(nurse, 'R Visit 1 ได้เลข ANC');
+    } finally {
+      await nurse.context().close().catch(() => undefined);
+    }
+  });
+
+  test('SBH-5053 ข้อ 1: แพทย์ลบผล Ultrasound ที่บันทึกแล้ว แล้วบันทึกได้ (Doctor)', { tag: ['@SBH-5053-BUG1'] }, async ({ browser }) => {
+    test.setTimeout(25 * 60_000);
+    const s = readState('R');
+    if (!s.flags?.ancNo) throw new Error('ผู้ป่วย R ยังไม่มีเลข ANC — รัน @SBH-5053-ANC ก่อน');
+    const visitNo = Number(process.env.SBH4441_VISIT ?? '1');
+    const v = s.visits![visitNo - 1];
+    const doc = await openRole(browser, 'Doctor');
+    const { note, soft, finish } = makeRunner(doc);
+    const remark = 'ลบผล Ultrasound (Retest SBH-5053)';
+    const US = 'ผล Ultrasound';
+    note('ข้อมูล', `ผู้ป่วย R HN ${s.hn} · ${v.vn} · ${v.en} · เลข ANC ${s.flags.ancNo} · บัญชี Doctor`);
+    // แถว "ครั้งนี้" = Visit ที่กำลังตรวจ (ลำดับแถวเรียงเก่า → ใหม่ ห้ามใช้แถวแรก)
+    const rowCell = async (col: string) => {
+      const table = doc.getByRole('table', { name: 'ตารางติดตามการฝากครรภ์' }).filter({ visible: true }).first();
+      const head = (await table.getByRole('columnheader').allInnerTexts()).map((x) => x.trim());
+      const ci = head.indexOf(col);
+      expect(ci, `ตารางติดตามต้องมีคอลัมน์ ${col}`).toBeGreaterThanOrEqual(0);
+      const row = table.getByRole('row').filter({ hasText: 'ครั้งนี้' });
+      expect(await row.count(), 'ต้องมีแถว "ครั้งนี้" 1 แถว').toBe(1);
+      const cell = row.getByRole('cell').nth(ci);
+      return { cell, badge: row.getByText('ครั้งนี้', { exact: true }).first(), text: (await cell.innerText()).replace(/\s+/g, ' ').trim() };
+    };
+    try {
+      await gotoEmr(doc, s.hn!, v);
+      await openExamForm(doc);
+      // เตรียม: บันทึกผล Ultrasound ก่อน 1 ครั้ง
+      if (!s.flags[`v${visitNo}UsSaved`]) {
+        await fillExam(await ensureExamForm(doc, s.hn!, v), { hof: 'ระดับสะดือ', us: A1EXAM.us });
+        await waitServerClock(doc);
+        const first = waitSaves(doc);
+        await examSaveButton(doc).click();
+        const r0 = await first;
+        if (!r0 || r0.status() >= 400) note('เตรียม — บันทึกผล Ultrasound', r0 ? `POST saves ${r0.status()} ${(await r0.text().catch(() => '')).slice(0, 300)}` : 'ไม่มีคำสั่งบันทึก');
+        expect(r0?.status(), 'เตรียม: บันทึกผล Ultrasound ครั้งแรกต้องสำเร็จ').toBeLessThan(300);
+        saveState('R', { flags: { ...(readState('R').flags ?? {}), [`v${visitNo}UsSaved`]: true } });
+        await doc.waitForTimeout(4_000);
+        await gotoEmr(doc, s.hn!, v);
+        await openExamForm(doc);
+      }
+      const form = await ensureExamForm(doc, s.hn!, v);
+      const us = form.getByRole('textbox', { name: US });
+      const rm = form.getByRole('textbox', { name: 'หมายเหตุ' });
+      await expect(us, 'เปิดฟอร์มใหม่ต้องเห็นผล Ultrasound ที่บันทึกไว้').toHaveValue(A1EXAM.us, { timeout: 30_000 });
+      await startClip(doc, 'BUG1');
+      await us.scrollIntoViewIfNeeded();
+      await markEvidence(expected(us, 'ผล Ultrasound ที่บันทึกไว้แล้ว'));
+      await snapEvidence(doc, 'ก่อนลบ — มีผล Ultrasound');
+      await holdForClip(doc, 2_000);
+      await clearEvidenceMarks(doc);
+      await us.fill('');
+      await rm.fill(remark);
+      await doc.waitForTimeout(1_500);
+      const save = examSaveButton(doc);
+      await markEvidence(filled(us, 'ลบให้ว่าง'), filled(rm, 'หมายเหตุ'), clicked(save, 'บันทึก'));
+      await snapEvidence(doc, 'ก่อนกด — บันทึก');
+      await clearEvidenceMarks(doc);
+      await waitServerClock(doc);
+      const bad = doc.getByText('ไม่ได้บันทึกข้อมูลทางคลินิก').filter({ visible: true }).first();
+      const saved = waitSaves(doc);
+      await save.click();
+      const res = await Promise.race([saved, bad.waitFor({ timeout: 90_000 }).then(() => 'แจ้งเตือน' as const, () => saved)]);
+      const blocked = await bad.isVisible();
+      note('ข้อ 1 บันทึก', res && typeof res !== 'string' ? `POST saves ${res.status()}` : 'ไม่มีคำสั่งบันทึก');
+      if (blocked) note('ข้อ 1 ข้อความบนจอ', (await bad.locator('xpath=ancestor-or-self::*[self::div or self::section][1]').innerText()).replace(/\s+/g, ' ').slice(0, 400));
+      await soft('SBH-5053 ข้อ 1 ลบผล Ultrasound แล้วบันทึกได้', async () => {
+        if (blocked) await markEvidence(alerted(bad, 'บันทึกได้ · จริง: ไม่ได้บันทึก'));
+        expect(blocked, 'ต้องไม่ขึ้น "ไม่ได้บันทึกข้อมูลทางคลินิก"').toBe(false);
+        expect(res && typeof res !== 'string' ? res.status() : 0, 'คำสั่งบันทึกต้องสำเร็จ').toBe(200);
+        const ok = doc.getByText('บันทึกข้อมูลทางคลินิกและเชื่อมโยงกลุ่มแล้ว').filter({ visible: true }).first();
+        await expect(ok).toBeVisible({ timeout: 30_000 });
+        await markEvidence(alerted(ok, 'บันทึกสำเร็จ'), expected(us, 'ว่าง'));
+        await snapEvidence(doc, 'หลังกด — บันทึกสำเร็จ');
+        await clearEvidenceMarks(doc);
+        // ตารางโหลดใหม่หลังบันทึก — ระหว่างนั้นไม่มีหัวคอลัมน์
+        await expect.poll(async () => rowCell('หมายเหตุ').then((x) => x.text, () => 'ตารางยังไม่พร้อม'), { timeout: 60_000 }).toBe(remark);
+        const { cell, badge, text } = await rowCell(US);
+        note('ข้อ 1 ตาราง', `แถว "ครั้งนี้" ${US} = "${text}"`);
+        await cell.scrollIntoViewIfNeeded();
+        await markEvidence({ target: cell, label: 'Expected', note: 'ว่าง' }, badge);
+        expect(text, 'ผล Ultrasound ของแถวต้องว่าง').toMatch(/^[-–—]?$/);
+      });
+      await clearEvidenceMarks(doc);
+      if (!blocked) {
+        await startClip(doc, 'gap');
+        await gotoEmr(doc, s.hn!, v);
+        await openExamForm(doc);
+        const f2 = await ensureExamForm(doc, s.hn!, v);
+        await startClip(doc, 'BUG1-reopen');
+        await soft('SBH-5053 ข้อ 1 เปิดฟอร์มใหม่ ผล Ultrasound ยังว่าง', async () => {
+          const u2 = f2.getByRole('textbox', { name: US });
+          const r2 = f2.getByRole('textbox', { name: 'หมายเหตุ' });
+          await expect(r2).toHaveValue(remark, { timeout: 30_000 });
+          await u2.scrollIntoViewIfNeeded();
+          await markEvidence(expected(u2, 'ว่าง'), expected(r2, 'หมายเหตุที่บันทึก'));
+          expect(await u2.inputValue()).toBe('');
+        });
+      }
+      await startClip(doc, 'after');
+    } finally {
+      await doc.context().close().catch(() => undefined);
+    }
+    finish();
+  });
+
+  test('SBH-5053 ข้อ 2: พยาบาลบันทึกใน Visit ถัดไป ส่วน ANC Registration Header ไม่หาย (Nurse)', { tag: ['@SBH-5053-BUG2'] }, async ({ browser }) => {
+    test.setTimeout(20 * 60_000);
+    const visitNo = Number(process.env.SBH4441_VISIT ?? '2');
+    const withVitals = visitNo === 2; // Visit 2 = กรอกสัญญาณชีพ · Visit 3 = กดบันทึกโดยไม่กรอก
+    const s = readState('R');
+    const v = s.visits?.[visitNo - 1];
+    if (visitNo < 2 || !v || !s.flags?.ancNo) throw new Error(`ผู้ป่วย R ยังไม่มี Visit ${visitNo} / เลข ANC`);
+    if (s.flags[`v${visitNo}NurseSaved`]) throw new Error(`Visit ${visitNo} กดบันทึกแล้ว — ห้ามใช้ซ้ำ (อาการเกิดกับการบันทึกครั้งแรกของ Visit)`);
+    const anc0 = String(s.flags.ancNo);
+    const how = withVitals ? 'กรอกสัญญาณชีพ' : 'ไม่กรอกอะไร';
+    const nurse = await openRole(browser, 'Nurse');
+    const { note, soft, finish } = makeRunner(nurse);
+    note('ข้อมูล', `ผู้ป่วย R HN ${s.hn} · Visit ${visitNo} ${v.vn} · ${v.en} · เลข ANC เดิม ${anc0} · ${how} · บัญชี Nurse`);
+    const panel = nurse.getByRole('tabpanel', { name: 'ANC nurse pre-assessment' }).filter({ visible: true }).first();
+    const checkHeader = async () => {
+      const scope = (await panel.count()) ? panel : mainOf(nurse);
+      const title = scope.getByText('ANC Registration Header', { exact: true }).filter({ visible: true }).first();
+      await expect(title).toBeVisible({ timeout: 60_000 });
+      await title.scrollIntoViewIfNeeded();
+      const anc = scope.getByText(anc0, { exact: true }).filter({ visible: true }).first(); // โหมดอ่านเป็นข้อความ ไม่ใช่ role=status
+      const ok = await anc.waitFor({ timeout: 20_000 }).then(() => true, () => false);
+      const got = ok ? (await anc.innerText()).trim() : 'ไม่แสดง';
+      const edit = scope.getByRole('button', { name: 'แก้ไข LMP / EDC' }).filter({ visible: true }).first();
+      const end = scope.getByRole('button', { name: 'สิ้นสุดการฝากครรภ์' }).filter({ visible: true }).first();
+      const buttons = [await edit.isVisible(), await end.isVisible()];
+      note(`ข้อ 2 (${how})`, `เลข ANC "${got}" · ปุ่ม แก้ไข LMP / EDC ${buttons[0] ? 'มี' : 'ไม่มี'} · สิ้นสุดการฝากครรภ์ ${buttons[1] ? 'มี' : 'ไม่มี'}`);
+      if (ok) await markEvidence(expected(title, `เลข ANC ${anc0} · จริง: ${got}`), anc, ...[edit, end].filter((_, i) => buttons[i]));
+      else await markEvidence(expected(title, `เลข ANC ${anc0} · จริง: ไม่แสดง`));
+      expect(got).toBe(anc0);
+      expect(buttons, 'ต้องมีปุ่ม แก้ไข LMP / EDC และ สิ้นสุดการฝากครรภ์').toEqual([true, true]);
+    };
+    try {
+      await gotoEmr(nurse, s.hn!, v);
+      await nurse.getByRole('tab', { name: 'ANC nurse pre-assessment' }).first().click({ timeout: 120_000 });
+      await expect(mainOf(nurse).getByText('ANC Registration Header', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 120_000 }); // Visit ถัดไปเป็นโหมดอ่าน ไม่มี group ให้ openNurseTab รอ
+      await nurse.waitForTimeout(5_000);
+      const clip = withVitals ? 'BUG2-vitals' : 'BUG2-empty';
+      await startClip(nurse, clip);
+      const before = await soft(`SBH-5053 ข้อ 2 ก่อนบันทึก Visit ${visitNo} เห็นเลข ANC เดิม`, checkHeader);
+      await clearEvidenceMarks(nurse);
+      if (!before) throw new Error('ก่อนกดบันทึกยังไม่เห็นเลข ANC เดิม — ไม่ตรง Pre-condition ของบั๊ก หยุดก่อนกดบันทึก');
+      const save = panelSaveButton(nurse, 'ANC nurse pre-assessment');
+      if (withVitals) {
+        const bp = await fillVitals(nurse, { Systolic: '116', Diastolic: '76', PR: '82', RR: '18', Temp: '36.7', SpO2: '98' }, '66');
+        await markEvidence({ target: bp, label: 'กรอก', note: 'สัญญาณชีพ' }, clicked(save, 'บันทึก'));
+      } else await markEvidence(clicked(save, 'บันทึก โดยไม่กรอก'));
+      await snapEvidence(nurse, 'ก่อนกด — บันทึก');
+      await clearEvidenceMarks(nurse);
+      await waitServerClock(nurse);
+      const saved = waitSaves(nurse);
+      await save.click();
+      const res = await saved;
+      note(`ข้อ 2 (${how}) บันทึก`, res ? `POST saves ${res.status()}${res.status() >= 400 ? ` ${(await res.text().catch(() => '')).slice(0, 300)}` : ''}` : 'ไม่มีคำสั่งบันทึกใน 90 วิ');
+      if (res && res.status() < 300) saveState('R', { flags: { ...(readState('R').flags ?? {}), [`v${visitNo}NurseSaved`]: true } });
+      await nurse.waitForTimeout(5_000);
+      await soft(`SBH-5053 ข้อ 2 หลังบันทึก (${how}) ส่วนหัว ANC ไม่หาย`, async () => {
+        expect(res?.status(), 'คำสั่งบันทึกต้องสำเร็จ').toBe(200);
+        await checkHeader();
+      });
+      await clearEvidenceMarks(nurse);
+      await startClip(nurse, 'gap');
+      await gotoEmr(nurse, s.hn!, v);
+      await nurse.getByRole('tab', { name: 'ANC nurse pre-assessment' }).first().click({ timeout: 120_000 });
+      await nurse.waitForTimeout(6_000);
+      await startClip(nurse, `${clip}-reopen`);
+      await soft('SBH-5053 ข้อ 2 เปิดหน้าใหม่ ส่วนหัว ANC ยังอยู่', checkHeader);
+      await clearEvidenceMarks(nurse);
+      await startClip(nurse, 'after');
+    } finally {
+      await nurse.context().close().catch(() => undefined);
+    }
+    finish();
+  });
 });
+
+/** รอคำสั่งบันทึกฟอร์ม (POST clinical-form-groups/…/saves) — เรียกก่อนกดบันทึก · ไม่มาใน 90 วิ = null */
+const waitSaves = (page: Page): Promise<Response | null> =>
+  page.waitForResponse((r) => /\/clinical-form-groups\/[^/]+\/saves$/.test(r.url().split('?')[0]) && r.request().method() === 'POST', { timeout: 90_000 }).catch(() => null);
+/**
+ * นาฬิกาเครื่องเทสเร็วกว่าเซิร์ฟเวอร์ → clinicalTime ของฟอร์มเป็นอนาคต → POST saves ได้ 400 INVALID_SNAPSHOT (22 ธ.ค. 2026 เครื่องเร็ว 39.6 วิ)
+ * วัดจาก header Date แล้วรอให้เวลาเซิร์ฟเวอร์ตามทันก่อนกดบันทึก · ต่างไม่เกิน 2 วิ = ไม่รอ
+ */
+async function waitServerClock(page: Page) {
+  const skew = await page.evaluate(async () => {
+    const r = await fetch('/cortex/', { method: 'HEAD', cache: 'no-store' });
+    return Date.now() - Date.parse(r.headers.get('date') ?? '');
+  });
+  if (!Number.isFinite(skew)) throw new Error('อ่านเวลาเซิร์ฟเวอร์ไม่ได้');
+  if (skew <= 2_000) return;
+  console.log(`    นาฬิกาเครื่องเร็วกว่าเซิร์ฟเวอร์ ${(skew / 1000).toFixed(1)} วิ — รอก่อนกดบันทึก`);
+  await page.waitForTimeout(skew + 5_000);
+}
+/** กรอกสัญญาณชีพ + น้ำหนัก / ส่วนสูง 160 ในแท็บ ANC nurse pre-assessment — คืนช่อง Systolic */
+async function fillVitals(page: Page, vitals: Record<string, string>, weight: string): Promise<Locator> {
+  const panel = page.getByRole('tabpanel', { name: 'ANC nurse pre-assessment' }).filter({ visible: true }).first();
+  const scope = (await panel.count()) ? panel : mainOf(page);
+  for (const [name, value] of Object.entries(vitals)) await scope.getByRole('spinbutton', { name, exact: true }).filter({ visible: true }).first().fill(value);
+  await scope.getByRole('spinbutton', { name: 'Weight (kg)' }).filter({ visible: true }).first().fill(weight);
+  await scope.getByRole('spinbutton', { name: 'Height', exact: true }).filter({ visible: true }).first().fill('160');
+  await page.waitForTimeout(1_500);
+  return scope.getByRole('spinbutton', { name: 'Systolic', exact: true }).filter({ visible: true }).first();
+}
 
 type ExamVals = { hof?: string; fm?: string; pos?: string; fhr?: string; notFound?: boolean; notDone?: boolean; us?: string; remark?: string };
 /** ตั้งทุกช่องของฟอร์มตรวจครรภ์ให้ตรงค่าที่ให้ (ช่องที่ไม่ให้ = ไม่ระบุ / ว่าง / ไม่ติ๊ก) */

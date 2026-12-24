@@ -227,3 +227,66 @@
 - `GET /cortex-api/prescriptions/<id>/coverage-amounts` คืน `totalCredit` ถูก แต่ `showCredit:false` (`lockReason: CONFIG_DISABLED`) → แอปซ่อนคอลัมน์เครดิต · น่าจะคุมด้วย Application Config `pharmacy.showPharmacyCoverageCredit` (COR-7345 · อ่านค่า config ตรงๆ ไม่ได้ เป็นการอนุมาน)
 - **รหัสยาที่ต่างแค่ตัวพิมพ์ชนกันบนหน้าสร้างใบยา**: สั่ง `med0000006` LINCOMYCIN แต่ `GET /cortex-api/opd/pending-medication-orders/<VN>` คืนชื่อ / productId ของ `MED0000006` DEXTROSE 5 % (Inactive) + "ไม่พบข้อมูลคลัง" · หลังสร้างใบยาแล้วชื่อยาถูก · locator รหัสยาบนหน้านี้ต้องไม่แยกตัวพิมพ์ (`/…/i`) แต่ต้อง assert ชื่อยาแยก · คู่อื่นที่ชน: med0000008 · med0000029
 - แก้ไข Visit: ปุ่มบันทึกของฟอร์มใช้ `button.ant-btn-primary:not([disabled])` ข้อความ `บันทึก` ตัวท้าย (แถบเลย์เอาต์ด้านล่างมีปุ่ม "บันทึก" ที่ disabled อีกตัว) · ลากลำดับสิทธิแล้วบันทึก ลำดับคงอยู่ และห้องยาใช้สิทธิลำดับ 1 เป็นค่าตั้งต้น
+
+### แบบฟอร์มอนุมัติใช้ยานอกบัญชียาหลักแห่งชาติ — ปุ่ม "กรอกข้อมูลเอกสาร" (SBH Dev 23 ธ.ค. 2026 · `index-B1cZMOmr.js` · SBH-1637)
+- report id **30** `SBH_NED_APPROVAL` (คนละใบกับปุ่ม `พิมพ์ใบยานอกบัญชี` = `ned_approval_certificate`) · ปุ่ม `กรอกข้อมูลเอกสาร (0/1)` ในฟอร์มสั่งยา OPD ขึ้นเมื่อ `medicationBenefitPlanCondition` / `medicationInsurancePlanCondition` ของสิทธิผู้ป่วยมี `reportIds` (ดูที่ `GET /cortex-api/medications/<productId>` → `medicationData.benefitPlanConditions`)
+- ทั้ง Master ของ SBH Dev (5,493 จาก 5,693 รายการที่อ่านได้) มียาที่ผูกแบบฟอร์มนี้ตัวเดียว: **`med0000003` PRASIKON (id 5 · 7.75) × สิทธิ CS (H20 ข้าราชการ)** · เป็นยา ED → ฟอร์มสั่งยาไม่มีช่อง `เหตุผล` / `ระบุการวินิจฉัยโรค` (แสดงเฉพาะ `formularySource = NED`) · ติด PA → `เพิ่มลงตะกร้า` disabled แต่แบบฟอร์มบันทึกได้โดยไม่ลงตะกร้า · NED บน SBH Dev มี MED0000524 ATORVASTATIN / MED0001786
+- แผงแบบฟอร์ม `[class*="opd-medication-document-container"]` (แท็บ dockview ชื่อ `opdMedicationDocument`) · บังคับ ประเภทข้อบ่งใช้ + การเบิกจ่ายค่ายา · ช่อง เหตุผล ในแผงไม่มีตัวเลือก ("ไม่มีข้อมูล") · บันทึก → `POST /cortex-api/reports/generate` (PDF) + ปุ่มเป็น (1/1) · วินิจฉัย = ช่องในฟอร์มสั่งยา ถ้าว่างใช้ Diagnosis **ทุกตัว**ของ `opdCard` ต่อกัน (จากโค้ด — ทดสอบแค่กรณีมีตัวเดียว)
+- ดูเอกสาร: เมนูซ้าย `เอกสาร` → ไอคอนตา `ดูข้อมูล` → `GET /cortex-api/documents/<id>/file` แสดงใน `.ant-modal canvas` · ตัวกรองแพทย์ตั้งเป็นผู้ล็อกอินให้เอง → เอกสารของผู้ป่วยในไม่ขึ้นจนล้างตัวกรอง
+- **ผู้ป่วยในไม่มีปุ่มนี้** (Physician Order ไม่มี · วางแผนจำหน่าย > ยากลับบ้าน ใช้ฟอร์มเดียวกันแต่โหมดร่างซ่อนปุ่ม) → ใช้เมนู `สร้างเอกสาร` · **เอกสารจากเมนูนี้ ชื่อ / อายุ / HN เป็น "-" และวินิจฉัยว่าง ทั้งผู้ป่วยนอกและใน** (หน้าเว็บไม่ส่ง `hn` / `diagnosis` ใน externalData) · ผู้ป่วยในวันที่เป็น "//" ด้วย
+- OPD Note (V2) รุ่นนี้: Chief Complaint ว่างแล้วกด สร้าง = ไม่ส่งคำสั่ง ไม่มีข้อความแจ้งที่สคริปต์จับได้ · ช่องไม่มี placeholder จริง → `form.getByRole('textbox').first()` (`saveDxNote` ยังใช้ `getByPlaceholder('อาการนำ')` — ยังไม่ได้แก้)
+
+### แก้แผน Refill หลังส่งคำสั่ง — SBH Dev 23 ธ.ค. 2026 (SBH-2784 · index-B1cZMOmr.js)
+
+- อาการเดิมจาก dev-x ยังเกิด: `CreateMedicationRefills` accepted แต่ตะกร้า CPOE (จำนวน / ราคา / tooltip) ค้างค่าเดิม · หน้ารับออเดอร์ได้จำนวนใหม่ ราคาเดิม · ใบยาออกจำนวนเดิม · หลังสร้างใบยาหน้าต่าง Refill แก้ได้ทุกช่อง กดยืนยันแล้ว "Create medication refills failed" (แผนไม่เปลี่ยน)
+- หน้าต่าง Refill: แผนเดิมเติมตามหลังเปิด — รอแถวยามี input ครบ (จ่ายครั้งนี้ · จำนวนทั้งหมด · รอบ 1..n) ก่อนกรอก ไม่งั้นไปโดนช่องที่ล็อก
+- ตาราง CPOE รูปแบบเดิม: คอลัมน์ รวม ซ่อนใต้คอลัมน์ ขยาย ที่ตรึงขวา ต้องเลื่อนตารางก่อนตีกรอบ
+- ยาที่ใช้ได้บน SBH Dev: ATORVASTATIN MED0000524 17.50 ต่อเม็ด มีสต็อก ไม่ติด PA
+
+### Retest Task เติมยาบน SBH Dev (23 ธ.ค. 2026 · SBH-2786 · index-B1cZMOmr)
+
+- รหัสยาชุด dev-x `med0000005–008` บน SBH Dev ชนกับยาคนละตัว → ใช้ MED0000524 ATORVASTATIN / MED0000619 PARACETAMOL / MED0000489 ASPIRIN (มีสต็อกคลังยา A)
+- ปุ่มเปิดหน้าต่าง Refill: ตะกร้า CPOE = `refill (n)` · หน้าสร้างใบยา = `Refill (n)` (ใช้ regex `/i`) · **หน้าใบยาไม่มีปุ่ม** → อ่านค่าจากหน้าสร้างใบยา
+- แท็บ Order เติมยา: ตัวกรองสถานะที่จำไว้เติมตามหลังการเปิดแท็บ (chip หายระหว่างกด) → รอ ~3 วิ · ช่องวันที่สิ้นสุด `.ant-picker-range input` nth(1) รับ พ.ศ. · รอ `.ant-spin-spinning` หายก่อนถ่ายภาพ
+- ฟอร์มแก้ไขยาใน CPOE โหลดช้าได้เกิน 30 วิ · แก้เฉพาะ "วิธีใช้เพิ่มเติม" ฟอร์มปิดทันทีหลังบันทึก (ห้ามอ่านช่องวิธีใช้ต่อ)
+
+### บันทึกทะเบียนยา: หมายเหตุยาคงเดิมแล้ว แต่ CDSS severity ถูกเขียนเป็น FATAL — SBH Dev 23 ธ.ค. 2026 (SBH-5048 Retest · index-B1cZMOmr.js)
+
+- PUT จากหน้าเว็บไม่ส่ง `medicationNote` แล้ว และ cortex-api เก็บค่าเดิม
+- ⚠ แท็บ CDSS แสดง `CONTRAINDICATED` / `MAJOR` เป็น `FATAL` ตั้งแต่เปิดหน้า → กดบันทึกแล้ว severity ของ pregnancySafetyRules / diseaseContraindicationRules เปลี่ยน — ก่อนบันทึกยาบน env ร่วมให้เก็บ `GET /cortex-api/medications/<id>` ทั้ง record ไว้คืน (PUT body ที่หน้าเว็บส่ง + severity เดิมตามลำดับข้อ)
+- ยาที่มีหมายเหตุยาว + มีกฎ CDSS: MED0000760 (id 46665) · MED0000756 / 762 ไม่มีหมายเหตุแล้ว
+
+### จำนวนจ่ายเริ่มต้นเมื่อสั่งยา OPD — SBH Dev 23 ธ.ค. 2026 (SBH-1541 · index-B1cZMOmr.js · สำรวจอ่านอย่างเดียว)
+
+- flag `medication.order.default-dispense` บน SBH Dev = **ปิด** (23 ธ.ค. 14:37) → แท็บ การใช้ยา ไม่มีส่วน "จำนวนจ่ายเริ่มต้นเมื่อสั่งยา OPD" · ยา 5,493 ตัวยังไม่มีตัวไหนตั้ง `medicationData.defaultOrderDispense`
+- ผลด้านล่างได้จากการ**จำลอง flag / ค่าเริ่มต้นในเบราว์เซอร์** (route.fulfill) ยังไม่ได้ยืนยันกับ flag จริง:
+  - ช่องหน่วย **ไม่เติมให้เอง** (placeholder "เลือกหน่วยจ่ายของยา") · dropdown มีหน่วยเดียว = หน่วยจ่ายของยา · กรอกจำนวนไม่เลือกหน่วย → "กรอกจำนวนและหน่วยให้ครบ หรือล้างทั้งสองช่อง"
+  - จำนวน 0 / -5 ออกจากช่องแล้ว**กลายเป็น 1** ไม่มีข้อความ · 1.5 ค้างในช่อง · abc พิมพ์ได้แล้วหายเมื่อออกจากช่อง
+  - Order **รูปแบบเดิม**: เลือกยาแล้วจำนวน = ค่าเริ่มต้น และไม่เปลี่ยนเมื่อแก้ระยะเวลา · Order **Compact** (ค่าตั้งต้นของ SBH Dev): จำนวนว่าง ไม่ใช้ค่าเริ่มต้นของยา
+- ไม่จำลอง: รูปแบบเดิม ยาที่มีวิธีใช้เริ่มต้นและไม่มีค่าเริ่มต้น → คำนวณให้ทันทีตอนเลือกยา (CHLORPHENIRAMINE bid × 1 สัปดาห์ = 14) ช่องไม่ว่าง · Compact ว่าง
+- แท็บเดียวกันมี "จำนวนจ่ายเริ่มต้น" ต่อวิธีใช้ (COR-6722) แสดงโดยไม่ขึ้นกับ flag นี้
+- สำรวจ Compact โดยไม่เขียนข้อมูล: ต้องตอบ `PUT /cortex-api/drafts` ปลอม ไม่งั้นช่องค้นยาถูกล็อก ("บันทึกฉบับร่างในตะกร้าไม่สำเร็จ") — ตัวอย่าง `readOnly()` ใน `mock-data/_explore-1541.spec.ts`
+- ยาที่แก้ค่าได้ปลอดภัย (ไม่มีกฎ CDSS / หมายเหตุ / DUE / PA · มีคลัง): MED0001159 CHLORPHENIRAMINE 4 MG (47064) · MED0001162 CETIRIZINE 10 MG (47067) · MED0000876 SIMETHICONE 80 MG (46781) — INDOMETHACIN 25 MG (MED0001018) ไม่ผูกคลังยา หน่วย capsule
+
+### ใบ ยส.5 (ยาเสพติดประเภท 2) หลังส่งคำสั่งยา OPD — SBH Dev 23 ธ.ค. 2026 (SBH-1240 · `index-B1cZMOmr.js`)
+
+- เทมเพลต `SBH_YS5` (id 1 · `MEDICATION_ORDER_ATTACHMENT` → report id **71**) ผูกไว้ 2 ยา: **MED0000637 MORPHINE 10 MG SR TABLET** (สั่งได้) · MED0000626 MORPHINE ฉีด **ติด DUE** (ปุ่ม เพิ่มลงตะกร้า disabled) · ดูจาก `GET /cortex-api/medication-authorization-form-assignments?active=true`
+- ส่งคำสั่งสำเร็จ → แผง "สร้างเอกสาร" เปิดฟอร์ม `ใบสั่งจ่ายยาเสพติดให้โทษในประเภท ๒ (แบบ ยส.5)` เอง · เติมชื่อแพทย์ / เลข ว. / คำนำหน้า / ชื่อผู้ป่วย / โทรศัพท์ / ยา / จำนวน (ไม่มีหน่วย) · **ที่อยู่ผู้ป่วยและวันที่ว่าง** · เปิดจากเมนู สร้างเอกสาร (ประเภท "เอกสารแนบคำสั่งยา") = ว่างทุกช่อง
+- ช่องบังคับ: ชื่อผู้ป่วย · วันที่ออกใบสั่งยา · ลายเซ็นผู้สั่งยา (`canvas[aria-label="prescriber-signature"]`) — รายการยา / จำนวน ไม่บังคับ และจำนวนรับตัวอักษรได้ · ข้อความ `opdMedicationDocumentRequiredError: <ช่อง>` (SBH-4795)
+- บันทึก → `POST /cortex-api/reports/generate` (header `x-document-id`) + พิมพ์อัตโนมัติ `localhost:8081/print/laser` · PDF 595×420 pt (ครึ่ง A4) · ท้ายใบ "สร้างเอกสารวันที่ …"
+- เอกสารที่บันทึกแล้ว: แถวมี ดูข้อมูล / ดาวน์โหลด / แก้ไข · เมนู ⋮ มี พิมพ์ / ดาวน์โหลด — **ไม่มีลบ**
+- จำลองให้ยาอื่นผูกฟอร์ม (ทดสอบ 3 / 4 รายการ): `page.route` ที่ `medication-authorization-form-assignments?` + `/resolve` ขอคำตอบของ MED0000637 แล้วเปลี่ยนรหัสกลับ (ดูสเปก SBH-1240)
+- สิทธิ์ดู `narcotic-category2-prescription:view` — Super_User / Doctor / Nurse มีครบ
+- ⚠ flag ปิด → `PUT /cortex-api/medications/<id>` ที่มี `defaultOrderDispense` ตอบ **403 FeatureFlagDisabled** ("Medication default order dispense is disabled") — จำลอง flag ในเบราว์เซอร์จึงบันทึกค่าเริ่มต้นไม่ได้ (ลองรัน SBH-1541 23 ธ.ค. · `mock-data/_trial-1541.spec.ts` จำลองค่าในคำตอบ graphql)
+
+### ประวัติใบยาแบบเดิม (v1) ในหน้าสร้างใบยา — SBH Dev 23 ธ.ค. 2026 (SBH-1304)
+
+- แผง `[class*="_prescription-history-container"]` · การ์ดใบยา `button[class*="_prescription-card"]` · ตารางรายละเอียด `[class*="_prescription-table-wrapper"]` คอลัมน์ ยา/เวชภัณฑ์ · Syntax · วิธีใช้ · วิธีใช้เพิ่มเติม · จำนวน · หน่วย · ผู้สั่ง · Drug Alert · หมายเหตุ (กว้างเกินแผง ต้องเลื่อนแนวนอน)
+- ช่องค้นยา `.ant-select[aria-label="ค้นหาด้วยชื่อยา"]` · แถบ "กำลังแสดงใบยาทั้งหมดที่มี …" + "แสดงรายการใบยาทั้งหมด" · ไม่พบ = "ไม่พบใบยาที่มี <ยา>"
+- ฟอร์มสั่งยา: `#remark` ("หมายเหตุถึงพี่พยาบาล") ส่งใน `UpsertOpdOrder` แต่ใบยาที่สร้างได้ `remark: null` · `#additionalDirectionDescription` เก็บและแสดงที่คอลัมน์ วิธีใช้เพิ่มเติม
+- เปิดจากเมนูผู้ป่วย `li.ant-menu-item` "ประวัติใบยา" — เมนูกางค้างทับแผง คลิกที่ว่างบนแถบแท็บให้หุบ (วัดความกว้างเมนู < 80 · ไอคอนยังนับว่า visible)
+- หน้าห้องยา Order รอยืนยัน: กรอกช่วงวันที่หลังหน้าโหลดเสร็จ (เร็วไปถูกเติมเป็นวันนี้ทับ) · กดแถวตอนยังโหลดอยู่หน้าไม่เปลี่ยน
+
+### หมายเหตุยาของแพทย์ (`#remark`) ที่ห้องยา — SBH Dev 23 ธ.ค. 2026 (SBH-1304)
+- Order รอยืนยัน: คอลัมน์ "หมายเหตุ" แสดงเป็นไอคอน (innerText ว่าง) ต้อง hover แล้วอ่าน `.ant-tooltip` — อย่าสรุปว่าว่างจากข้อความในช่อง
+- หลังกดสร้างใบยา `remark` ของใบยาเป็น null (ใบยาและประวัติใบยาไม่แสดง) · "วิธีใช้เพิ่มเติม" ติดไปครบ · ร่างการ์ดบั๊ก `test-cases/drafts/SBH-1304_bug-card_draft.md`

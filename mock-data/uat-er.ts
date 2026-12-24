@@ -386,6 +386,25 @@ async function closeImagingForm(page: Page, form: Locator) {
   }, 'ปิดหน้าต่างแบบฟอร์ม Imaging ที่ค้าง').toPass({ timeout: 30_000 });
 }
 
+/**
+ * ค้นรหัสในช่อง One Day Order → ข้อความที่ใช้จับตัวเลือก / แถวของรายการ
+ * ปกติ = "[รหัส]" · รุ่นที่ตัวเลือก Lab แสดงแค่ชื่อ (SBH Dev / SBH Prod ธ.ค. 2026) = ชื่อของรหัสนั้นจาก graphql SearchOrderItems
+ */
+async function searchOrderText(page: Page, search: Locator, code: string): Promise<string> {
+  const coded = openOptions(page).filter({ hasText: `[${code}]` }).first();
+  const found = page
+    .waitForResponse((r) => r.url().endsWith('/graphql') && /query SearchOrderItems/.test(r.request().postData() ?? '') && (r.request().postData() ?? '').includes(code), { timeout: 15_000 })
+    .then(async (r) => ((await r.json()) as { data?: { searchOrderItems?: { data?: { value: string; label: string }[] } } }).data?.searchOrderItems?.data ?? [])
+    .catch(() => []);
+  await search.fill('');
+  await search.fill(code);
+  const label = (await found).find((item) => item.value === code)?.label?.replace(/^\[[^\]]+\]\s*/, '').trim();
+  if (await coded.waitFor({ state: 'visible', timeout: label ? 3_000 : 20_000 }).then(() => true, () => false)) return `[${code}]`;
+  if (!label) throw new Error(`ต้องค้นเจอรายการรหัส ${code}`);
+  console.log(`    ค้น ${code}: ตัวเลือกไม่แสดงรหัส → ใช้ชื่อ "${label}"`);
+  return label;
+}
+
 export async function submitOrders(page: Page, codes: string[], options: { resume?: boolean } = {}) {
   const main = page.getByRole('main');
   const search = page.getByRole('combobox', { name: /ค้นหา ยา/ });
@@ -393,7 +412,11 @@ export async function submitOrders(page: Page, codes: string[], options: { resum
   await expect(search).toBeVisible();
 
   // `resume` = ทำต่อจากรอบที่ส่งคำสั่งไม่สำเร็จ: รายการที่ค้างในตะกร้า / ส่งไปแล้ว ไม่เพิ่มซ้ำ (เพิ่มซ้ำจะได้รายการซ้อน + หน้าต่างเตือนรายการซ้ำ)
-  const sentRow = (code: string) => main.getByRole('row', { name: new RegExp(`^(ส่งแล้ว|กำลังดำเนินการ) \\[${code}\\]`) });
+  const orderText = new Map<string, string>(); // รหัส → ข้อความในแถว (ชื่อรายการ เมื่อหน้าจอไม่แสดงรหัส)
+  const sentRow = (code: string) => {
+    const text = orderText.get(code) ?? `[${code}]`;
+    return main.getByRole('row', { name: new RegExp(`^(ส่งแล้ว|กำลังดำเนินการ).*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
+  };
   if (options.resume) {
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
     // codes ว่าง (ส่งเฉพาะยาที่ค้างในตะกร้า) ต้องไปกดส่งคำสั่งต่อ ไม่ออกก่อน
@@ -401,16 +424,29 @@ export async function submitOrders(page: Page, codes: string[], options: { resum
   }
 
   for (const code of codes) {
-    const rows = main.getByRole('row').filter({ hasText: `[${code}]` });
-    const before = await rows.count();
+    let rows = main.getByRole('row').filter({ hasText: `[${code}]` });
+    let before = await rows.count();
     if (options.resume && before) continue;
+    const text = await searchOrderText(page, search, code);
+    if (text !== `[${code}]`) {
+      orderText.set(code, text);
+      rows = main.getByRole('row').filter({ hasText: text });
+      before = await rows.count();
+      if (options.resume && before) continue;
+    }
     // SBH Prod (5 ต.ค. 2026): กดเพิ่มแล้ว API ตอบสำเร็จ แต่บางครั้งแถวไม่ขึ้นในตะกร้า → ค้นแล้วเพิ่มใหม่จนแถวขึ้น
     await expect(async () => {
       if ((await rows.count()) <= before) {
         await search.fill(code);
-        const option = openOptions(page).filter({ hasText: `[${code}]` }).first();
+        const option = openOptions(page).filter({ hasText: text }).first();
         await expect(option, `ต้องค้นเจอรายการรหัส ${code}`).toBeVisible();
         await option.click();
+        // Lab ที่ไม่ระบุสิ่งส่งตรวจ (XXX) บังคับช่อง "ตำแหน่งร่างกาย" (แบบ spec SBH-4626)
+        const site = main.locator('.ant-form-item').filter({ hasText: 'ตำแหน่งร่างกาย' }).locator('input').first();
+        if (!/^(MED|IMG|ACT)/.test(code) && (await site.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false)) && !(await site.inputValue())) {
+          await site.fill('แขนซ้าย');
+          await site.press('Tab');
+        }
         // ฟอร์มของรายการยังเติมค่าตั้งต้นไม่เสร็จ กดเพิ่มแล้วเงียบ → กดซ้ำจนเห็น API เพิ่มรายการ
         let added: Response | undefined;
         await expect(async () => {
@@ -680,7 +716,11 @@ export async function scheduleWalkInRequest(page: Page, hn: string): Promise<{ d
   // รอบเดียวกับที่เพิ่งเปิด Visit OPD ตารางว่างค้างอยู่อย่างนั้น (5–6 ต.ค. 2026) เปิดเบราว์เซอร์ใหม่แล้วเห็น → รอบที่ 2 เป็นต้นไปโหลดหน้าใหม่ก่อน
   let rounds = 0;
   await expect(async () => {
-    if (rounds++) await page.reload();
+    if (rounds++) {
+      await page.reload();
+      // SBH Dev 23 ธ.ค. 2026: ตัวกรองคลินิกที่จำไว้ของบัญชีไม่มีคลินิกที่เปิด Visit → ตารางว่าง · รอบที่ 2 เป็นต้นไปกด "ล้าง" ตัวกรองก่อนค้น
+      await main.getByRole('button', { name: /ล้าง/ }).click({ timeout: 15_000 }).catch(() => undefined);
+    }
     // SBH Prod 14 ต.ค. 2026: ชื่อแท็บแสดงเป็นคีย์ "walk-in-request" (คำแปลไม่โหลด) + คำขอวันนั้น 50 รายการแบ่งหน้า → ค้นด้วย HN ก่อน
     await main.getByRole('tab', { name: /คำขอ Walk-in|walk-in-request/ }).click();
     const search = main.getByPlaceholder('ค้นหา HN');

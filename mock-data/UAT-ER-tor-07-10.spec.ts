@@ -46,8 +46,8 @@ const LOCATION = 'ถนนพหลโยธิน กม. 100 (UAT)';
 const TRANSPORTER = 'มูลนิธิกู้ภัย UAT-ER-07';
 const CANCEL_REASON = 'ลงทะเบียนผิดคน UAT-ER-10'; // ≤ 30 ตัวอักษร (SBH-3844 — Prod เกิน 30 ตัวยกเลิกไม่ได้)
 const MEMBER_PLAN: { level: 2 | 4; vitals: typeof TOR_VITALS_NORMAL; fallbackZone: string }[] = [
-  { level: 2, vitals: TOR_VITALS_HIGH_MEWS, fallbackZone: 'Resuscitation' },
-  { level: 4, vitals: TOR_VITALS_NORMAL, fallbackZone: 'Urgency' },
+  { level: 2, vitals: TOR_VITALS_HIGH_MEWS, fallbackZone: SYSTEM === 'sbh-dev' ? 'โซนแดง ER' : 'Resuscitation' },
+  { level: 4, vitals: TOR_VITALS_NORMAL, fallbackZone: SYSTEM === 'sbh-dev' ? 'โซนเหลือง ER' : 'Urgency' },
 ];
 const ER08_LEVEL = Number(process.env.ER08_LEVEL ?? 4);
 const ER08_TARGET_MIN = Number(process.env.ER08_TARGET_MIN ?? 2);

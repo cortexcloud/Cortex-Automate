@@ -1,6 +1,6 @@
 # Draft Test Structure — SBH-4565
 
-> สถานะ: **สร้างใน Linear แล้ว (22 ธ.ค. 2026) · ยังไม่รัน** — EXE SBH-5312 → HPY SBH-5313 · EDG SBH-5314 (ห้ามสร้างซ้ำ)
+> สถานะ: **สร้างใน Linear แล้ว (22 ธ.ค. 2026) · รันบน SBH Dev ครบ 6 TC ผ่านทั้งหมด (22–23 ธ.ค.) = Done on dev-x · SBH Prod ยังไม่รัน** — EXE SBH-5312 → HPY SBH-5313 · EDG SBH-5314 (ห้ามสร้างซ้ำ)
 >   - TC 001–005 = SBH-5315–5319 (ใต้ HPY) · TC 006 = SBH-5320 (ใต้ EDG) · Not Run · assign Suchat · สร้างด้วยบัญชี Suticha M.
 >   - Env SBH Dev / SBH Prod · QA Module : Appointment · Sub-module : Lab Task List
 > - การ์ดยังไม่มี EXE / Scenario / TC เดิม · Sub-Issue มีแค่งาน Dev SBH-4866 (cortex-api · Done)

@@ -530,7 +530,7 @@ export async function requestConsult(
     // ไม่เลือกคลินิก รายชื่อแพทย์ไม่ถูกจำกัดตามคลินิก (เลือกคลินิกอายุรกรรมแล้วไม่มี "ทดสอบ มานะ" ให้เลือก — dev-x 3 ต.ค. 2026)
     // SBH Prod (5 ต.ค. 2026): เลือกแล้วช่องยังเป็น "เลือก" (ค่าไม่ติด) → เลือกซ้ำจนช่องแสดงชื่อแพทย์
     const doctor = to.doctor;
-    const doctorBox = main.getByRole('combobox', { name: 'แพทย์ขอปรึกษา' });
+    const doctorBox = main.getByRole('combobox', { name: /แพทย์(ขอ|รับ)ปรึกษา/ }).filter({ visible: true }).first(); // SBH Dev รุ่นใหม่ = "แพทย์รับปรึกษา"
     let chosen = '';
     await expect(async () => {
       await page.keyboard.press('Escape');
@@ -545,7 +545,7 @@ export async function requestConsult(
       // ค่าที่เลือกแสดงต่อจากป้ายชื่อช่องในเนื้อหาของ main (รายการตัวเลือกอยู่นอก main)
       // ตัดตัวยึดต้น / ท้ายของชื่อออก (ชื่อที่ผู้เรียกยึด ^ $ ไว้กันชื่อคล้ายกัน — ต่อเป็น pattern ของทั้ง main แล้วไม่ตรง)
       const nameSource = doctor.name.source.replace(/^\(\^\|\\s\)|^\^|\$$/g, '');
-      await expect(main, 'ช่อง "แพทย์ขอปรึกษา" ต้องแสดงแพทย์ที่เลือก').toContainText(new RegExp(`แพทย์ขอปรึกษา[\\s\\S]{0,40}${nameSource}`), { timeout: 4_000 });
+      await expect(main, 'ช่อง "แพทย์ขอปรึกษา" ต้องแสดงแพทย์ที่เลือก').toContainText(new RegExp(`แพทย์(ขอ|รับ)ปรึกษา[\\s\\S]{0,40}${nameSource}`), { timeout: 4_000 });
     }).toPass({ timeout: 60_000 });
     targets.push(chosen);
   }

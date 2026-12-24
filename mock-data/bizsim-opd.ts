@@ -1578,7 +1578,16 @@ export async function createNedDocument(
   await snapEvidence(page, 'แบบฟอร์มอนุมัติใช้ยานอกบัญชี — ก่อนบันทึก');
   const before = print.jobs.length;
   // ปุ่มบันทึกของแผงเอกสาร (ปุ่มไอคอนบนแถบหัวที่ชื่อมีคำว่า "บันทึก" = Patient Note — ห้ามกด)
-  await page.getByRole('button', { name: /บันทึก/ }).filter({ hasText: 'บันทึก' }).last().click();
+  // SBH Dev: แถบเลย์เอาต์ล่างจอมีปุ่ม "บันทึก" ด้วย (.last() ได้ปุ่มนั้น — SBH-1637 23 ธ.ค. 2026) → เลือกปุ่มแถบบนที่อยู่ขวาสุด
+  const saves = page.getByRole('button', { name: /บันทึก/ }).filter({ hasText: /^\s*บันทึก\s*$/ }).filter({ visible: true });
+  let save: Locator | undefined;
+  let right = 0;
+  for (let i = 0; i < (await saves.count()); i++) {
+    const b = await saves.nth(i).boundingBox();
+    if (b && b.y < 280 && b.x > right) [save, right] = [saves.nth(i), b.x];
+  }
+  if (!save) throw new Error('ไม่พบปุ่มบันทึกของแผงเอกสาร');
+  await save.click();
   const notice = page.locator('.ant-notification-notice, .ant-message-notice').filter({ hasText: /แบบฟอร์มอนุมัติใช้ยานอกบัญชี/ });
   await expect(notice.first(), 'ต้องขึ้น "สร้างแบบฟอร์มอนุมัติใช้ยานอกบัญชียาหลักแห่งชาติสำเร็จ"').toBeVisible({ timeout: 60_000 });
   const printed = await print.next(before, 30_000);
@@ -1633,7 +1642,7 @@ export async function addStatDrug(page: Page): Promise<{ row: Locator; usage: st
  * สั่งหัตถการจาก Order Search: ความเร่งด่วน (ตั้งต้น Routine) · ประเภท วันนี้ / วันอื่น (+ วันที่ทำ จากปฏิทิน) · ส่งไป (สถานที่) · จำนวน → เพิ่มลงตะกร้า
  * คืนข้อความฟอร์มก่อนเพิ่ม + แถวในตะกร้า (ยังไม่ส่งคำสั่ง)
  */
-export async function addProcedure(page: Page, code: string, opts: { daysAhead?: number; location?: RegExp; anyLocation?: boolean } = {}): Promise<{ form: string; row: Locator; date: string }> {
+export async function addProcedure(page: Page, code: string, opts: { daysAhead?: number; location?: RegExp; anyLocation?: boolean; remark?: string } = {}): Promise<{ form: string; row: Locator; date: string }> {
   const main = page.getByRole('main');
   await pickOrderItem(page, code);
   const form = orderForm(page);
@@ -1674,6 +1683,7 @@ export async function addProcedure(page: Page, code: string, opts: { daysAhead?:
       await options(page).first().click().catch(() => page.keyboard.press('Escape'));
     }
   }
+  if (opts.remark) await form.getByText('หมายเหตุ', { exact: true }).locator('xpath=following::*[self::input or self::textarea][1]').fill(opts.remark);
   await page.waitForTimeout(800);
   const formText = (await form.innerText()).replace(/\s+/g, ' ').trim();
   await markEvidence(expected(form));

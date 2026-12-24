@@ -28,7 +28,7 @@ import {
   reopenDisposition,
   saveDispositionDraft,
 } from '../helpers/functions/er-disposition';
-import { physicianNoteDiagnosis, physicianNoteIllness, waitPhysicianNoteForm } from '../helpers/functions/er-physician-note';
+import { presentIllnessText, physicianNoteDiagnosis, physicianNoteIllness, waitPhysicianNoteForm } from '../helpers/functions/er-physician-note';
 import { trackAuthorization } from '../helpers/functions/er-report';
 import { erTriageLevel, erTriagePanel } from '../helpers/functions/er-triage';
 import { hidePdf, pdfPages, showPdf } from '../helpers/functions/print-capture';
@@ -237,7 +237,7 @@ async function physicianNoteSteps(play: TorPlay, page: Page, visit: ErVisit, dx:
   await play.step(`[${rows.reopen}] เปิดหน้าผู้ป่วยใหม่ — ข้อมูล ER Physician Note ที่บันทึกยังอยู่ (Present illness + Diagnosis ${dx})`, async () => {
     await gotoVisit(page, visit);
     await waitPhysicianNoteForm(page);
-    await expect(physicianNoteIllness(page), 'Present illness ต้องยังมีข้อความ').not.toHaveValue('', { timeout: 30_000 });
+    await expect.poll(() => presentIllnessText(physicianNoteIllness(page)), { message: 'Present illness ต้องยังมีข้อความ', timeout: 30_000 }).not.toBe('');
     // SBH Prod 8 พ.ย. 2026: ส่วน Diagnosis general อยู่ใต้จอ — locator ของส่วนนี้ไม่เจอข้อความ แต่ Clinical Summary แสดง "การวินิจฉัยหลัก K30 - …" ครบ
     // → ยอมรับได้ทั้ง 2 ที่ (ส่วน Diagnosis ของฟอร์ม หรือช่องการวินิจฉัยหลักของ Clinical Summary)
     const dxPattern = new RegExp(`\\b${dx}\\b`);
@@ -443,7 +443,7 @@ async function orderSteps(play: TorPlay, page: Page, visit: ErVisit) {
       // ส่งคำสั่งบน Prod หมุนนานเกิน 80 วิได้แต่สำเร็จ — submitOrders รอ SignOPDOrders ได้ถึง 300 วิ
       await submitOrders(page, codes);
       if (medicine) {
-        await expect(main.getByRole('row', { name: new RegExp(`^(ส่งแล้ว|กำลังดำเนินการ) \\[${TOR_ORDER_CODES.med}\\]`) }).first(), 'ยาต้องถูกส่งคำสั่งแล้ว').toBeVisible({ timeout: 60_000 });
+        await expect(main.getByRole('row', { name: new RegExp(`^(ส่งแล้ว|กำลังดำเนินการ).*\\[${TOR_ORDER_CODES.med}\\]`) }).first(), 'ยาต้องถูกส่งคำสั่งแล้ว').toBeVisible({ timeout: 60_000 });
       }
       if (!TOR_ORDER_CODES.act.length) play.note(`Activity ไม่ได้สั่งบน ${SYSTEM} (ไม่มีรหัสที่ใช้ได้)`);
       expect(medicine, 'ต้องสั่งยาได้ด้วย (Lab / Imaging / Activity ส่งคำสั่งแล้ว)').toBe(true);

@@ -324,6 +324,7 @@
 - ช่องแพทย์: HOF (Dropdown ระดับ / ซม.) · การดิ้นของทารก (FM) Dropdown ตัวเลือกเดียวเลือก "ดิ้นมากกว่า 10 ครั้งต่อวัน" ได้เลย · ท่าทารก (28 ค่า) · FHR ตัวเลข + ติ๊ก `ไม่พบ` / `ไม่ได้ตรวจ` (ติ๊กแล้วล้างตัวเลขเอง · พิมพ์ตัวเลขแล้วเอาติ๊กออกเอง — ไม่มีข้อความเตือน) · FHR นอก 60–220 แจ้ง "FHR ต้องอยู่ระหว่าง 60-220 ครั้ง/นาที" · บันทึกได้ต้องมีผลตรวจอย่างน้อย 1 อย่าง (HOF / ท่าทารก / บวม / การแปลผล / FHR ไม่ได้ตรวจ) ไม่งั้น "กรุณาระบุผลการตรวจครรภ์อย่างน้อย 1 รายการ …" · locator กลุ่ม 'ตรวจครรภ์' ต้อง `exact: true`
 - ตาราง `ตารางติดตามการฝากครรภ์ (n)` 1 แถวต่อ Visit (บันทึกซ้ำใน Visit เดียวกัน = แก้แถวเดิม) · Visit ใหม่หลังปิด Visit แรกใช้เลข ANC เดิม
 - **บั๊ก (15 ธ.ค.)**: ลบผล Ultrasound ที่บันทึกแล้วให้ว่าง → บันทึกไม่ได้ แถบแดง "การเตรียมแบบฟอร์มสิ้นสุดไม่ปกติ" · พยาบาลบันทึกสัญญาณชีพ Visit 2 แล้วส่วน ANC Registration Header กลายเป็น "ยังไม่มีรายการในส่วนนี้"
+- **แก้แล้ว (22 ธ.ค. 2026 · index-BXDMx31k.js · Retest SBH-5053)**: ลบผล Ultrasound แล้วบันทึกได้ (ตารางเป็น "—") · พยาบาลบันทึกใน Visit ถัดไปแล้วส่วนหัว ANC ยังอยู่ · Visit ถัดไปส่วนหัวเป็นโหมดอ่าน (ข้อความ) · ตารางติดตามเรียงเก่า → ใหม่ แถวของ Visit นี้มีป้าย "ครั้งนี้"
 
 
 ### แผงจัดการ Visit — การแพทย์ทางไกล / รับยาทางไปรษณีย์ (SBH Dev 16 ธ.ค. 2026 · index-Mr0NocIi.js · SBH-3894)
@@ -412,3 +413,55 @@
 - ช่อง "แพทย์" ในตารางเอกสารมาจากแพทย์ของ Visit ไม่ใช่แพทย์ผู้ลงนาม: ก่อนลงตาราง = "-" · ลงตารางแล้วเอกสารเดิมได้ชื่อแพทย์เอง
 - เมนูเอกสารตั้งตัวกรองแพทย์ = ผู้ล็อกอินเสมอ → เอกสารที่ช่องแพทย์เป็น "-" ไม่ขึ้นจนกว่าจะเอาตัวกรองออก
 - ปุ่ม อัปโหลด → หน้าต่าง "อัปโหลดเอกสาร" (ประเภท + ไฟล์) → `POST /cortex-api/documents/upload-by-hn` ส่ง hn / documentTypeCode / en · ประเภท "เอกสารแนบคำสั่งยา" ใช้ได้ (201)
+
+### ตะกร้า Order สำหรับนัดหมาย — คอลัมน์ของหัตถการ (SBH Dev 22 ธ.ค. 2026 · `index-BXDMx31k.js` · การ์ด SBH-4657)
+- แถวหัตถการแสดง จำนวน / หน่วย / ประเภท / ความเร่งด่วน ครบแล้ว (ตัวแก้ SBH-4703 + NUH-4829) · แถว = `tr[data-testid="appointment-order-staged-item"]` · ปุ่มลบ = ปุ่มชื่อ `นำออก` (ลบทันที ไม่มีหน้าต่างยืนยัน)
+- **ปิดหน้าต่างด้วย X รายการยังค้างในตะกร้า** เปิดใหม่ยังเห็น → กด นำออก ก่อนเริ่มชุดใหม่
+- ฟอร์มหัตถการ: จำนวนแก้ได้ · หน่วยระบบล็อก (ACT0004950 ทำแผล = ครั้ง/ต่อวัน · ACT0005224 ECG = ครั้ง) · ค่าตั้งต้น วันอื่น / Routine · ความเร่งด่วนของ ECG = Routine / Urgent / Emergency · ราคาต่อหน่วยยังว่าง (SBH-4656)
+- ปฏิทินแผงสร้างนัด: ระยะเวลาตั้งต้น 2 สัปดาห์ → ปลาย ธ.ค. เปิดมาเป็น ม.ค. ปีถัดไป · `pickDay` ของ `station-apt.ts` เลือกปีให้แล้ว
+
+### สั่ง Imaging ตามกฎหมวด × ความเร่งด่วน (SBH-5038 · SBH Dev 22 ธ.ค. 2026 · index-BXDMx31k.js)
+
+- Dev เพิ่มกฎแล้ว (`GET /cortex-api/imaging-order-rules?categoryCodes=`): **XR** Routine / Urgent = วันนี้ + วันอื่น · **CT / US** Routine / Urgent = วันอื่นอย่างเดียว · Emergency ทั้ง 3 หมวด = วันนี้อย่างเดียว · **mri / special_xr / specific_part_scan / whole_body_scan / xa ยัง false ทุกความเร่งด่วน (ยังสั่งไม่ได้)**
+- ฟอร์มรูปแบบเดิม "วันอื่น": Routine = ปุ่ม `ตรวจตารางห้องตรวจ` · Urgent = ช่วงวันที่ `#requestedResultRange` (คลิก 2 วันใน `.ant-picker-dropdown`) · XR ตั้ง `enableAppointment=false` แต่ปุ่มวันอื่นเปิด แล้วตารางขึ้น "ไม่ว่าง" ทุกวัน
+- Routine วันอื่น + ตาราง "for test" (เริ่ม 02:00) → `UpsertOpdOrder` ตอบ "expectedResultDate … incompatible with appointment.slotStart" จอขึ้นแค่ "เกิดข้อผิดพลาดในระบบ" ไม่เข้าตะกร้า · ตาราง "SBH-4565 08:00-20:00" เข้าตะกร้าได้ (CT + US)
+- **ตารางเริ่ม 02:00 ผลต่างกันตามโหมด (22 ธ.ค. 16:47–16:50):** รูปแบบเดิมไม่เข้าตะกร้า (UpsertOpdOrder ตรวจทันที · ซ้ำ 3 รอบ) · Compact เข้าตะกร้าได้ เพราะเก็บเป็นร่าง (`PUT /cortex-api/drafts`) ยังไม่ผ่านการตรวจนี้ — ยังไม่ได้ลองส่ง Order จาก Compact · รายการใหม่ใน Compact กด `เพิ่มลงตะกร้า` ที่แผงล่าง (แถวเดิมกด `บันทึก`) · ไอคอนลบระดับหน้าเปิด "ละทิ้งฉบับร่างคำสั่งรักษาหรือไม่"
+- โหมด Compact: กดชื่อรายการ → แผงล่าง (ความเร่งด่วน / ประเภท) → ปุ่ม `บันทึก` ที่คู่กับ `ปิด` · **ร่างของ Compact แยกจากตะกร้ารูปแบบเดิม** ต้องล้างใน Compact เอง (`button[aria-label="ยกเลิก"]`)
+- ช่องค้น Order บางรอบไม่ขึ้นตัวเลือก → ล้างแล้วพิมพ์ใหม่ · ลบแถวร่างแล้วแถวหายช้าได้เกิน 2.5 วิ (รอ `toHaveCount(0)`) · สถานะแถวอ่านจาก `aria-label` "ยังไม่ส่ง" / "ส่งแล้ว"
+
+### SBH Dev 22 ธ.ค. 2026 — หัวเอกสารที่พิมพ์จากคำสั่งการรักษา (SBH-4626 · ไฟล์แอป `index-BXDMx31k.js`)
+- หัวเอกสารมาจาก branch แรกของ `GET /emr-api/users/branches` (ไม่ใช่ /cortex-api) — หลังแก้ SBH-4704 user1 ได้แค่ branch 10 โรงพยาบาลสระบุรี (10661) · เช็คอ่านอย่างเดียวก่อนรันได้ว่าตัวแก้ขึ้น env หรือยัง
+- **SBH Prod 22 ธ.ค. 2026 16:35 (ไฟล์แอป `index-CXua9Egn.js` 18 ธ.ค.)**: user1 (Super_User) ได้ branch 1 โรงพยาบาลเอชแล็บ (H9999) รายการเดียว · บัญชี Doctor / Nurse ได้ branch 10 โรงพยาบาลสระบุรี → หัวเอกสารขึ้นกับ branch ที่ผูกกับบัญชี เช็คต่อบัญชีก่อนรัน (ยังไม่ได้พิมพ์เอกสารบน Prod)
+- ใบคำสั่งของผู้ป่วย / ใบคำสั่งยา / ใบยานอกบัญชี: ตราสีเขียว รพ.สระบุรี + ชื่อ + "18 ถ.เทศบาล 4 ปากเพรียว เมือง สระบุรี 18000 โทร. 036-343500" (ใบยานอกบัญชีไม่มีที่อยู่) · **ใบคำสั่งตรวจทางรังสีวิทยามีแค่ชื่อโรงพยาบาล ไม่มีที่อยู่ / ตรา**
+- กด `พิมพ์ใบคำสั่ง` ครั้งเดียวได้งานพิมพ์แยกทุกประเภทของ Visit (ใบคำสั่งยา · ใบรังสี · ใบคำสั่งของผู้ป่วยแยกใบ Lab / หัตถการ) → เลือกใบจากข้อความใน PDF
+- ช่องค้น Order: ตัวเลือก Lab แสดงแค่ชื่อ ไม่มีรหัส `[LAB…]` (ยา / รังสี / หัตถการมีรหัส) · Lab ที่สิ่งส่งตรวจเป็น XXX (Glucose LAB0000001) บังคับช่อง "ตำแหน่งร่างกาย" ไม่กรอกแล้วเพิ่มลงตะกร้าไม่ได้
+
+### ชื่อผู้บันทึกในแบบฟอร์ม Discharge (SBH Dev 22 ธ.ค. 2026 · SBH-3907 · `index-BXDMx31k.js`)
+
+- "บันทึกเมื่อ: … โดย …" = `completedBy` (user id) ของ graphql `getDischargeSummaryByEn` → `GET /generated-emr-api/practitioners?filter[userId][equals]=` → ชื่อเต็มในทะเบียนบุคลากร · ระหว่างค้น / ไม่พบ = "-"
+- ชื่อที่แสดงไม่ใช่ชื่อบัญชีมุมขวาบน: "Nurse SBH" → นาง พัชรีย์ ยิ้มขาวผ่อง · "user1 example" → ดร. วิชัย รัตน์ เอื้อเฟื้อ
+- เปิดแท็บ จำหน่ายผู้ป่วย ตรงๆ (user1 ดูได้): `/cortex/next/patients/<HN>?en=&vn=&fromApp=opd&preset=opdDischargedV2&actions=dischargeForm`
+- รายการที่บันทึกก่อนตัวแก้บน SBH Dev: HN 6904552 (Nurse 29 ต.ค.) · 6904377 (user1 16 ต.ค.)
+- ตัวเลือกจำหน่ายแสดง "Against Advice (Against Advice)" ไม่มีคำไทย · หลังบันทึกแอปเปิดแผง "สร้างนัดหมาย" เอง · รอบนี้ไม่พบแจ้งเตือนแดงหลอก (SBH-4662)
+
+### แผงหัตถการ เทียบกับหน้าต่าง Treatment Note (SBH Dev 22 ธ.ค. 2026 · `index-BXDMx31k.js` · การ์ด SBH-2327)
+- ปุ่ม `Treatment Note` บนแผงหัตถการ (เมนูซ้าย EMR) → drawer ขวา `.ant-drawer-open` "บันทึกหัตถการ" (graphql `ActivityTaskItems` · แผงใช้ `ActivityTasks`) · การ์ด `[class*="_note-card_"]`: หัว ชื่อ, วันที่ทำ, เวลาทำ, ผู้ทำ · `_note-meta_` วันที่สั่ง / ผู้สั่ง / หมายเหตุ · `_note-text_` ข้อความ · เรียงเวลาทำใหม่ → เก่า · ว่าง = "ไม่พบ Treatment Note"
+- แผง: ช่องของแถวจับด้วย `[data-label="…"]` · วันที่สั่งอยู่หัวกลุ่ม `[class*="_date-row_"]`
+- **หมายเหตุตอนสั่ง (`remark`) ถูกเก็บลง `treatmentNote` ของงาน**: ช่อง "หมายเหตุ" เป็น "-" ทั้ง 2 หน้าเสมอ · ก่อนบันทึกหัตถการ ข้อความหมายเหตุขึ้นใน Treatment Note เหมือนทำแล้ว (เวลา = เวลาที่สั่ง ผู้ทำ "-") · บันทึกหัตถการแล้วถูกเขียนทับ (ยังไม่เปิดการ์ดบั๊ก)
+- **ห้องหัตถการรวม Check-in งานที่ "ส่งไป" ห้องอื่นไม่ได้**: 400 `ErrActivityQueueServiceUnitNotMatchEncounter` (แต่ละห้องมีคิวเองตั้งแต่ SBH-4708) → ไม่เลือก "ส่งไป" แล้วกำหนดห้อง = ห้องหัตถการรวม หรือ Check-in ที่ห้องที่ส่งไป
+
+### SBH Dev 23 ธ.ค. 2026 — รายการผู้ป่วยนอก: ตัวกรองคลินิกที่จำไว้ซ่อนคำขอ Walk-in (SBH-5048)
+
+- หน้า `/opd/patient-list` ของ user1 จำตัวกรองคลินิกไว้ (เช่น ศูนย์ส่องกล้อง +2) ทำให้คำขอ Walk-in ของคลินิก 00101 ไม่ขึ้น → กดปุ่ม `ล้าง` แล้วค้น HN ใหม่ (`scheduleWalkInRequest` ทำให้ในรอบลองใหม่)
+
+### Set OR แบบ One Day Surgery + Operation Detail (Pre-op / Post-op / OR Charge) — SBH Dev 23 ธ.ค. 2026 · index-B1cZMOmr.js · SBH-1594
+
+- **เปิดตรง:** `/cortex/next/patients/<HN>?views=operationDetail&operationNumber=OR-69-xxxxxx&recordMode=operation&recordTab=postOperativeNote|preOperativeNote|orCharges` · หัวหน้าจอเป็น `OR-69-000010 | ANES-69-000008` ได้ (อย่าใช้ exact)
+- **หารายการผ่าตัด:** แอปห้องผ่าตัด `/cortex/operation/schedule` (เลือกห้อง "ห้องผ่าตัด (mock)") · graphql `surgicalOperationScheduleCalendar` กรอง `operationRequestData.oneDaySurgery`
+- **สร้าง:** เมนูขวา Set OR → ประเภท / Date / OR Location / Operating Room / ติ๊ก One Day Surgery / Procedure → Create Surgical Operation (`SetORSurgicalOperation`) · สถานะ PROPOSED ก็เปิด Pre-op / Post-op / OR Charge ได้
+- **ฟอร์ม Post Op** = `sbh-operative-record-sheet-v1` (shadow DOM · Playwright ทะลุได้) · ช่องจับด้วย `[data-path$="/operation:0/method:<n>"]` (Instrument) · `/participant:0|1/participant_name` (Surgeon / Surgical Nurse) · ปุ่ม `Add instrument` / `Delete instrument` · รายการ `role=option` "รหัส - ชื่อ" · ฟอร์ม Pre-op = `sbh-ods-pre-operative-nurse-note-v1`
+- ปุ่ม Save / Print มีชื่อไอคอนนำหน้า (exact หาไม่เจอ) → `/(^|\s)Save$/` · ICD-9 ค้นด้วยชื่อ (รหัสไม่มีจุด)
+- **Dropdown Instrument** = `GET generated-emr-api/products?filter[categoryId][in]=3` ล็อกหมวด 3 · **SBH: หมวด 3 = ยา (4,051) · หมวด 2 = อวัยวะเทียม/อุปกรณ์ (INS0000001–) · หมวด 5 = เวชภัณฑ์ที่ไม่ใช่ยา** → เห็นแต่ยา หาอุปกรณ์ไม่เจอ
+- **บันทึก Pre-op / Post-op ไม่ได้ทั้งคู่บน SBH Dev**: `POST ehrbase/plugin/transform-composition/flat-to-json` 400 "Could not consume Parts […procedure_general_v2…]" — template บนเซิร์ฟเวอร์เป็นรุ่น 14 ก.ค. 2026 มีแค่ `_v1` · แจ้งเตือน "Save post-operative note failed"
+- ค่าตั้งต้นของ Post-op (วันที่ / Surgeon / Nurse / Instrument จาก OR Charge) เติมเมื่อ config `OR.enabledCompactSetOR = true` เท่านั้น (`GET /cortex-api/config`) · SBH Dev ไม่มี key `OR` → ว่างทั้งหมด · Surgeon / Nurse แก้เองไม่ได้
+- OR Charge ส่งเข้าการเงินทันที (COLOSTOMY BAG NO. 2 · 15.00 · รอชำระ) · Add charge บน SBH Dev มีให้เลือกตัวเดียว
